@@ -97,7 +97,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     navigateBack(this.location, this.router, '/dashboard');
   }
 
-  private customerCodePipe = new CustomerCodePipe();
+  private readonly customerCodePipe = new CustomerCodePipe();
 
   ngOnInit(): void {
     this.dataSource.filterPredicate = (data: Customer, filterStr: string): boolean => {

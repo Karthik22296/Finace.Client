@@ -24,18 +24,32 @@ interface ParsedAuthTokenResponse {
   parsed: Record<string, unknown> | null;
 }
 
+function stripWrappingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 async function parseAuthTokenResponse(body: Blob): Promise<ParsedAuthTokenResponse> {
   const rawText = await body.text();
   let parsed: Record<string, unknown> | null = null;
   try {
-    parsed = JSON.parse(rawText) as Record<string, unknown>;
+    const json: unknown = JSON.parse(rawText);
+    parsed = typeof json === 'object' && json !== null && !Array.isArray(json)
+      ? (json as Record<string, unknown>)
+      : null;
   } catch {
-    parsed = { accessToken: rawText.replace(/^"|"$/g, '').trim() };
+    parsed = { accessToken: stripWrappingQuotes(rawText) };
   }
 
+  const rawAccessToken = parsed?.['accessToken'] ?? parsed?.['token'];
+  const rawRefreshToken = parsed?.['refreshToken'];
+
   return {
-    accessToken: (parsed?.['accessToken'] || parsed?.['token'] || '').toString().trim(),
-    refreshToken: parsed?.['refreshToken'] ? String(parsed['refreshToken']) : null,
+    accessToken: typeof rawAccessToken === 'string' ? rawAccessToken.trim() : '',
+    refreshToken: typeof rawRefreshToken === 'string' && rawRefreshToken ? rawRefreshToken : null,
     parsed
   };
 }
