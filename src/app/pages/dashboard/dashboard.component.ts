@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
-import { CommonModule, CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -25,9 +25,7 @@ import { AuthService } from '../../core/services/auth.service';
     MatCardModule,
     MatButtonModule,
     MatSnackBarModule,
-    MatDialogModule,
-    CurrencyPipe,
-    DecimalPipe
+    MatDialogModule
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
@@ -49,8 +47,6 @@ export class DashboardComponent implements OnInit {
   totalActiveLoans = 0;
   todaysTarget = 0;
   collectedAmount = 0;
-  shortfall = 0;
-  collectionProgress = 0;
   totalPortfolioValue = 0;
 
   activeLoanPct = 80;
@@ -98,8 +94,6 @@ export class DashboardComponent implements OnInit {
             this.totalActiveLoans = summary.totalActiveLoans || 0;
             this.todaysTarget = summary.todaysTarget || 0;
             this.collectedAmount = summary.collectedAmount || 0;
-            this.shortfall = summary.shortfall || 0;
-            this.collectionProgress = summary.collectionProgress || 0;
             this.totalPortfolioValue = summary.totalPortfolioValue || 0;
 
             this.activeLoanPct = summary.activeLoanPct ?? 80;

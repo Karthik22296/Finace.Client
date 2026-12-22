@@ -1,26 +1,13 @@
-import { Component, inject, ViewEncapsulation, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
-import { LookupService, LookupValue } from '../../../core/services/lookup.service';
-import { CustomerDocumentService } from '../../../core/services/customer-document.service';
-import { CommonModule, Location } from '@angular/common';
-import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angular/forms';
-import { RouterModule, Router } from '@angular/router';
+import { Component, inject, ViewEncapsulation, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { Location } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatSelectModule } from '@angular/material/select';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatNativeDateModule } from '@angular/material/core';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatChipsModule } from '@angular/material/chips';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
 import { customerCreate } from '../../../../api/fn/customer/customer-create';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { ToastService } from '../../../core/services/toast.service';
@@ -51,24 +38,10 @@ export interface BranchOption {
   selector: 'app-customer-create',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
-    FormsModule,
-    RouterModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
     MatButtonModule,
     MatIconModule,
-    MatProgressSpinnerModule,
-    MatSnackBarModule,
-    MatDialogModule,
-    MatSelectModule,
-    MatRadioModule,
-    MatDatepickerModule,
     MatNativeDateModule,
-    MatDividerModule,
-    MatChipsModule,
     Step1CustomerDetailsComponent,
     Step2DocumentsComponent,
     Step3ReviewComponent
@@ -78,7 +51,7 @@ export interface BranchOption {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class CustomerCreateComponent implements OnInit {
+export class CustomerCreateComponent {
   private fb = inject(FormBuilder);
   private http = inject(HttpClient);
   private config = inject(ApiConfiguration);
@@ -86,16 +59,9 @@ export class CustomerCreateComponent implements OnInit {
   private toastService = inject(ToastService);
   private location = inject(Location);
   private router = inject(Router);
-  private lookupService = inject(LookupService);
-  private documentService = inject(CustomerDocumentService);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
-  genders: LookupValue[] = [];
-  idTypesLookup: LookupValue[] = [];
-  docTypesLookup: LookupValue[] = [];
-  occupations: LookupValue[] = [];
-  profilePhotoFile: File | null = null;
   isLoading = false;
   currentStep = 1;
   profilePhotoUrl: string | null = null;
@@ -161,46 +127,10 @@ export class CustomerCreateComponent implements OnInit {
     idNumber: ['', Validators.required]
   });
 
-  ngOnInit(): void {
-    forkJoin({
-      genders: this.lookupService.getLookupValues(1),
-      docTypes: this.lookupService.getLookupValues(2),
-      occupations: this.lookupService.getLookupValues(3),
-      idTypes: this.lookupService.getLookupValues(4)
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ genders, docTypes, occupations, idTypes }) => {
-          this.genders = genders;
-          this.docTypesLookup = docTypes.filter(x => x.code !== 'PROFILE_PHOTO');
-          this.occupations = occupations;
-          this.idTypesLookup = idTypes;
-          this.cdr.markForCheck();
-        },
-        error: (err) => console.error('Failed to load lookup data', err)
-      });
-  }
-
   get selectedBranchName(): string {
     const branchId = this.customerForm.get('branchId')?.value;
     const branch = this.branches.find(b => b.id === branchId);
     return branch ? branch.name : 'Main Branch';
-  }
-
-  get isIdTypeSelected(): boolean {
-    return !!this.customerForm.get('idType')?.value;
-  }
-
-  get isIdNumberEntered(): boolean {
-    return !!this.customerForm.get('idNumber')?.value;
-  }
-
-  get isIdProofUploaded(): boolean {
-    return !!this.idProofFile;
-  }
-
-  get isPhotoUploaded(): boolean {
-    return !!this.profilePhotoUrl;
   }
 
   toggleIdNumberVisibility(): void {
@@ -212,7 +142,6 @@ export class CustomerCreateComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
       const file = input.files[0];
-      this.profilePhotoFile = file;
       const reader = new FileReader();
       reader.onload = (e) => {
         this.profilePhotoUrl = e.target?.result as string;
@@ -220,10 +149,6 @@ export class CustomerCreateComponent implements OnInit {
       };
       reader.readAsDataURL(file);
     }
-  }
-
-  triggerPhotoUpload(fileInput: HTMLInputElement): void {
-    fileInput.click();
   }
 
   onIdProofSelected(event: Event): void {
@@ -378,16 +303,6 @@ export class CustomerCreateComponent implements OnInit {
         this.cdr.markForCheck();
       }
     });
-  }
-
-  finalizeSubmit(): void {
-    this.isLoading = false;
-    this.toastService.success('Customer profile created successfully');
-    if (this.dialogRef) {
-      this.dialogRef.close(true);
-    } else {
-      this.router.navigate(['/customers']);
-    }
   }
 
   onCancel(): void {

@@ -37,9 +37,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
               }
             });
             return next(retryReq);
-          }),
-          catchError((refreshErr) => {
-            return throwError(() => refreshErr);
           })
         );
       }

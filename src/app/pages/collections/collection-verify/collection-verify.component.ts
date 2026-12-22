@@ -10,7 +10,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCardModule } from '@angular/material/card';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -36,7 +35,6 @@ import { parseBlobJson } from '../../../shared/utils/api-response.util';
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatCheckboxModule,
     MatMenuModule,
     MatCardModule
   ],
@@ -171,10 +169,6 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
       case 3: return 'inactive';
       default: return '';
     }
-  }
-
-  getTotalAmount() {
-    return this.dataSource.filteredData.map(t => t.amountPaid || 0).reduce((acc, value) => acc + value, 0);
   }
 }
 
