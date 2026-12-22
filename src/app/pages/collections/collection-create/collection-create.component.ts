@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -34,7 +34,7 @@ import { MatIconModule } from '@angular/material/icon';
   styleUrls: ['./collection-create.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class CollectionCreateComponent implements OnInit {
+export class CollectionCreateComponent {
   private http = inject(HttpClient);
   private config = inject(ApiConfiguration);
   private toast = inject(ToastService);
@@ -55,8 +55,6 @@ export class CollectionCreateComponent implements OnInit {
   });
 
   isLoading = false;
-
-  ngOnInit(): void {}
 
   onSubmit() {
     if (this.collectionForm.invalid) return;

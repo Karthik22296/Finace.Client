@@ -97,10 +97,12 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     navigateBack(this.location, this.router, '/dashboard');
   }
 
+  private customerCodePipe = new CustomerCodePipe();
+
   ngOnInit(): void {
     this.dataSource.filterPredicate = (data: Customer, filterStr: string): boolean => {
       const f = JSON.parse(filterStr);
-      const code = this.getCustomerCode(data.customerId).toLowerCase();
+      const code = this.customerCodePipe.transform(data.customerId).toLowerCase();
       const name = (data.fullName || '').toLowerCase();
       const mobile = (data.mobileNumber || '').toLowerCase();
       const type = this.getCustomerType(data).toLowerCase();
@@ -163,22 +165,8 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   }
 
   // ── Helper Data Formatters ──────────────────────────────
-  getCustomerCode(id?: number): string {
-    if (!id) return 'CUST-000';
-    return `CUST-${String(id).padStart(3, '0')}`;
-  }
-
   getCustomerType(cust: Customer): string {
     return cust.occupationType || 'Individual';
-  }
-
-  formatMobile(num?: string): string {
-    if (!num) return 'N/A';
-    const clean = num.replace(/\D/g, '');
-    if (clean.length === 10) {
-      return `${clean.substring(0, 5)} ${clean.substring(5)}`;
-    }
-    return num;
   }
 
   // TODO: Replace hardcoded customer-ID-to-status mapping with API-driven loan status.

@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import { catchError, switchMap, finalize, shareReplay } from 'rxjs/operators';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { authLogin } from '../../../api/fn/auth/auth-login';
@@ -16,6 +16,28 @@ export interface AuthUser {
   roles: string[];
   branchId?: number | null;
   tokenExp?: number;
+}
+
+interface ParsedAuthTokenResponse {
+  accessToken: string;
+  refreshToken: string | null;
+  parsed: Record<string, unknown> | null;
+}
+
+async function parseAuthTokenResponse(body: Blob): Promise<ParsedAuthTokenResponse> {
+  const rawText = await body.text();
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = JSON.parse(rawText) as Record<string, unknown>;
+  } catch {
+    parsed = { accessToken: rawText.replace(/^"|"$/g, '').trim() };
+  }
+
+  return {
+    accessToken: (parsed?.['accessToken'] || parsed?.['token'] || '').toString().trim(),
+    refreshToken: parsed?.['refreshToken'] ? String(parsed['refreshToken']) : null,
+    parsed
+  };
 }
 
 function decodeJwt(token: string): Record<string, unknown> | null {
@@ -91,10 +113,6 @@ export class AuthService {
   });
   readonly userRole = computed(() => this.currentUser()?.role ?? null);
 
-  // Backward-compatible Observable stream
-  private authStatusSubject = new BehaviorSubject<boolean>(this.hasValidToken());
-  public authStatus$ = this.authStatusSubject.asObservable();
-
   // Single-flight refresh token cache
   private refreshInProgress$: Observable<string> | null = null;
 
@@ -103,16 +121,7 @@ export class AuthService {
       body: { usernameOrEmail: username, password }
     }).pipe(
       switchMap(async (response) => {
-        const rawText = await response.body.text();
-        let parsed: Record<string, unknown> | null = null;
-        try {
-          parsed = JSON.parse(rawText) as Record<string, unknown>;
-        } catch {
-          parsed = { accessToken: rawText.replace(/^"|"$/g, '').trim() };
-        }
-
-        const accessToken = (parsed?.['accessToken'] || parsed?.['token'] || '').toString().trim();
-        const refreshToken = parsed?.['refreshToken'] ? String(parsed['refreshToken']) : null;
+        const { accessToken, refreshToken, parsed } = await parseAuthTokenResponse(response.body);
 
         if (!accessToken) {
           throw new Error('Access token missing from login response.');
@@ -161,16 +170,8 @@ export class AuthService {
       body: { accessToken, refreshToken }
     }).pipe(
       switchMap(async (response) => {
-        const rawText = await response.body.text();
-        let parsed: Record<string, unknown> | null = null;
-        try {
-          parsed = JSON.parse(rawText) as Record<string, unknown>;
-        } catch {
-          parsed = { accessToken: rawText.replace(/^"|"$/g, '').trim() };
-        }
-
-        const newAccessToken = (parsed?.['accessToken'] || parsed?.['token'] || '').toString().trim();
-        const newRefreshToken = parsed?.['refreshToken'] ? String(parsed['refreshToken']) : refreshToken;
+        const { accessToken: newAccessToken, refreshToken: returnedRefreshToken } = await parseAuthTokenResponse(response.body);
+        const newRefreshToken = returnedRefreshToken ?? refreshToken;
 
         if (!newAccessToken) {
           throw new Error('Failed to refresh access token.');
@@ -263,7 +264,6 @@ export class AuthService {
     } else {
       this.currentUser.set(null);
     }
-    this.authStatusSubject.next(true);
   }
 
   private clearSession(): void {
@@ -272,7 +272,6 @@ export class AuthService {
     localStorage.removeItem(this.ROLE_KEY);
     localStorage.removeItem(this.USER_KEY);
     this.currentUser.set(null);
-    this.authStatusSubject.next(false);
   }
 
   private getStoredUser(): AuthUser | null {
