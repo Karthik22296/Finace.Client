@@ -368,7 +368,8 @@ export class CollectionVerifyComponent implements OnInit {
   }
 
   canEditAmount(status?: number): boolean {
-    return status === 0 || status === 1;
+    const normalizedStatus = Number(status);
+    return normalizedStatus === 0 || normalizedStatus === 1;
   }
 
   isAmountEdited(collection: Collection): boolean {
@@ -435,7 +436,8 @@ export class CollectionVerifyComponent implements OnInit {
     }
 
     if (!this.hasAmountChanged(collection)) {
-      if (/^\d+(\.\d{1,2})?$/.test(this.editingAmount.trim())\n        && Number(this.editingAmount) > 0) {
+      if (/^\d+(\.\d{1,2})?$/.test(this.editingAmount.trim())
+        && Number(this.editingAmount) > 0) {
         this.cancelAmountEdit();
         return;
       }
