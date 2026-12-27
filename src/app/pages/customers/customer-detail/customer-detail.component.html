@@ -38,17 +38,17 @@
       <mat-card class="profile-card mat-elevation-z1">
         <mat-card-content>
           <div class="profile-grid">
-            <div class="info-group"><label>Mobile Number</label><p>{{ customer.mobileNumber | phoneFormat }}</p></div>
-            <div class="info-group"><label>Alternate Number</label><p>{{ customer.alternateNumber ? (customer.alternateNumber | phoneFormat) : 'N/A' }}</p></div>
-            <div class="info-group"><label>Date of Birth</label><p>{{ customer.dateOfBirth ? (customer.dateOfBirth | date:'mediumDate') : 'N/A' }}</p></div>
-            <div class="info-group"><label>Gender</label><p>{{ customer.gender || 'N/A' }}</p></div>
-            <div class="info-group"><label>Occupation</label><p>{{ customer.occupationType || 'N/A' }}</p></div>
+            <div class="info-group"><span class="info-label">Mobile Number</span><p>{{ customer.mobileNumber | phoneFormat }}</p></div>
+            <div class="info-group"><span class="info-label">Alternate Number</span><p>{{ customer.alternateNumber ? (customer.alternateNumber | phoneFormat) : 'N/A' }}</p></div>
+            <div class="info-group"><span class="info-label">Date of Birth</span><p>{{ customer.dateOfBirth ? (customer.dateOfBirth | date:'mediumDate') : 'N/A' }}</p></div>
+            <div class="info-group"><span class="info-label">Gender</span><p>{{ customer.gender || 'N/A' }}</p></div>
+            <div class="info-group"><span class="info-label">Occupation</span><p>{{ customer.occupationType || 'N/A' }}</p></div>
             <div class="info-group">
-              <label>ID Proof</label>
+              <span class="info-label">ID Proof</span>
               <p>{{ customer.idProofType ? customer.idProofType + ' (•••• •••• ' + ((customer.idProofNumber || '') | slice:-4) + ')' : 'N/A' }}</p>
             </div>
-            <div class="info-group"><label>Registered Date</label><p>{{ customer.createdAt | date:'mediumDate' }}</p></div>
-            <div class="info-group full-width"><label>Address</label><p>{{ customer.address || 'No address provided' }}</p></div>
+            <div class="info-group"><span class="info-label">Registered Date</span><p>{{ customer.createdAt | date:'mediumDate' }}</p></div>
+            <div class="info-group full-width"><span class="info-label">Address</span><p>{{ customer.address || 'No address provided' }}</p></div>
           </div>
         </mat-card-content>
       </mat-card>
@@ -65,12 +65,12 @@
                     <mat-card class="doc-card">
                       <mat-card-content>
                         <div class="review-grid-2col">
-                          <div class="info-group"><label>Loan Number</label><p>{{ loan.loanNumber }}</p></div>
-                          <div class="info-group"><label>Status</label><p>{{ loan.isClosed ? 'Closed' : 'Active' }}</p></div>
-                          <div class="info-group"><label>Principal</label><p>{{ loan.loanAmount | currency:'INR' }}</p></div>
-                          <div class="info-group"><label>Outstanding</label><p>{{ loan.balanceAmount | currency:'INR' }}</p></div>
-                          <div class="info-group"><label>Daily Due</label><p>{{ loan.dailyDueAmount | currency:'INR' }}</p></div>
-                          <div class="info-group"><label>Start Date</label><p>{{ loan.startDate | date:'mediumDate' }}</p></div>
+                          <div class="info-group"><span class="info-label">Loan Number</span><p>{{ loan.loanNumber }}</p></div>
+                          <div class="info-group"><span class="info-label">Status</span><p>{{ loan.isClosed ? 'Closed' : 'Active' }}</p></div>
+                          <div class="info-group"><span class="info-label">Principal</span><p>{{ loan.loanAmount | currency:'INR' }}</p></div>
+                          <div class="info-group"><span class="info-label">Outstanding</span><p>{{ loan.balanceAmount | currency:'INR' }}</p></div>
+                          <div class="info-group"><span class="info-label">Daily Due</span><p>{{ loan.dailyDueAmount | currency:'INR' }}</p></div>
+                          <div class="info-group"><span class="info-label">Start Date</span><p>{{ loan.startDate | date:'mediumDate' }}</p></div>
                         </div>
                         @if (loan.loanId) {
                           <div class="loan-card-actions">
