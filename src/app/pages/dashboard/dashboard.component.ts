@@ -45,6 +45,7 @@ export class DashboardComponent implements OnInit {
 
   // ── Live Calculated State ─────────────────────────────────
   isLoading = true;
+  hasDashboardError = false;
   totalCustomers = 0;
   totalActiveLoans = 0;
   todaysTarget = 0;
@@ -87,6 +88,7 @@ export class DashboardComponent implements OnInit {
 
   loadDashboardData(): void {
     this.isLoading = true;
+    this.hasDashboardError = false;
     reportsDashboardSummary(this.http, this.config.rootUrl)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -119,11 +121,13 @@ export class DashboardComponent implements OnInit {
             this.recentActivities = summary.recentActivities || [];
           }
           this.isLoading = false;
+          this.hasDashboardError = false;
           this.cdr.markForCheck();
         },
         error: (err) => {
           console.error('Failed to fetch dashboard summary from API', err);
           this.snackBar.open('Failed to load dashboard metrics.', 'Close', { duration: 3000 });
+          this.hasDashboardError = true;
           this.isLoading = false;
           this.cdr.markForCheck();
         }
