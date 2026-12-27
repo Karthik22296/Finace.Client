@@ -684,3 +684,5 @@
 }
 
 .chart-empty-state--compact { min-height: 130px; }
+
+.activity-empty{padding:28px 12px;text-align:center;color:var(--color-text-secondary,#666);font-size:13px}
