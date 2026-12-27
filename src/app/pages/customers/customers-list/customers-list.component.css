@@ -409,7 +409,13 @@
 }
 
 .table-container {
+  width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.customers-table {
+  min-width: 900px;
 }
 
 .customers-table {
@@ -488,14 +494,14 @@
 }
 
 .cust-name-link {
-  color: #2563eb;
+  color: #111111;
   font-weight: 600;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
 .cust-name-link:hover {
-  color: #1d4ed8;
+  color: #404040;
   text-decoration: underline;
 }
 
@@ -546,6 +552,13 @@
 .spec-chip--closed {
   background-color: #f3f4f6;
   color: #4b5563;
+}
+
+.spec-chip--inactive,
+.spec-chip--no-loan {
+  background-color: #f3f4f6;
+  color: #4b5563;
+  border: 1px solid #e5e7eb;
 }
 
 /* ── Active Row Highlight when Action Menu is open ──────────── */
@@ -669,6 +682,20 @@
 @media (max-width: 768px) {
   .page-container {
     padding: 12px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .table-card {
+    max-width: 100%;
   }
 
   .kpi-cards-row {
