@@ -213,11 +213,12 @@ export class HeaderComponent implements OnInit {
     this.showSearchOverlay = true;
   }
 
-  closeSearchOverlay(): void {
-    setTimeout(() => {
-      this.showSearchOverlay = false;
-      this.cdr.markForCheck();
-    }, 200);
+  onSearchContainerFocusOut(event: FocusEvent): void {
+    const container = event.currentTarget as HTMLElement;
+    const nextTarget = event.relatedTarget as Node | null;
+    if (nextTarget && container.contains(nextTarget)) return;
+    this.showSearchOverlay = false;
+    this.cdr.markForCheck();
   }
 
   navigateToCustomer(id: number | undefined): void {
