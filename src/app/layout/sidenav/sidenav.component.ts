@@ -12,7 +12,7 @@ import { AuthService } from '../../core/services/auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SidenavComponent {
-  private authService = inject(AuthService);
+  private readonly authService = inject(AuthService);
 
   get canManageCollectionsAndReports(): boolean {
     const roles = this.authService.currentUser()?.roles ?? [];
