@@ -141,6 +141,9 @@
                     <mat-icon>edit</mat-icon>
                   }
                 </button>
+                @if (blockedAmountEditId === row.collectionId && blockedAmountEditMessage) {
+                  <span class="amount-edit-error" role="alert">{{ blockedAmountEditMessage }}</span>
+                }
               }
             </td>
           </ng-container>

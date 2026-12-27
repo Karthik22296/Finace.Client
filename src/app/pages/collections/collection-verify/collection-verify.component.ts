@@ -89,6 +89,8 @@ export class CollectionVerifyComponent implements OnInit {
   editingAmount = '';
   editingAmountReason = '';
   amountEditError = '';
+  blockedAmountEditId: number | null = null;
+  blockedAmountEditMessage = '';
   physicalCashCount: number | null = null;
   selectedDate = this.toLocalDateString(new Date());
 
@@ -387,11 +389,14 @@ export class CollectionVerifyComponent implements OnInit {
     // Do not replace another row's active edit session. Its amount/reason may
     // still be invalid or unsaved after the editor loses focus.
     if (this.editingAmountId !== null && this.editingAmountId !== id) {
-      this.amountEditError = 'Finish or cancel the current amount edit before editing another row.';
+      this.blockedAmountEditId = id;
+      this.blockedAmountEditMessage = 'Finish or cancel the current amount edit before editing this row.';
       this.cdr.markForCheck();
       return;
     }
 
+    this.blockedAmountEditId = null;
+    this.blockedAmountEditMessage = '';
     this.editingAmountId = id;
     this.editingAmount = String(collection.amountPaid ?? '');
     this.editingAmountReason = '';
@@ -401,6 +406,8 @@ export class CollectionVerifyComponent implements OnInit {
   }
 
   cancelAmountEdit(): void {
+    this.blockedAmountEditId = null;
+    this.blockedAmountEditMessage = '';
     this.editingAmountId = null;
     this.editingAmount = '';
     this.editingAmountReason = '';
