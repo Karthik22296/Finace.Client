@@ -48,6 +48,18 @@ export class CollectionRouteComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   activeLoans: Loan[] = [];
+  searchTerm = '';
+
+  get filteredLoans(): Loan[] {
+    const term = this.searchTerm.trim().toLowerCase();
+    if (!term) return this.activeLoans;
+    return this.activeLoans.filter(loan =>
+      String(loan.loanNumber ?? '').toLowerCase().includes(term)
+      || String(loan.loanId ?? '').includes(term)
+      || String(loan.customerId ?? '').includes(term)
+      || String(loan.customer?.fullName ?? '').toLowerCase().includes(term)
+    );
+  }
   displayedColumns: string[] = ['loanNumber', 'customer', 'principal', 'balance', 'expectedDue', 'status', 'actions'];
   isLoading = true;
   hasError = false;
