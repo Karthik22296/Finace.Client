@@ -261,19 +261,6 @@
                 <mat-icon>account_balance_wallet</mat-icon>
                 <span>Add New Loan</span>
               </button>
-              <button mat-menu-item (click)="sendSms(row)">
-                <mat-icon>chat</mat-icon>
-                <span>Send SMS</span>
-              </button>
-              <button mat-menu-item (click)="toggleCustomerStatus(row)">
-                <mat-icon>person_off</mat-icon>
-                <span>{{ row.isActive ? 'Mark as Inactive' : 'Mark as Active' }}</span>
-              </button>
-              <mat-divider></mat-divider>
-              <button mat-menu-item class="delete-menu-item" (click)="deleteCustomer(row)">
-                <mat-icon class="delete-icon">delete</mat-icon>
-                <span class="delete-text">Delete Customer</span>
-              </button>
             </mat-menu>
           </td>
         </ng-container>
@@ -320,7 +307,9 @@
                   [class.spec-chip--active]="getCustomerLoanStatus(row) === 'Active'"
                   [class.spec-chip--overdue]="getCustomerLoanStatus(row) === 'Overdue'"
                   [class.spec-chip--pending]="getCustomerLoanStatus(row) === 'Pending KYC'"
-                  [class.spec-chip--closed]="getCustomerLoanStatus(row) === 'Closed'">
+                  [class.spec-chip--closed]="getCustomerLoanStatus(row) === 'Closed'"
+                  [class.spec-chip--inactive]="getCustomerLoanStatus(row) === 'Inactive'"
+                  [class.spec-chip--no-loan]="getCustomerLoanStatus(row) === 'No Loan'">
               {{ getCustomerLoanStatus(row) }}
             </span>
           </td>
