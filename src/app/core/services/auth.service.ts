@@ -37,7 +37,6 @@ async function parseAuthTokenResponse(body: Blob | null | undefined): Promise<Pa
     return { accessToken: '', refreshToken: null, parsed: null };
   }
   const rawText = await body.text();
-  const rawText = await body.text();
   let parsed: Record<string, unknown> | null = null;
   try {
     const json: unknown = JSON.parse(rawText);
