@@ -4,7 +4,6 @@ import { RouterModule, Router } from '@angular/router';
 import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { SelectionModel } from '@angular/cdk/collections';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSortModule } from '@angular/material/sort';
@@ -13,7 +12,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCardModule } from '@angular/material/card';
 import { MatSelectModule } from '@angular/material/select';
@@ -47,7 +45,6 @@ import { PhoneFormatPipe, CustomerCodePipe } from '../../../shared/pipes';
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
-    MatCheckboxModule,
     MatMenuModule,
     MatCardModule,
     MatSelectModule,
@@ -71,12 +68,8 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
-  // Selection Model for table checkboxes
-  selection = new SelectionModel<Customer>(true, []);
-
   // Columns defined matching design spec
   displayedColumns: string[] = [
-    'select',
     'actions',
     'index',
     'customerId',
@@ -212,28 +205,6 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
 
   getCustomerOutstanding(cust: Customer): number {
     return (cust.loans || []).reduce((total, loan) => total + (loan.balanceAmount || 0), 0);
-  }
-
-  // ── Selection Logic ────────────────────────────────────
-  isAllSelected() {
-    const numSelected = this.selection.selected.length;
-    const numRows = this.dataSource.data.length;
-    return numSelected === numRows;
-  }
-
-  toggleAllRows() {
-    if (this.isAllSelected()) {
-      this.selection.clear();
-      return;
-    }
-    this.selection.select(...this.dataSource.data);
-  }
-
-  checkboxLabel(row?: Customer): string {
-    if (!row) {
-      return `${this.isAllSelected() ? 'deselect' : 'select'} all`;
-    }
-    return `${this.selection.isSelected(row) ? 'deselect' : 'select'} row ${row.customerId}`;
   }
 
   // ── Filter Handlers ────────────────────────────────────
