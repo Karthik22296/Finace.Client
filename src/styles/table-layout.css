@@ -380,7 +380,7 @@ mat-card.table-card {
 
 /* Responsive specific */
 @media (max-width: 959px) {
-  .page-container {
+  :is(.page-container) {
     padding: 24px;
   }
 }
@@ -390,13 +390,13 @@ mat-card.table-card {
     padding: 16px;
   }
   
-  .page-header {
+  :is(.page-header) {
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
   }
 
-  .table-header-bar {
+  :is(.table-header-bar) {
     padding: 0 16px;
     flex-direction: column;
     align-items: flex-start;
@@ -429,12 +429,12 @@ mat-card.table-card {
 /* Dense, consistent operational tables across customers, loans and collections. */
 .page-container { padding: 0 var(--space-page, 32px); gap: 16px; }
 .page-header { gap: 16px; margin-bottom: 8px; }
-.header-titles h1 { font-size: 24px; line-height: 1.3; font-weight: 600; }
-.header-titles p { font-size: 13px; line-height: 1.5; }
+:is(.header-titles h1) { font-size: 24px; line-height: 1.3; font-weight: 600; }
+:is(.header-titles p) { font-size: 13px; line-height: 1.5; }
 mat-card.table-card, .filter-card { border: 1px solid var(--color-border, #e2e2e2); border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.035); }
 .table-header-bar { min-height: 56px; height: auto; padding: 12px 16px; gap: 12px; }
-.bordered-table th { height: 44px; padding: 0 12px; font-size: 12px; white-space: nowrap; }
-.bordered-table td { min-height: 52px; padding: 0 12px; font-size: 13px; }
+:is(.bordered-table th) { height: 44px; padding: 0 12px; font-size: 12px; white-space: nowrap; }
+:is(.bordered-table td) { min-height: 52px; padding: 0 12px; font-size: 13px; }
 .search-row th { height: 48px; }
 .search-header-cell { padding: 4px 8px !important; }
 .search-field { min-width: 110px; }
@@ -455,4 +455,8 @@ mat-paginator { border-top: 1px solid var(--color-border, #e2e2e2); }
 }
 @media (prefers-reduced-motion: reduce) {
   .clickable-row { transition: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clickable-row, .table-card, .table-header-bar { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
