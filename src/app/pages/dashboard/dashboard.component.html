@@ -26,7 +26,7 @@
         </div>
         <div class="kpi-body">
           <div class="kpi-label">Total Customers</div>
-          <div class="kpi-value">{{ isLoading ? '—' : totalCustomers | number }}</div>
+          <div class="kpi-value">{{ isLoading || hasDashboardError ? '—' : totalCustomers | number }}</div>
           <div class="kpi-trend"><span>Current records</span></div>
         </div>
       </mat-card-content>
@@ -40,7 +40,7 @@
         </div>
         <div class="kpi-body">
           <div class="kpi-label">Active Loans</div>
-          <div class="kpi-value">{{ isLoading ? '—' : totalActiveLoans | number }}</div>
+          <div class="kpi-value">{{ isLoading || hasDashboardError ? '—' : totalActiveLoans | number }}</div>
           <div class="kpi-trend"><span>Current loan count</span></div>
         </div>
       </mat-card-content>
@@ -54,7 +54,7 @@
         </div>
         <div class="kpi-body">
           <div class="kpi-label">Collection Today</div>
-          <div class="kpi-value">{{ isLoading ? '—' : (collectedAmount | currency:'INR':'symbol':'1.0-0') }}</div>
+          <div class="kpi-value">{{ isLoading || hasDashboardError ? '—' : (collectedAmount | currency:'INR':'symbol':'1.0-0') }}</div>
           <div class="kpi-trend"><span>Today's recorded amount</span></div>
         </div>
       </mat-card-content>
@@ -68,7 +68,7 @@
         </div>
         <div class="kpi-body">
           <div class="kpi-label">Portfolio Outstanding</div>
-          <div class="kpi-value">{{ isLoading ? '—' : (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') }}</div>
+          <div class="kpi-value">{{ isLoading || hasDashboardError ? '—' : (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') }}</div>
           <div class="kpi-trend"><span>Current outstanding</span></div>
         </div>
       </mat-card-content>
@@ -88,6 +88,12 @@
         </div>
         @if (isLoading) {
           <div class="chart-empty-state" role="status">Loading trend data…</div>
+        } @else if (hasDashboardError) {
+          <div class="chart-empty-state">
+            <mat-icon>error_outline</mat-icon>
+            <span>Unable to load collection trend.</span>
+            <button mat-stroked-button (click)="loadDashboardData()">Retry</button>
+          </div>
         } @else if (chartBars.length === 0) {
           <div class="chart-empty-state">
             <mat-icon>bar_chart</mat-icon>
@@ -96,7 +102,7 @@
         } @else {
           <div class="bar-chart">
             <div class="bar-y-axis">
-              <span>20</span><span>15</span><span>10</span><span>5</span><span>0</span>
+              <span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span>
             </div>
             <div class="bars-area">
               @for (bar of chartBars; track bar.label || $index) {
@@ -124,6 +130,12 @@
         <div class="chart-title" style="margin-bottom:16px">Loan Portfolio</div>
         @if (isLoading) {
           <div class="chart-empty-state chart-empty-state--compact" role="status">Loading portfolio data…</div>
+        } @else if (hasDashboardError) {
+          <div class="chart-empty-state chart-empty-state--compact">
+            <mat-icon>error_outline</mat-icon>
+            <span>Unable to load portfolio breakdown.</span>
+            <button mat-stroked-button (click)="loadDashboardData()">Retry</button>
+          </div>
         } @else if (activeLoanPct + overdueLoanPct + npaLoanPct > 0) {
           <div class="donut-wrap">
             <div class="donut-chart" [style.background]="donutGradient">
@@ -213,23 +225,33 @@
             </tr>
           </thead>
           <tbody>
-            @for (act of recentActivities; track $index) {
-              <tr>
-                <td class="act-date">{{ act.date }}</td>
-                <td>
-                  <a class="cust-link" [routerLink]="['/customers', act.customerId]">{{ act.customerName }}</a>
-                </td>
-                <td class="act-type">{{ act.activity }}</td>
-                <td class="act-amount">{{ act.amount }}</td>
-                <td>
-                  <span class="status-chip"
-                        [class.chip--success]="act.status === 'Success'"
-                        [class.chip--pending]="act.status === 'Pending'"
-                        [class.chip--overdue]="act.status === 'Overdue'">
-                    {{ act.status }}
-                  </span>
-                </td>
-              </tr>
+            @if (hasDashboardError) {
+              <tr><td colspan="5" class="activity-empty">Activity data is unavailable.</td></tr>
+            } @else if (recentActivities.length === 0) {
+              <tr><td colspan="5" class="activity-empty">No recent activity to display.</td></tr>
+            } @else {
+              @for (act of recentActivities; track $index) {
+                <tr>
+                  <td class="act-date">{{ act.date }}</td>
+                  <td>
+                    @if (act.customerId) {
+                      <a class="cust-link" [routerLink]="['/customers', act.customerId]">{{ act.customerName }}</a>
+                    } @else {
+                      {{ act.customerName || 'N/A' }}
+                    }
+                  </td>
+                  <td class="act-type">{{ act.activity }}</td>
+                  <td class="act-amount">{{ act.amount }}</td>
+                  <td>
+                    <span class="status-chip"
+                          [class.chip--success]="act.status === 'Success'"
+                          [class.chip--pending]="act.status === 'Pending'"
+                          [class.chip--overdue]="act.status === 'Overdue'">
+                      {{ act.status }}
+                    </span>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
