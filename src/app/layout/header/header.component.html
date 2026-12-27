@@ -42,7 +42,7 @@
             <div class="search-category">
               <div class="category-header"><mat-icon>people</mat-icon> Customers</div>
               @for (c of searchResults.customers; track c.id) {
-                <div class="search-item" (mousedown)="navigateToCustomer(c.id)">
+                <div class="search-item" role="button" tabindex="0" (mousedown)="navigateToCustomer(c.id)" (keydown.enter)="navigateToCustomer(c.id)" [attr.aria-label]="'Open customer ' + c.fullName">
                   <div class="si-title">{{ c.fullName }}</div>
                   <div class="si-sub">Phone: {{ c.mobileNumber }} | ID: {{ c.aadhaarNumber ? ('•••• ' + (c.aadhaarNumber | slice:-4)) : 'N/A' }}</div>
                 </div>
@@ -55,7 +55,7 @@
             <div class="search-category">
               <div class="category-header"><mat-icon>description</mat-icon> Loans</div>
               @for (l of searchResults.loans; track l.id) {
-                <div class="search-item" (mousedown)="navigateToLoan(l.id)">
+                <div class="search-item" role="button" tabindex="0" (mousedown)="navigateToLoan(l.id)" (keydown.enter)="navigateToLoan(l.id)" [attr.aria-label]="'Open loan ' + l.id">
                   <div class="si-title">Loan #{{ l.id }} – {{ l.customerName }}</div>
                   <div class="si-sub">Amount: ₹{{ l.loanAmount | number }} | Status: {{ l.status }}</div>
                 </div>
