@@ -180,7 +180,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   }
 
   get noActiveLoanCount(): number {
-    return this.dataSource.data.filter(customer => !(customer.loans || []).some(loan => loan.isClosed === false)).length;
+    return this.dataSource.data.filter(customer => customer.isActive && !(customer.loans || []).some(loan => loan.isClosed === false)).length;
   }
 
   // ── Helper Data Formatters ──────────────────────────────
@@ -348,10 +348,6 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
         this.router.navigate(['/loans']);
       }
     });
-  }
-
-  openImportDialog() {
-    this.snackBar.open('Import Customer feature opening...', 'Close', { duration: 2500 });
   }
 
   editCustomer(customer: Customer) {
