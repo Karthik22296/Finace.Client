@@ -35,7 +35,6 @@ jobs:
 
       - name: Run Tests
         run: npm run test -- --watch=false --browsers=ChromeHeadless --code-coverage
-        continue-on-error: true # Tests won't fail the build if not fully set up
 
       - name: SonarCloud Scan
         uses: SonarSource/sonarqube-scan-action@v6

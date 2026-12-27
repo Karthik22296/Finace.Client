@@ -27,9 +27,7 @@
         <div class="kpi-body">
           <div class="kpi-label">Total Customers</div>
           <div class="kpi-value">{{ isLoading ? '—' : totalCustomers | number }}</div>
-          <div class="kpi-trend kpi-trend--up">
-            <mat-icon>arrow_upward</mat-icon>12% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Current records</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -43,9 +41,7 @@
         <div class="kpi-body">
           <div class="kpi-label">Active Loans</div>
           <div class="kpi-value">{{ isLoading ? '—' : totalActiveLoans | number }}</div>
-          <div class="kpi-trend kpi-trend--up">
-            <mat-icon>arrow_upward</mat-icon>8% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Current loan count</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -59,9 +55,7 @@
         <div class="kpi-body">
           <div class="kpi-label">Collection Today</div>
           <div class="kpi-value">{{ isLoading ? '—' : (collectedAmount | currency:'INR':'symbol':'1.0-0') }}</div>
-          <div class="kpi-trend kpi-trend--up">
-            <mat-icon>arrow_upward</mat-icon>15% <span>vs yesterday</span>
-          </div>
+          <div class="kpi-trend"><span>Today's recorded amount</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -74,10 +68,8 @@
         </div>
         <div class="kpi-body">
           <div class="kpi-label">Portfolio Outstanding</div>
-          <div class="kpi-value">{{ isLoading ? '—' : (todaysTarget | currency:'INR':'symbol':'1.0-0') }}</div>
-          <div class="kpi-trend kpi-trend--up">
-            <mat-icon>arrow_upward</mat-icon>6% <span>vs last month</span>
-          </div>
+          <div class="kpi-value">{{ isLoading ? '—' : (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') }}</div>
+          <div class="kpi-trend"><span>Current outstanding</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -92,19 +84,16 @@
       <mat-card-content>
         <div class="chart-header">
           <span class="chart-title">Collection Trend</span>
-          <div class="chart-tabs">
-            @for (tab of trendTabs; track tab) {
-              <button class="chart-tab"
-                      [class.chart-tab--active]="activeTrendTab === tab"
-                      (click)="onSelectTrendTab(tab)">{{ tab }}</button>
-            }
-          </div>
+
         </div>
         <div class="bar-chart">
           <div class="bar-y-axis">
             <span>20</span><span>15</span><span>10</span><span>5</span><span>0</span>
           </div>
           <div class="bars-area">
+            @if (chartBars.length === 0) {
+              <span class="bar-label">No trend data available</span>
+            } @else {
             @for (bar of chartBars; track bar.label || $index) {
               <div class="bar-group">
                 <div class="bar-pair">
@@ -113,6 +102,7 @@
                 </div>
                 <span class="bar-label">{{ bar.label }}</span>
               </div>
+            }
             }
           </div>
         </div>
@@ -176,8 +166,8 @@
             <mat-icon class="qa-arrow">chevron_right</mat-icon>
           </button>
           <button class="qa-btn" routerLink="/collections/verify">
-            <div class="qa-icon-wrap qa-purple"><mat-icon>upload</mat-icon></div>
-            <span class="qa-label">Loan Disbursement</span>
+            <div class="qa-icon-wrap qa-purple"><mat-icon>fact_check</mat-icon></div>
+            <span class="qa-label">Verify Collections</span>
             <mat-icon class="qa-arrow">chevron_right</mat-icon>
           </button>
         </div>
@@ -235,9 +225,14 @@
       <mat-card-content>
         <div class="section-header">
           <span class="chart-title">Today's Reminders</span>
-          <button class="view-all-link-btn" (click)="onViewAllReminders()">View All</button>
+          <span class="view-all-link">Today</span>
         </div>
         <div class="reminder-list">
+          @if (remindersError) {
+            <div class="empty-state"><mat-icon>error_outline</mat-icon><p>Reminders are unavailable. Please try again later.</p></div>
+          } @else if (reminders.length === 0) {
+            <div class="empty-state"><mat-icon>event_available</mat-icon><p>No reminders scheduled.</p></div>
+          } @else {
           @for (r of reminders; track r.id || $index) {
             <div class="reminder-item" (click)="onReminderClick(r)" [class.reminder-item--completed]="r.isCompleted" style="cursor: pointer;">
               <div class="reminder-time-col">
@@ -251,6 +246,7 @@
                 <div class="reminder-sub">{{ r.sub }}</div>
               </div>
             </div>
+          }
           }
         </div>
         <!-- Quote -->

@@ -76,26 +76,12 @@
               <div class="kyc-review-layout">
                 <div class="kyc-review-details">
                   <div class="review-pair"><span class="r-lbl">ID Type</span><span class="r-val">{{ f['idType'] }}</span></div>
-                  <div class="review-pair"><span class="r-lbl">ID Number</span><span class="r-val">{{ f['idNumber'] }}</span></div>
+                  <div class="review-pair"><span class="r-lbl">ID Number</span><span class="r-val">{{ f['idNumber'] ? ('•••• •••• ' + (f['idNumber'] | slice:-4)) : 'N/A' }}</span></div>
                 </div>
                 
                 @if (idProofFile) {
                 <div class="kyc-review-preview">
-                  <div class="doc-thumbnail-wrap review-thumbnail">
-                    <div class="thumbnail-header">
-                      <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="Emblem" class="emblem-img">
-                      <div class="gov-text">Government of India</div>
-                    </div>
-                    <div class="thumbnail-content">
-                      <div class="user-avatar-placeholder">
-                        <mat-icon>person</mat-icon>
-                      </div>
-                      <div class="qr-code-placeholder">
-                        <mat-icon>qr_code_2</mat-icon>
-                      </div>
-                    </div>
-                    <div class="thumbnail-id-number">{{ f['idNumber'] || '1234 5678 9012' }}</div>
-                  </div>
+                  <div class="doc-thumbnail-wrap review-thumbnail" aria-label="Document preview"><mat-icon>description</mat-icon><span>Document preview</span></div>
                   <div class="kyc-file-info">
                     <span class="file-name">{{ idProofFile.name }}</span>
                     <span class="file-size">{{ idProofFile.size }}</span>

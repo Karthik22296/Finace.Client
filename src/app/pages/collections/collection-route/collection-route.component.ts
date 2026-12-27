@@ -51,7 +51,7 @@ export class CollectionRouteComponent implements OnInit {
 
   loadActiveLoans() {
     this.isLoading = true;
-    loanGetAll(this.http, this.config.rootUrl)
+    loanGetAll(this.http, this.config.rootUrl, { status: '0', isClosed: false })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async (response) => {

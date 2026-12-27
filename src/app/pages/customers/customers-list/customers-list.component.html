@@ -43,9 +43,7 @@
         <div class="kpi-info">
           <div class="kpi-value">{{ isLoading ? '—' : (dataSource.data.length | number) }}</div>
           <div class="kpi-label">Total Customers</div>
-          <div class="kpi-trend trend-up">
-            <mat-icon>arrow_upward</mat-icon> 12% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Current records</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -59,9 +57,7 @@
         <div class="kpi-info">
           <div class="kpi-value">{{ isLoading ? '—' : (activeCustomersCount | number) }}</div>
           <div class="kpi-label">Active Customers</div>
-          <div class="kpi-trend trend-up">
-            <mat-icon>arrow_upward</mat-icon> 8% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Based on customer status</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -75,9 +71,7 @@
         <div class="kpi-info">
           <div class="kpi-value">{{ isLoading ? '—' : (pendingKycCount | number) }}</div>
           <div class="kpi-label">Pending KYC</div>
-          <div class="kpi-trend trend-down">
-            <mat-icon>arrow_downward</mat-icon> 5% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Missing ID proof</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -91,9 +85,7 @@
         <div class="kpi-info">
           <div class="kpi-value">{{ isLoading ? '—' : (overdueCustomersCount | number) }}</div>
           <div class="kpi-label">Overdue Customers</div>
-          <div class="kpi-trend trend-down">
-            <mat-icon>arrow_upward</mat-icon> 15% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Needs follow-up</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -119,8 +111,9 @@
       <mat-form-field appearance="outline" class="filter-select-field branch-select-field" subscriptSizing="dynamic">
         <mat-select [(ngModel)]="selectedBranch" placeholder="All Branches">
           <mat-option value="">All Branches</mat-option>
-          <mat-option value="Main Branch">Main Branch</mat-option>
-          <mat-option value="City Branch">City Branch</mat-option>
+          @for (branch of branches; track branch.id) {
+            <mat-option [value]="branch.id.toString()">{{ branch.name }}</mat-option>
+          }
         </mat-select>
       </mat-form-field>
 
@@ -181,7 +174,7 @@
 
       @if (selectedBranch) {
         <span class="filter-chip">
-          Branch: {{ selectedBranch }}
+          Branch: {{ getSelectedBranchName() }}
           <mat-icon class="chip-remove" (click)="selectedBranch=''; applyFilters()">close</mat-icon>
         </span>
       }

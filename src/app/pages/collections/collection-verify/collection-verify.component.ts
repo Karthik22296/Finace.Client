@@ -23,6 +23,9 @@ import { Collection } from '../../../../api/models/collection';
 import { BaseTableComponent } from '../../../shared/components/base-table.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { AuthService } from '../../../core/services/auth.service';
+import { Observable } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-collection-verify',
@@ -52,6 +55,8 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
+  private authService = inject(AuthService);
+  private pendingActionIds = new Set<number>();
 
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
@@ -100,7 +105,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
 
   loadCollections() {
     this.startLoading();
-    collectionGetAll(this.http, this.config.rootUrl)
+    collectionGetAll(this.http, this.config.rootUrl, { branchId: this.authService.currentUser()?.branchId ?? undefined })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async (response) => {
@@ -117,40 +122,33 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
       });
   }
 
-  verifyCollection(id: number) {
-    collectionVerify(this.http, this.config.rootUrl, { id, body: {} })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.toast.success('Collection Verified');
-          this.loadCollections();
-        },
-        error: () => this.toast.error('Failed to verify collection')
-      });
+  isActionPending(id?: number): boolean {
+    return id !== undefined && this.pendingActionIds.has(id);
   }
 
-  approveCollection(id: number) {
-    collectionApprove(this.http, this.config.rootUrl, { id, body: {} })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.toast.success('Collection Approved');
-          this.loadCollections();
-        },
-        error: () => this.toast.error('Failed to approve collection')
-      });
+  private runCollectionAction(id: number, request: Observable<unknown>, successMessage: string, errorMessage: string): void {
+    if (this.pendingActionIds.has(id)) return;
+    this.pendingActionIds.add(id);
+    this.cdr.markForCheck();
+    request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.pendingActionIds.delete(id);
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: () => { this.toast.success(successMessage); this.loadCollections(); },
+      error: () => this.toast.error(errorMessage)
+    });
   }
 
-  rejectCollection(id: number) {
-    collectionReject(this.http, this.config.rootUrl, { id, body: {} })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.toast.success('Collection Rejected');
-          this.loadCollections();
-        },
-        error: () => this.toast.error('Failed to reject collection')
-      });
+  verifyCollection(id: number): void {
+    this.runCollectionAction(id, collectionVerify(this.http, this.config.rootUrl, { id, body: {} }), 'Collection verified', 'Failed to verify collection');
+  }
+
+  approveCollection(id: number): void {
+    this.runCollectionAction(id, collectionApprove(this.http, this.config.rootUrl, { id, body: {} }), 'Collection approved', 'Failed to approve collection');
+  }
+
+  rejectCollection(id: number): void {
+    this.runCollectionAction(id, collectionReject(this.http, this.config.rootUrl, { id, body: {} }), 'Collection rejected', 'Failed to reject collection');
   }
 
   getStatusName(status: number | undefined): string {

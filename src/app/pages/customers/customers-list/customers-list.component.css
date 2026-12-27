@@ -98,8 +98,8 @@
 }
 
 .kpi-blue {
-  background-color: #e8f0fe;
-  color: #1a73e8;
+  background-color: #f0f0f0;
+  color: #111111;
 }
 
 .kpi-green {
@@ -550,12 +550,12 @@
 
 /* ── Active Row Highlight when Action Menu is open ──────────── */
 .active-menu-row {
-  background-color: #e8f0fe !important;
+  background-color: #f0f0f0 !important;
 }
 
 .active-menu-btn {
   background-color: #d2e3fc !important;
-  color: #1a73e8 !important;
+  color: #111111 !important;
   border-radius: 6px !important;
 }
 

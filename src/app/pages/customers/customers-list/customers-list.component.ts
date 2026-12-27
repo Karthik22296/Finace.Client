@@ -24,6 +24,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
+import { branchGetAll } from '../../../../api/fn/branch/branch-get-all';
+import { Branch } from '../../../../api/models/branch';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Customer } from '../../../../api/models/customer';
 import { BaseTableComponent } from '../../../shared/components/base-table.component';
@@ -88,6 +90,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   // Filters
   searchQuery = '';
   selectedBranch = '';
+  branches: Array<{ id: number; name: string }> = [];
   selectedCustomerType = '';
   selectedStatus = '';
   selectedDate: Date | null = null;
@@ -107,11 +110,12 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
       const status = this.getCustomerLoanStatus(data).toLowerCase();
 
       const matchesSearch = !f.search || code.includes(f.search) || name.includes(f.search) || mobile.includes(f.search);
+      const matchesBranch = !f.branch || String(data.branchId) === f.branch;
       const matchesType = !f.type || type === f.type.toLowerCase();
       const matchesStatus = !f.status || status === f.status.toLowerCase();
       const matchesDate = !f.date || (data.createdAt ? new Date(data.createdAt).toDateString() === new Date(f.date).toDateString() : false);
 
-      return Boolean(matchesSearch && matchesType && matchesStatus && matchesDate);
+      return Boolean(matchesSearch && matchesBranch && matchesType && matchesStatus && matchesDate);
     };
 
     // Debounced search handling to avoid recalculating filter predicates on each keystroke
@@ -124,6 +128,23 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     });
 
     this.loadCustomers();
+    this.loadBranches();
+  }
+
+  private loadBranches(): void {
+    branchGetAll(this.http, this.config.rootUrl).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: async response => {
+        const branches = await parseBlobJson<Branch[]>(response.body, []);
+        this.branches = branches.filter(branch => branch.isActive !== false && branch.branchId !== undefined)
+          .map(branch => ({ id: branch.branchId!, name: branch.branchName }));
+        this.cdr.markForCheck();
+      },
+      error: () => this.snackBar.open('Unable to load branch filters.', 'Close', { duration: 3000 })
+    });
+  }
+
+  getSelectedBranchName(): string {
+    return this.branches.find(branch => String(branch.id) === this.selectedBranch)?.name || this.selectedBranch;
   }
 
   onSearchInput(value: string): void {
@@ -181,38 +202,16 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     return num;
   }
 
-  // TODO: Replace hardcoded customer-ID-to-status mapping with API-driven loan status.
-  // These are development placeholders — the backend should return a loanStatus field on the Customer model.
   getCustomerLoanStatus(cust: Customer): string {
-    if (cust.customerId === 1) return 'Active';
-    if (cust.customerId === 2) return 'Active';
-    if (cust.customerId === 3) return 'Overdue';
-    if (cust.customerId === 4) return 'Active';
-    if (cust.customerId === 5) return 'Pending KYC';
-    if (cust.customerId === 6) return 'Active';
-    if (cust.customerId === 7) return 'Closed';
-    if (cust.customerId === 8) return 'Overdue';
-    if (cust.customerId === 9) return 'Active';
-    if (cust.customerId === 10) return 'Active';
-
-    if (!cust.idProofNumber) return 'Pending KYC';
     if (!cust.isActive) return 'Closed';
-    return 'Active';
+    if (!cust.idProofNumber) return 'Pending KYC';
+    const loans = cust.loans || [];
+    if (loans.some(loan => loan.isClosed === false)) return 'Active';
+    return loans.length ? 'Closed' : 'No Loan';
   }
 
-  // TODO: Replace hardcoded customer-ID-to-outstanding mapping with actual loan balance from API.
   getCustomerOutstanding(cust: Customer): number {
-    if (cust.loans && cust.loans.length > 0) {
-      return cust.loans.reduce((acc, l) => acc + (l.balanceAmount || 0), 0);
-    }
-    if (cust.customerId === 1) return 45000;
-    if (cust.customerId === 3) return 12500;
-    if (cust.customerId === 4) return 75000;
-    if (cust.customerId === 6) return 120000;
-    if (cust.customerId === 8) return 8750;
-    if (cust.customerId === 9) return 25000;
-    if (cust.customerId === 10) return 60000;
-    return 0;
+    return (cust.loans || []).reduce((total, loan) => total + (loan.balanceAmount || 0), 0);
   }
 
   // ── Selection Logic ────────────────────────────────────
@@ -241,6 +240,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   applyFilters() {
     const filterObj = {
       search: (this.searchQuery || '').toLowerCase().trim(),
+      branch: this.selectedBranch,
       type: this.selectedCustomerType,
       status: this.selectedStatus,
       date: this.selectedDate ? this.selectedDate.toISOString() : null
@@ -355,30 +355,23 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   }
 
   editCustomer(customer: Customer) {
-    this.snackBar.open(`Editing customer ${customer.fullName}`, 'Close', { duration: 2500 });
+    if (customer.customerId) this.router.navigate(['/customers', customer.customerId]);
   }
 
   viewLoanHistory(customer: Customer) {
     this.router.navigate(['/loans'], { queryParams: { customerId: customer.customerId } });
   }
 
-  sendSms(customer: Customer) {
-    this.snackBar.open(`SMS popup dispatched for ${customer.fullName} (${customer.mobileNumber})`, 'Close', { duration: 3000 });
+  sendSms(_customer: Customer) {
+    this.snackBar.open('SMS integration is not configured. No message was sent.', 'Close', { duration: 3000 });
   }
 
-  toggleCustomerStatus(customer: Customer) {
-    customer.isActive = !customer.isActive;
-    const msg = customer.isActive ? `Customer ${customer.fullName} marked as Active` : `Customer ${customer.fullName} marked as Inactive`;
-    this.snackBar.open(msg, 'Close', { duration: 2500 });
-    this.cdr.markForCheck();
+  toggleCustomerStatus(_customer: Customer) {
+    this.snackBar.open('Status changes are not available from this screen. No data was changed.', 'Close', { duration: 3000 });
   }
 
-  deleteCustomer(customer: Customer) {
-    if (confirm(`Are you sure you want to delete ${customer.fullName}?`)) {
-      this.dataSource.data = this.dataSource.data.filter(c => c.customerId !== customer.customerId);
-      this.snackBar.open(`Customer ${customer.fullName} deleted`, 'Close', { duration: 2500 });
-      this.cdr.markForCheck();
-    }
+  deleteCustomer(_customer: Customer) {
+    this.snackBar.open('Customer deletion is not available yet. No data was deleted.', 'Close', { duration: 3000 });
   }
 }
 

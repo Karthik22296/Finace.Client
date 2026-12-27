@@ -61,21 +61,7 @@
                   <div class="uploaded-doc-preview-card">
                     <div class="preview-card-body">
                       <!-- Mock Aadhaar Card Thumbnail Graphic -->
-                      <div class="doc-thumbnail-wrap">
-                        <div class="thumbnail-header">
-                          <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="Emblem" class="emblem-img">
-                          <div class="gov-text">Government of India</div>
-                        </div>
-                        <div class="thumbnail-content">
-                          <div class="user-avatar-placeholder">
-                            <mat-icon>person</mat-icon>
-                          </div>
-                          <div class="qr-code-placeholder">
-                            <mat-icon>qr_code_2</mat-icon>
-                          </div>
-                        </div>
-                        <div class="thumbnail-id-number">{{ customerForm.get('idNumber')?.value || '1234 5678 9012' }}</div>
-                      </div>
+                      <div class="doc-thumbnail-wrap" aria-label="Document preview"><mat-icon>description</mat-icon><span>Document preview</span></div>
 
                       <div class="uploaded-doc-info">
                         <div class="file-status-badge">
@@ -227,8 +213,8 @@
                   <mat-icon class="chk-icon">{{ isIdProofUploaded ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
                   <span>ID Proof uploaded</span>
                 </li>
-                <li [class.item-checked]="isPhotoUploaded || true">
-                  <mat-icon class="chk-icon">check_circle</mat-icon>
+                <li [class.item-checked]="isPhotoUploaded">
+                  <mat-icon class="chk-icon">{{ isPhotoUploaded ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
                   <span>Customer photo uploaded (in Step 1)</span>
                 </li>
               </ul>

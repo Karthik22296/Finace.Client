@@ -94,19 +94,19 @@
             </button>
             <mat-menu #menu="matMenu">
               @if (element.verificationStatus === 0) {
-                <button mat-menu-item (click)="verifyCollection(element.id)">
+                <button mat-menu-item (click)="verifyCollection(element.id)" [disabled]="isActionPending(element.id)">
                   <mat-icon class="text-success">check_circle</mat-icon>
                   <span>Verify</span>
                 </button>
               }
               @if (element.verificationStatus === 1) {
-                <button mat-menu-item (click)="approveCollection(element.id)">
+                <button mat-menu-item (click)="approveCollection(element.id)" [disabled]="isActionPending(element.id)">
                   <mat-icon class="text-success">thumb_up</mat-icon>
                   <span>Approve</span>
                 </button>
               }
               @if (element.verificationStatus === 0 || element.verificationStatus === 1) {
-                <button mat-menu-item (click)="rejectCollection(element.id)">
+                <button mat-menu-item (click)="rejectCollection(element.id)" [disabled]="isActionPending(element.id)">
                   <mat-icon class="text-danger">cancel</mat-icon>
                   <span>Reject</span>
                 </button>

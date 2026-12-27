@@ -69,3 +69,8 @@ mat-card.route-card {
   margin: 0 0 8px 0;
   color: var(--color-text, #333);
 }
+
+@media (max-width: 599px) {
+  .route-container { grid-template-columns: minmax(0, 1fr); }
+  mat-card.route-card { min-width: 0; }
+}
