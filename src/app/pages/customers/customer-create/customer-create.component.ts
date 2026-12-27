@@ -1,4 +1,4 @@
-import { Component, inject, ViewEncapsulation, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CustomerDocument, CustomerDocumentService } from '../../../core/services/customer-document.service';
 import { Location } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -57,8 +57,6 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
     Step3ReviewComponent
   ],
   templateUrl: './customer-create.component.html',
-  styleUrls: ['./customer-create.component.css'],
-  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CustomerCreateComponent implements OnInit {
