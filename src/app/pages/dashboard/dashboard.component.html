@@ -87,7 +87,7 @@
 
         </div>
         @if (isLoading) {
-          <div class="chart-empty-state" role="status">Loading trend data…</div>
+          <output class="chart-empty-state">Loading trend data…</output>
         } @else if (hasDashboardError) {
           <div class="chart-empty-state">
             <mat-icon>error_outline</mat-icon>
@@ -129,7 +129,7 @@
       <mat-card-content>
         <div class="chart-title" style="margin-bottom:16px">Loan Portfolio</div>
         @if (isLoading) {
-          <div class="chart-empty-state chart-empty-state--compact" role="status">Loading portfolio data…</div>
+          <output class="chart-empty-state chart-empty-state--compact">Loading portfolio data…</output>
         } @else if (hasDashboardError) {
           <div class="chart-empty-state chart-empty-state--compact">
             <mat-icon>error_outline</mat-icon>
@@ -269,25 +269,21 @@
         </div>
         <div class="reminder-list">
           @if (isRemindersLoading) {
-            <div class="empty-state" role="status"><mat-spinner diameter="24"></mat-spinner><p>Loading reminders…</p></div>
+            <output class="empty-state"><mat-spinner diameter="24"></mat-spinner><span>Loading reminders…</span></output>
           } @else if (remindersError) {
             <div class="empty-state"><mat-icon>error_outline</mat-icon><p>Reminders are unavailable. Please try again later.</p></div>
           } @else if (reminders.length === 0) {
             <div class="empty-state"><mat-icon>event_available</mat-icon><p>No reminders scheduled.</p></div>
           } @else {
           @for (r of reminders; track r.id || $index) {
-            <div class="reminder-item" role="button" tabindex="0" [attr.aria-label]="(r.isCompleted ? 'Reopen ' : 'Complete ') + r.title" (click)="onReminderClick(r)" (keydown.enter)="onReminderClick(r)" (keydown.space)="$event.preventDefault(); onReminderClick(r)" [class.reminder-item--completed]="r.isCompleted" style="cursor: pointer;">
-              <div class="reminder-time-col">
-                <span class="reminder-time">{{ r.time }}</span>
-              </div>
-              <div class="reminder-icon-wrap" [class]="'ri-' + r.type">
-                <mat-icon>{{ r.isCompleted ? 'check_circle' : r.icon }}</mat-icon>
-              </div>
-              <div class="reminder-body">
-                <div class="reminder-title" [style.text-decoration]="r.isCompleted ? 'line-through' : 'none'">{{ r.title }}</div>
-                <div class="reminder-sub">{{ r.sub }}</div>
-              </div>
-            </div>
+            <button type="button" class="reminder-item" [attr.aria-label]="(r.isCompleted ? 'Reopen ' : 'Complete ') + r.title" (click)="onReminderClick(r)" [class.reminder-item--completed]="r.isCompleted">
+              <span class="reminder-time-col"><span class="reminder-time">{{ r.time }}</span></span>
+              <span class="reminder-icon-wrap" [class]="'ri-' + r.type"><mat-icon>{{ r.isCompleted ? 'check_circle' : r.icon }}</mat-icon></span>
+              <span class="reminder-body">
+                <span class="reminder-title" [style.text-decoration]="r.isCompleted ? 'line-through' : 'none'">{{ r.title }}</span>
+                <span class="reminder-sub">{{ r.sub }}</span>
+              </span>
+            </button>
           }
           }
         </div>
