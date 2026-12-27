@@ -89,6 +89,9 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   selectedDate: Date | null = null;
   private searchSubject = new Subject<string>();
 
+  // Tracks the customer row whose actions menu is currently open.
+  activeMenuRowId: number | null = null;
+
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
   }
