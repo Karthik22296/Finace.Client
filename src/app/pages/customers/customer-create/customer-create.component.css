@@ -1347,6 +1347,8 @@ app-step3-review {
 :is(.add-customer-page) {
   --mat-form-field-container-height: 40px;
   --mdc-outlined-text-field-container-shape: 6px;
+  gap: 20px;
+  padding-inline: var(--space-page, 32px);
 }
 
 
@@ -1390,7 +1392,6 @@ app-step3-review {
 
 
 /* Customer wizard: readable steps and compact form rhythm. */
-:is(.add-customer-page) { gap: 20px; padding-inline: var(--space-page, 32px); }
 :is(.page-title) { font-size: 24px; font-weight: 600; }
 :is(.wizard-stepper) { gap: 12px; padding: 12px 16px; }
 :is(.create-grid-container) { min-width: 0; }
