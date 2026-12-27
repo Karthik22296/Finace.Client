@@ -292,10 +292,6 @@ export class CollectionVerifyComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
-  getRecordNumber(collection: Collection): number {
-    return this.filteredCollections.indexOf(collection) + 1;
-  }
-
   getLoanNumber(collection: Collection): string {
     return collection.loan?.loanNumber
       || (collection.loanId ? 'LN-' + collection.loanId : '—');
@@ -510,14 +506,18 @@ export class CollectionVerifyComponent implements OnInit {
         collection.amountPaid = amount;
         collection.remarks = updatedRemarks;
         this.editedCollectionIds.add(id);
-        this.cancelAmountEdit();
+        if (this.editingAmountId === id) {
+          this.cancelAmountEdit();
+        }
         this.updateTotalAmount();
         this.visibleCollections = [...this.visibleCollections];
       },
       error: () => {
-        this.amountEditError = 'Could not save. Your entered value is still here; try leaving the cell again.';
+        if (this.editingAmountId === id) {
+          this.amountEditError = 'Could not save. Your entered value is still here; try leaving the cell again.';
+          this.cdr.markForCheck();
+        }
         this.toast.error('Unable to update amount. Please try again.');
-        this.cdr.markForCheck();
       }
     });
   }
