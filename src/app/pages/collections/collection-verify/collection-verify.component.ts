@@ -10,7 +10,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -44,7 +43,6 @@ import { finalize } from 'rxjs/operators';
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatCheckboxModule,
     MatMenuModule,
     MatCardModule,
     MatDialogModule
@@ -346,6 +344,5 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     }
   }
 
-  getTotalAmount() { return this.totalAmount; }
 }
 
