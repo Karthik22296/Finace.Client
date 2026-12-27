@@ -327,45 +327,7 @@
       </table>
     </div>
 
-    <!-- Custom Spec Paginator Bar -->
-    <div class="custom-spec-paginator">
-      <div class="paginator-showing-text">
-        Showing {{ dataSource.filteredData.length === 0 ? 0 : (pageIndex * pageSize) + 1 }} – {{ Math.min((pageIndex + 1) * pageSize, dataSource.filteredData.length) }} of {{ dataSource.filteredData.length }} customers
-      </div>
-      <div class="paginator-controls">
-        <div class="rows-per-page-container">
-          <span class="rows-label">Rows per page</span>
-          <mat-select [(ngModel)]="pageSize" (selectionChange)="onPageSizeChange($event.value)" class="rows-select-inline" subscriptSizing="dynamic">
-            <mat-option [value]="10">10</mat-option>
-            <mat-option [value]="25">25</mat-option>
-            <mat-option [value]="50">50</mat-option>
-            <mat-option [value]="100">100</mat-option>
-          </mat-select>
-        </div>
-
-        <div class="numbered-pagination">
-          <button mat-icon-button class="page-nav-btn" (click)="prevPage()" [disabled]="pageIndex === 0">
-            <mat-icon>chevron_left</mat-icon>
-          </button>
-
-          @for (page of getDisplayedPages(); track $index) {
-            @if (page !== '...') {
-              <button class="page-box-btn"
-                      [class.page-box--active]="page === pageIndex + 1"
-                      (click)="goToPage(page)">
-                {{ page }}
-              </button>
-            } @else {
-              <span class="page-ellipsis">...</span>
-            }
-          }
-
-          <button mat-icon-button class="page-nav-btn" (click)="nextPage()" [disabled]="pageIndex >= totalPages - 1">
-            <mat-icon>chevron_right</mat-icon>
-          </button>
-        </div>
-      </div>
-    </div>
+    <mat-paginator [pageSize]="10" [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons aria-label="Select page of customers"></mat-paginator>
 
   </mat-card>
 
