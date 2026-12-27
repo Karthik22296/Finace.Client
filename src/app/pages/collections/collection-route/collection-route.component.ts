@@ -9,9 +9,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
+import { collectionGetAll } from '../../../../api/fn/collection/collection-get-all';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Loan } from '../../../../api/models/loan';
+import { Collection } from '../../../../api/models/collection';
+import { AuthService } from '../../../core/services/auth.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 
 @Component({
@@ -32,6 +36,7 @@ import { parseBlobJson } from '../../../shared/utils/api-response.util';
 export class CollectionRouteComponent implements OnInit {
   private http = inject(HttpClient);
   private config = inject(ApiConfiguration);
+  private authService = inject(AuthService);
   private dialog = inject(MatDialog);
   private location = inject(Location);
   private router = inject(Router);
@@ -51,27 +56,55 @@ export class CollectionRouteComponent implements OnInit {
     this.loadActiveLoans();
   }
 
-  loadActiveLoans() {
+  private toLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  loadActiveLoans(): void {
     this.isLoading = true;
     this.hasError = false;
     this.errorMessage = '';
-    loanGetAll(this.http, this.config.rootUrl, { isClosed: false })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: async (response) => {
-          const loans = await parseBlobJson<Loan[]>(response.body, []);
-          this.activeLoans = loans.filter(l => l.isClosed === false);
-          this.isLoading = false;
-          this.cdr.markForCheck();
-        },
-        error: (err) => {
-          console.error('Error loading active loans', err);
-          this.isLoading = false;
-          this.hasError = true;
-          this.errorMessage = 'Unable to load today’s collection route. Please retry.';
-          this.cdr.markForCheck();
-        }
-      });
+
+    const user = this.authService.currentUser();
+    const roles = user?.roles ?? [];
+    const isManager = roles.some(role => ['Admin', 'Manager'].includes(role))
+      || ['Admin', 'Manager'].includes(user?.role ?? '');
+    const collectionParams = {
+      date: this.toLocalDateString(new Date()),
+      branchId: user?.branchId ?? undefined,
+      collectorId: isManager ? undefined : user?.id
+    };
+
+    forkJoin({
+      loans: loanGetAll(this.http, this.config.rootUrl, { isClosed: false }),
+      collections: collectionGetAll(this.http, this.config.rootUrl, collectionParams)
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: async response => {
+        const loans = await parseBlobJson<Loan[]>(response.loans.body, []);
+        const collections = await parseBlobJson<Collection[]>(response.collections.body, []);
+        const collectedLoanIds = new Set(
+          collections
+            .filter(collection => collection.verificationStatus !== 3)
+            .map(collection => collection.loanId)
+            .filter((id): id is number => id !== undefined)
+        );
+        this.activeLoans = loans.filter(loan =>
+          loan.isClosed === false && loan.loanId !== undefined && !collectedLoanIds.has(loan.loanId)
+        );
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        console.error('Error loading today’s collection route', err);
+        this.isLoading = false;
+        this.hasError = true;
+        this.errorMessage = 'Unable to load today’s collection route. Please retry.';
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   async openCollectDialog(loan: Loan) {
