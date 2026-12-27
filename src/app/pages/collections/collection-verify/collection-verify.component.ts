@@ -117,8 +117,12 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     return this.dataSource.filteredData.length;
   }
 
+  canEditAmount(status?: number): boolean {
+    return status === 0 || status === 1;
+  }
+
   startAmountEdit(collection: Collection): void {
-    if (collection.collectionId === undefined || ![0, 1].includes(Number(collection.verificationStatus))) return;
+    if (collection.collectionId === undefined || !this.canEditAmount(Number(collection.verificationStatus))) return;
     this.editingAmountId = collection.collectionId;
     this.editingAmount = String(collection.amountPaid ?? '');
     this.cdr.markForCheck();
