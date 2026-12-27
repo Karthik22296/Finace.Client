@@ -16,9 +16,9 @@
               <!-- ID Type & ID Number Row -->
               <div class="form-row flex-row gap-12">
                 <div class="field-col half-width">
-                  <label class="field-label required">ID Type</label>
+                  <label class="field-label required" for="customer-id-type">ID Type</label>
                   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-select formControlName="idType">
+                    <mat-select id="customer-id-type" formControlName="idType">
                       @for (t of idTypes; track t) {
                         <mat-option [value]="t">{{ t }}</mat-option>
                       }
@@ -27,9 +27,9 @@
                 </div>
 
                 <div class="field-col half-width">
-                  <label class="field-label required">ID Number</label>
+                  <label class="field-label required" for="customer-id-number">ID Number</label>
                   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <input matInput [type]="isIdNumberVisible ? 'text' : 'password'" formControlName="idNumber" placeholder="Enter ID number">
+                    <input id="customer-id-number" matInput [type]="isIdNumberVisible ? 'text' : 'password'" formControlName="idNumber" placeholder="Enter ID number">
                     <button mat-icon-button matSuffix type="button" (click)="toggleIdNumber.emit()" class="toggle-visibility-btn" aria-label="Toggle ID visibility">
                       <mat-icon>{{ isIdNumberVisible ? 'visibility_off' : 'visibility' }}</mat-icon>
                     </button>
@@ -42,45 +42,31 @@
 
               <!-- Upload ID Proof Container -->
               <div class="field-col full-width mt-8">
-                <label class="field-label required">Upload ID Proof</label>
+                <span class="field-label required">Upload ID Proof</span>
 
                 <div class="kyc-upload-container">
 
                   <!-- Drag & Drop Upload Box -->
-                  <div class="dropzone-box" (click)="triggerUpload(idFileInput)">
-                    <input type="file" #idFileInput (change)="idProofSelected.emit($event)" accept="image/*,application/pdf" class="hidden-file-input">
+                  <label class="dropzone-box" for="customer-id-proof-file">
+                    <input id="customer-id-proof-file" type="file" #idFileInput (change)="idProofSelected.emit($event)" accept="image/*,application/pdf" class="dropzone-file-input">
                     <div class="dropzone-icon-circle">
                       <mat-icon class="cloud-upload-icon">cloud_upload</mat-icon>
                     </div>
-                    <span class="dropzone-title">Drag & drop file here or click to upload</span>
+                    <span class="dropzone-title">Click to upload ID proof</span>
                     <span class="dropzone-sub">JPG, PNG, PDF (Max 2MB)</span>
-                  </div>
+                  </label>
 
                   <!-- Uploaded File Preview Card (Matching Design Spec Image) -->
                   @if (idProofFile) {
                   <div class="uploaded-doc-preview-card">
                     <div class="preview-card-body">
-                      <!-- Mock Aadhaar Card Thumbnail Graphic -->
-                      <div class="doc-thumbnail-wrap">
-                        <div class="thumbnail-header">
-                          <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="Emblem" class="emblem-img">
-                          <div class="gov-text">Government of India</div>
-                        </div>
-                        <div class="thumbnail-content">
-                          <div class="user-avatar-placeholder">
-                            <mat-icon>person</mat-icon>
-                          </div>
-                          <div class="qr-code-placeholder">
-                            <mat-icon>qr_code_2</mat-icon>
-                          </div>
-                        </div>
-                        <div class="thumbnail-id-number">{{ customerForm.get('idNumber')?.value || '1234 5678 9012' }}</div>
-                      </div>
+                      <!-- Generic document preview; the actual file is uploaded separately. -->
+                      <div class="doc-thumbnail-wrap" aria-label="Document preview"><mat-icon>description</mat-icon><span>Document preview</span></div>
 
                       <div class="uploaded-doc-info">
                         <div class="file-status-badge">
                           <mat-icon class="check-icon">check_circle</mat-icon>
-                          <span>File uploaded</span>
+                          <span>Ready to upload</span>
                         </div>
                         <div class="file-name-text">{{ idProofFile.name }}</div>
                         <div class="file-size-text">{{ idProofFile.size }}</div>
@@ -119,9 +105,9 @@
               @for (doc of additionalDocs; track doc.id; let i = $index) {
               <div class="additional-doc-row">
                 <div class="field-col third-width">
-                  <label class="field-label">Document Type</label>
+                  <label class="field-label" [attr.for]="'additional-doc-type-' + i">Document Type</label>
                   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-select [(ngModel)]="doc.docType" [ngModelOptions]="{standalone: true}">
+                    <mat-select [id]="'additional-doc-type-' + i" [(ngModel)]="doc.docType" [ngModelOptions]="{standalone: true}">
                       @for (dt of additionalDocTypes; track dt) {
                         <mat-option [value]="dt">{{ dt }}</mat-option>
                       }
@@ -130,17 +116,17 @@
                 </div>
 
                 <div class="field-col flex-fill">
-                  <label class="field-label">&nbsp;</label>
-                  <div class="dropzone-box inline-dropzone" (click)="triggerUpload(addFileInput)">
-                    <input type="file" #addFileInput (change)="onAdditionalDocSelectedInternal($event, i)" accept="image/*,application/pdf" class="hidden-file-input">
+                  <span class="field-label" aria-hidden="true"></span>
+                  <label class="dropzone-box inline-dropzone" [attr.for]="'additional-doc-file-' + i">
+                    <input [id]="'additional-doc-file-' + i" type="file" #addFileInput (change)="onAdditionalDocSelectedInternal($event, i)" accept="image/*,application/pdf" class="dropzone-file-input">
                     @if (!doc.file) {
                       <mat-icon class="cloud-upload-icon-sm">cloud_upload</mat-icon>
-                      <span class="inline-dropzone-text">Drag & drop file here or click to upload (JPG, PNG, PDF Max 2MB)</span>
+                      <span class="inline-dropzone-text">Click to upload additional document (JPG, PNG, PDF Max 2MB)</span>
                     } @else {
                       <mat-icon class="cloud-upload-icon-sm">cloud_upload</mat-icon>
                       <span class="inline-dropzone-text uploaded-text">✓ {{ doc.file.name }} ({{ doc.file.size }})</span>
                     }
-                  </div>
+                  </label>
                 </div>
 
                 <button mat-icon-button type="button" class="btn-remove-add-doc" (click)="removeAdditionalDoc.emit(i)" title="Remove document">
@@ -184,10 +170,11 @@
             </mat-card-header>
 
             <mat-card-content class="profile-photo-body">
-              <div class="already-uploaded-badge">
-                <mat-icon class="check-icon">check_circle</mat-icon>
-                <span>Already uploaded in Step 1</span>
-              </div>
+              @if (profilePhotoUrl) {
+                <div class="already-uploaded-badge"><mat-icon class="check-icon">check_circle</mat-icon><span>Photo selected in Step 1</span></div>
+              } @else {
+                <div class="already-uploaded-badge"><mat-icon>info</mat-icon><span>No photo selected yet</span></div>
+              }
 
               <div class="avatar-circle">
                 @if (profilePhotoUrl) {
@@ -198,7 +185,7 @@
               </div>
 
               <button mat-stroked-button type="button" class="btn-upload-photo" (click)="triggerUpload(fileInputStep2)">
-                View Photo
+                {{ profilePhotoUrl ? 'Change Photo' : 'Upload Photo' }}
               </button>
               <input type="file" #fileInputStep2 (change)="photoSelected.emit($event)" accept="image/*" class="hidden-file-input">
             </mat-card-content>
@@ -225,11 +212,11 @@
                 </li>
                 <li [class.item-checked]="isIdProofUploaded">
                   <mat-icon class="chk-icon">{{ isIdProofUploaded ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>ID Proof uploaded</span>
+                  <span>ID Proof selected</span>
                 </li>
-                <li [class.item-checked]="isPhotoUploaded || true">
-                  <mat-icon class="chk-icon">check_circle</mat-icon>
-                  <span>Customer photo uploaded (in Step 1)</span>
+                <li [class.item-checked]="isPhotoUploaded">
+                  <mat-icon class="chk-icon">{{ isPhotoUploaded ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                  <span>Customer photo selected (in Step 1)</span>
                 </li>
               </ul>
             </mat-card-content>

@@ -46,7 +46,6 @@ async function parseAuthTokenResponse(body: Blob): Promise<ParsedAuthTokenRespon
 
   const rawAccessToken = parsed?.['accessToken'] ?? parsed?.['token'];
   const rawRefreshToken = parsed?.['refreshToken'];
-
   return {
     accessToken: typeof rawAccessToken === 'string' ? rawAccessToken.trim() : '',
     refreshToken: typeof rawRefreshToken === 'string' && rawRefreshToken ? rawRefreshToken : null,
@@ -88,7 +87,7 @@ function parseUserFromToken(token: string): AuthUser | null {
       ? [rawRoles]
       : [];
 
-  const primaryRole = roles.length > 0 ? roles[0] : 'Collector';
+  const primaryRole = roles[0] ?? '';
 
   const rawBranchId = claims['branchId'];
   const branchId = rawBranchId ? Number(rawBranchId) : null;
@@ -146,7 +145,7 @@ export class AuthService {
           ? (parsed['roles'] as string[])
           : [];
         const roles = serverRoles.length > 0 ? serverRoles : (userFromToken?.roles ?? []);
-        const primaryRole = roles[0] || userFromToken?.role || 'Collector';
+        const primaryRole = roles[0] || userFromToken?.role || '';
 
         const user: AuthUser = {
           id: (parsed?.['userId'] as string | undefined) || userFromToken?.id,
@@ -197,7 +196,7 @@ export class AuthService {
           id: current?.id || userFromToken?.id,
           fullName: current?.fullName || userFromToken?.fullName,
           email: current?.email || userFromToken?.email,
-          role: userFromToken?.role || current?.role || 'Collector',
+          role: userFromToken?.role || current?.role || '',
           roles: userFromToken?.roles?.length ? userFromToken.roles : (current?.roles ?? []),
           branchId: userFromToken?.branchId ?? current?.branchId ?? null,
           tokenExp: userFromToken?.tokenExp

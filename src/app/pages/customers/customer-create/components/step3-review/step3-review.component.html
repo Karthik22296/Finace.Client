@@ -27,10 +27,6 @@
                 <div class="review-pair"><span class="r-lbl">Alternate Number</span><span class="r-val">{{ f['alternateNumber'] ? '+91 ' + f['alternateNumber'] : 'N/A' }}</span></div>
 
                 <div class="review-pair"><span class="r-lbl">Date of Birth</span><span class="r-val">{{ f['dateOfBirth'] | date:'dd MMM yyyy' }}</span></div>
-                <div class="review-pair"><span class="r-lbl">Email</span><span class="r-val">{{ f['email'] || 'N/A' }}</span></div>
-
-                <div class="review-pair"><span class="r-lbl transparent-label">&nbsp;</span><span class="r-val"></span></div>
-                <div class="review-pair"><span class="r-lbl">Marital Status</span><span class="r-val">{{ f['maritalStatus'] || 'N/A' }}</span></div>
               </div>
             </mat-card-content>
           </mat-card>
@@ -76,32 +72,18 @@
               <div class="kyc-review-layout">
                 <div class="kyc-review-details">
                   <div class="review-pair"><span class="r-lbl">ID Type</span><span class="r-val">{{ f['idType'] }}</span></div>
-                  <div class="review-pair"><span class="r-lbl">ID Number</span><span class="r-val">{{ f['idNumber'] }}</span></div>
+                  <div class="review-pair"><span class="r-lbl">ID Number</span><span class="r-val">{{ f['idNumber'] ? ('•••• •••• ' + (f['idNumber'] | slice:-4)) : 'N/A' }}</span></div>
                 </div>
                 
                 @if (idProofFile) {
                 <div class="kyc-review-preview">
-                  <div class="doc-thumbnail-wrap review-thumbnail">
-                    <div class="thumbnail-header">
-                      <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="Emblem" class="emblem-img">
-                      <div class="gov-text">Government of India</div>
-                    </div>
-                    <div class="thumbnail-content">
-                      <div class="user-avatar-placeholder">
-                        <mat-icon>person</mat-icon>
-                      </div>
-                      <div class="qr-code-placeholder">
-                        <mat-icon>qr_code_2</mat-icon>
-                      </div>
-                    </div>
-                    <div class="thumbnail-id-number">{{ f['idNumber'] || '1234 5678 9012' }}</div>
-                  </div>
+                  <div class="doc-thumbnail-wrap review-thumbnail" aria-label="Document preview"><mat-icon>description</mat-icon><span>Document preview</span></div>
                   <div class="kyc-file-info">
                     <span class="file-name">{{ idProofFile.name }}</span>
                     <span class="file-size">{{ idProofFile.size }}</span>
                     <div class="file-status-badge uploaded-badge-small">
                       <mat-icon class="check-icon">check_circle</mat-icon>
-                      <span>Uploaded</span>
+                      <span>Ready to save</span>
                     </div>
                   </div>
                 </div>
@@ -142,7 +124,7 @@
                  @if (profilePhotoUrl) {
                    <img [src]="profilePhotoUrl" alt="Profile" class="review-avatar-img">
                  } @else {
-                   <img src="https://ui-avatars.com/api/?name=Arun+Kumar&background=cbd5e1&color=ffffff&size=150" alt="Profile placeholder" class="review-avatar-img">
+                   <div class="review-avatar-placeholder" aria-label="No customer photo uploaded"><mat-icon>person</mat-icon></div>
                  }
                </div>
             </mat-card-content>
@@ -169,24 +151,6 @@
             </mat-card-content>
           </mat-card>
 
-          <!-- 3. Additional Notes -->
-          <mat-card class="sidebar-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-note">
-                <mat-icon>description</mat-icon>
-              </div>
-              <div class="header-text-with-action">
-                <mat-card-title>Additional Notes</mat-card-title>
-                <button mat-stroked-button type="button" class="btn-edit-sec" (click)="editStep.emit(1)">
-                  <mat-icon>edit</mat-icon> Edit
-                </button>
-              </div>
-            </mat-card-header>
-            <mat-card-content class="section-card-body review-compact-body">
-               <p class="notes-text">{{ f['notes'] || 'Prefers doorstep service. Available in the evenings after 6 PM.' }}</p>
-            </mat-card-content>
-          </mat-card>
-
           <!-- 4. Additional Documents (Optional) -->
           <mat-card class="sidebar-card">
             <mat-card-header>
@@ -203,20 +167,7 @@
             <mat-card-content class="section-card-body review-compact-body">
               <div class="review-additional-docs-list">
                 @if (additionalDocs.length === 0) {
-                <div class="doc-preview-item">
-                  <div class="doc-preview-icon"><img src="https://cdn-icons-png.flaticon.com/512/281/281760.png" width="24" height="24" alt="pan"></div>
-                  <div class="doc-preview-info">
-                    <span class="doc-title">PAN Card</span>
-                    <span class="doc-meta">pan_card.jpg<br>320 KB</span>
-                  </div>
-                </div>
-                <div class="doc-preview-item">
-                   <div class="doc-preview-icon"><img src="https://cdn-icons-png.flaticon.com/512/281/281760.png" width="24" height="24" alt="voter"></div>
-                   <div class="doc-preview-info">
-                     <span class="doc-title">Voter ID</span>
-                     <span class="doc-meta">voter_id.pdf<br>410 KB</span>
-                   </div>
-                </div>
+                  <p class="doc-empty-state">No additional documents added.</p>
                 }
 
                 @for (doc of additionalDocs; track doc.id) {

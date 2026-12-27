@@ -11,6 +11,7 @@ import { DashboardSummaryDto, DashboardActivityDto, DashboardTrendBarDto, Remind
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../core/services/auth.service';
@@ -24,6 +25,7 @@ import { AuthService } from '../../core/services/auth.service';
     MatIconModule,
     MatCardModule,
     MatButtonModule,
+    MatProgressSpinnerModule,
     MatSnackBarModule,
     MatDialogModule
   ],
@@ -43,15 +45,18 @@ export class DashboardComponent implements OnInit {
 
   // ── Live Calculated State ─────────────────────────────────
   isLoading = true;
+  hasDashboardError = false;
   totalCustomers = 0;
   totalActiveLoans = 0;
   todaysTarget = 0;
   collectedAmount = 0;
   totalPortfolioValue = 0;
 
-  activeLoanPct = 80;
-  overdueLoanPct = 15;
-  npaLoanPct = 5;
+  activeLoanPct = 0;
+  overdueLoanPct = 0;
+  npaLoanPct = 0;
+  remindersError = false;
+  isRemindersLoading = true;
 
   chartBars: DashboardTrendBarDto[] = [];
   recentActivities: DashboardActivityDto[] = [];
@@ -64,8 +69,6 @@ export class DashboardComponent implements OnInit {
   donutGradient = '';
 
   // ── Chart ──────────────────────────────────────────────────
-  trendTabs = ['7 Days', '30 Days', '6 Months', '1 Year'];
-  activeTrendTab = '7 Days';
 
   // ── Lifecycle ──────────────────────────────────────────────
   ngOnInit(): void {
@@ -84,6 +87,7 @@ export class DashboardComponent implements OnInit {
 
   loadDashboardData(): void {
     this.isLoading = true;
+    this.hasDashboardError = false;
     reportsDashboardSummary(this.http, this.config.rootUrl)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -96,28 +100,31 @@ export class DashboardComponent implements OnInit {
             this.collectedAmount = summary.collectedAmount || 0;
             this.totalPortfolioValue = summary.totalPortfolioValue || 0;
 
-            this.activeLoanPct = summary.activeLoanPct ?? 80;
-            this.overdueLoanPct = summary.overdueLoanPct ?? 15;
-            this.npaLoanPct = summary.npaLoanPct ?? 5;
+            this.activeLoanPct = summary.activeLoanPct ?? 0;
+            this.overdueLoanPct = summary.overdueLoanPct ?? 0;
+            this.npaLoanPct = summary.npaLoanPct ?? 0;
 
             // Recompute donut gradient from API data
-            const greenEnd = this.activeLoanPct;
-            const yellowEnd = greenEnd + this.overdueLoanPct;
-            this.donutGradient = `conic-gradient(
-              #34a853 0% ${greenEnd}%,
-              #fbbc04 ${greenEnd}% ${yellowEnd}%,
-              #ea4335 ${yellowEnd}% 100%
-            )`;
+            const total = this.activeLoanPct + this.overdueLoanPct + this.npaLoanPct;
+            if (total > 0) {
+              const activeEnd = this.activeLoanPct / total * 100;
+              const overdueEnd = activeEnd + this.overdueLoanPct / total * 100;
+              this.donutGradient = `conic-gradient(#34a853 0% ${activeEnd}%, #fbbc04 ${activeEnd}% ${overdueEnd}%, #ea4335 ${overdueEnd}% 100%)`;
+            } else {
+              this.donutGradient = 'conic-gradient(#e5e5e5 0% 100%)';
+            }
 
             this.chartBars = summary.trendBars || [];
             this.recentActivities = summary.recentActivities || [];
           }
           this.isLoading = false;
+          this.hasDashboardError = false;
           this.cdr.markForCheck();
         },
         error: (err) => {
           console.error('Failed to fetch dashboard summary from API', err);
           this.snackBar.open('Failed to load dashboard metrics.', 'Close', { duration: 3000 });
+          this.hasDashboardError = true;
           this.isLoading = false;
           this.cdr.markForCheck();
         }
@@ -125,46 +132,40 @@ export class DashboardComponent implements OnInit {
   }
 
   loadReminders(): void {
+    this.isRemindersLoading = true;
     reminderGetReminders(this.http, this.config.rootUrl)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
-          if (res.body && res.body.length > 0) {
-            this.reminders = res.body;
-          } else {
-            this.setFallbackReminders();
-          }
+          this.remindersError = false;
+          this.isRemindersLoading = false;
+          this.reminders = res.body || [];
           this.cdr.markForCheck();
         },
         error: () => {
-          this.setFallbackReminders();
+          this.reminders = [];
+          this.remindersError = true;
+          this.isRemindersLoading = false;
           this.cdr.markForCheck();
         }
       });
   }
 
-  private setFallbackReminders(): void {
-    this.reminders = [
-      { id: 1, time: '10:30 AM', icon: 'event', type: 'orange', title: 'Follow up – Customer #1', sub: 'EMI overdue (5 days)', isCompleted: false },
-      { id: 2, time: '12:00 PM', icon: 'directions_car', type: 'blue', title: 'Field Visit – Customer #2', sub: 'KYC verification & signature', isCompleted: false },
-      { id: 3, time: '03:00 PM', icon: 'call', type: 'green', title: 'Call – Customer #3', sub: 'Loan renewal discussion', isCompleted: false }
-    ];
+  get canManageCollectionsAndReports(): boolean {
+    const user = this.authService.currentUser();
+    const roles = user?.roles ?? [];
+    return [...roles, ...(user?.role ? [user.role] : [])]
+      .some(role => ['Admin', 'Manager'].includes(role));
   }
 
   // ── Action Handlers ──
-
-  onSelectTrendTab(tab: string): void {
-    this.activeTrendTab = tab;
-    this.snackBar.open(`Collection Trend filter changed to: ${tab}`, 'Close', { duration: 2500 });
-    this.cdr.markForCheck();
-  }
 
   onKpiClick(type: 'customers' | 'loans' | 'collections' | 'portfolio'): void {
     const routes: Record<string, string> = {
       customers: '/customers',
       loans: '/loans',
       collections: '/collections/route',
-      portfolio: '/reports'
+      portfolio: '/loans'
     };
     if (routes[type]) {
       this.router.navigate([routes[type]]);
@@ -189,10 +190,6 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  onViewAllReminders(): void {
-    this.snackBar.open('Showing all scheduled field visits & collector tasks.', 'Close', { duration: 3000 });
-  }
-
   onReminderClick(reminder: ReminderDto): void {
     if (reminder.id === undefined) return;
     reminderToggleComplete(this.http, this.config.rootUrl, { id: reminder.id })
@@ -205,8 +202,7 @@ export class DashboardComponent implements OnInit {
           this.cdr.markForCheck();
         },
         error: () => {
-          reminder.isCompleted = !reminder.isCompleted;
-          this.snackBar.open(`Task status toggled locally: ${reminder.title}`, 'Close', { duration: 2500 });
+          this.snackBar.open(`Could not update ${reminder.title}. Please retry.`, 'Close', { duration: 3000 });
           this.cdr.markForCheck();
         }
       });

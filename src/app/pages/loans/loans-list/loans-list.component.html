@@ -5,9 +5,12 @@
     </button>
     <div class="header-titles">
       <h1>Loans</h1>
-      <p>Manage and view all active and closed loans</p>
+      <p>{{ customerIdFilter ? 'Loan history for customer #' + customerIdFilter : 'Manage and view all active and closed loans' }}</p>
     </div>
     <div class="header-actions">
+      @if (customerIdFilter) {
+        <button mat-stroked-button (click)="clearCustomerFilter()">Clear customer filter</button>
+      }
       <button mat-flat-button color="primary" (click)="openCreateLoanDialog()">
         <mat-icon>add</mat-icon>
         New Loan
@@ -16,14 +19,8 @@
   </div>
 
   <mat-card class="table-card">
-    <!-- Top action bar -->
     <div class="table-header-bar">
-      <div class="record-count">{{ dataSource.data.length }} loans</div>
-      <div class="action-buttons">
-        <button mat-stroked-button><mat-icon>view_column</mat-icon> Columns</button>
-        <button mat-stroked-button><mat-icon>filter_list_off</mat-icon> Clear Filters</button>
-        <button mat-stroked-button><mat-icon>download</mat-icon> Export <mat-icon>expand_more</mat-icon></button>
-      </div>
+      <div class="record-count">{{ dataSource.filteredData.length }} loans</div>
     </div>
 
     <div class="table-container">
@@ -45,7 +42,7 @@
             <div class="name-cell">
               <div class="avatar">{{ row.customer?.fullName ? row.customer?.fullName.charAt(0).toUpperCase() : 'U' }}</div>
               <div class="name-details">
-                <span class="main-text">{{row.customer?.fullName}}</span>
+                <span class="main-text">{{ row.customer?.fullName || (row.customerId ? 'Customer #' + row.customerId : 'Customer details unavailable') }}</span>
               </div>
             </div>
           </td>

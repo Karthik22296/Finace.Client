@@ -1,4 +1,5 @@
-import { Component, inject, ViewEncapsulation, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { Component, inject, ViewEncapsulation, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { CustomerDocument, CustomerDocumentService } from '../../../core/services/customer-document.service';
 import { Location } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,10 +9,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatNativeDateModule } from '@angular/material/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin, Observable, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { customerCreate } from '../../../../api/fn/customer/customer-create';
+import { branchGetAll } from '../../../../api/fn/branch/branch-get-all';
+import { Branch } from '../../../../api/models/branch';
+import { Customer } from '../../../../api/models/customer';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { ToastService } from '../../../core/services/toast.service';
 import { formatFileSize } from '../../../shared/utils/format.util';
+import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { Step1CustomerDetailsComponent } from './components/step1-customer-details/step1-customer-details.component';
 import { Step2DocumentsComponent } from './components/step2-documents/step2-documents.component';
 import { Step3ReviewComponent } from './components/step3-review/step3-review.component';
@@ -51,7 +58,7 @@ export interface BranchOption {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class CustomerCreateComponent {
+export class CustomerCreateComponent implements OnInit {
   private fb = inject(FormBuilder);
   private http = inject(HttpClient);
   private config = inject(ApiConfiguration);
@@ -59,20 +66,18 @@ export class CustomerCreateComponent {
   private toastService = inject(ToastService);
   private location = inject(Location);
   private router = inject(Router);
+  private documentService = inject(CustomerDocumentService);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
+  profilePhotoFile: File | null = null;
   isLoading = false;
   currentStep = 1;
   profilePhotoUrl: string | null = null;
   registrationDate = new Date();
   isIdNumberVisible = false;
 
-  branches: BranchOption[] = [
-    { id: 1, name: 'Main Branch' },
-    { id: 2, name: 'City Branch' },
-    { id: 3, name: 'West Branch' }
-  ];
+  branches: BranchOption[] = [];
 
   statesList = [
     'Tamil Nadu',
@@ -106,31 +111,29 @@ export class CustomerCreateComponent {
   customerForm = this.fb.group({
     customerType: ['Individual', Validators.required],
     title: ['Mr.', Validators.required],
-    fullName: ['', [Validators.required, Validators.minLength(3), Validators.pattern('^[a-zA-Z\\s]+$')]],
+    fullName: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]*$/u)]],
     dateOfBirth: [null as Date | null, Validators.required],
     gender: ['Male', Validators.required],
     mobilePrefix: ['+91'],
     mobileNumber: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
     alternatePrefix: ['+91'],
-    alternateNumber: ['', [Validators.pattern('^[0-9]{10}$')]],
-    email: ['', [Validators.email]],
-    maritalStatus: [''],
-    addressLine1: ['', Validators.required],
+    alternateNumber: ['', [Validators.pattern('^[0-9]{10}$')]],    addressLine1: ['', Validators.required],
     addressLine2: [''],
     city: ['', Validators.required],
     state: ['Tamil Nadu', Validators.required],
     pincode: ['', [Validators.required, Validators.pattern('^[0-9]{6}$')]],
-    branchId: [1, Validators.required],
-    notes: [''],
-
+    branchId: [null as number | null, Validators.required],
     idType: ['', Validators.required],
     idNumber: ['', Validators.required]
   });
 
+  ngOnInit(): void {
+    this.loadBranches();
+  }
   get selectedBranchName(): string {
     const branchId = this.customerForm.get('branchId')?.value;
     const branch = this.branches.find(b => b.id === branchId);
-    return branch ? branch.name : 'Main Branch';
+    return branch ? branch.name : 'Select branch';
   }
 
   toggleIdNumberVisibility(): void {
@@ -140,29 +143,32 @@ export class CustomerCreateComponent {
 
   onPhotoSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        this.profilePhotoUrl = e.target?.result as string;
-        this.cdr.markForCheck();
-      };
-      reader.readAsDataURL(file);
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!this.isAllowedUpload(file, false)) { input.value = ''; return; }
+    this.profilePhotoFile = file;
+    const reader = new FileReader();
+    reader.onload = e => { this.profilePhotoUrl = e.target?.result as string; this.cdr.markForCheck(); };
+    reader.readAsDataURL(file);
+  }
+
+  private isAllowedUpload(file: File, allowPdf: boolean): boolean {
+    const extension = file.name.split('.').pop()?.toLowerCase() || '';
+    const allowed = allowPdf ? ['jpg', 'jpeg', 'png', 'pdf'] : ['jpg', 'jpeg', 'png'];
+    if (!allowed.includes(extension) || file.size > 2 * 1024 * 1024) {
+      this.toastService.error('Choose a JPG, PNG' + (allowPdf ? ' or PDF' : '') + ' file up to 2MB.');
+      return false;
     }
+    return true;
   }
 
   onIdProofSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      this.idProofFile = {
-        name: file.name,
-        size: formatFileSize(file.size),
-        rawFile: file
-      };
-      this.toastService.success('Uploaded');
-      this.cdr.markForCheck();
-    }
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!this.isAllowedUpload(file, true)) { input.value = ''; return; }
+    this.idProofFile = { name: file.name, size: formatFileSize(file.size), rawFile: file };
+    this.cdr.markForCheck();
   }
 
   removeIdProof(): void {
@@ -186,15 +192,11 @@ export class CustomerCreateComponent {
 
   onAdditionalDocSelected(event: Event, index: number): void {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      this.additionalDocs[index].file = {
-        name: file.name,
-        size: formatFileSize(file.size),
-        rawFile: file
-      };
-      this.cdr.markForCheck();
-    }
+    const file = input.files?.[0];
+    if (!file || !this.additionalDocs[index]) return;
+    if (!this.isAllowedUpload(file, true)) { input.value = ''; return; }
+    this.additionalDocs[index].file = { name: file.name, size: formatFileSize(file.size), rawFile: file };
+    this.cdr.markForCheck();
   }
 
   goToStep(step: number): void {
@@ -256,6 +258,7 @@ export class CustomerCreateComponent {
   }
 
   onSubmit(): void {
+    if (this.isLoading) return;
     if (this.customerForm.invalid) {
       this.customerForm.markAllAsTouched();
       this.toastService.error('Please fill in all required fields.');
@@ -278,7 +281,7 @@ export class CustomerCreateComponent {
         fullName: formValue.fullName ? `${formValue.title || ''} ${formValue.fullName}`.trim() : '',
         mobileNumber: formValue.mobileNumber!,
         address: fullAddress,
-        dateOfBirth: formValue.dateOfBirth ? new Date(formValue.dateOfBirth).toISOString() : undefined,
+        dateOfBirth: formValue.dateOfBirth ? this.toLocalDateString(formValue.dateOfBirth) : undefined,
         gender: formValue.gender,
         alternateNumber: formValue.alternateNumber || null,
         occupationType: formValue.customerType || 'Individual',
@@ -287,14 +290,16 @@ export class CustomerCreateComponent {
         branchId: formValue.branchId!
       }
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.isLoading = false;
-        this.toastService.success('Customer profile created successfully');
-        if (this.dialogRef) {
-          this.dialogRef.close(true);
-        } else {
-          this.router.navigate(['/customers']);
+      next: async response => {
+        const created = await parseBlobJson<Customer | number | null>(response.body, null);
+        const customerId = typeof created === 'number' ? created : created?.customerId;
+        if (!customerId) {
+          this.isLoading = false;
+          this.toastService.error('Customer was created, but the API did not return its ID. documents could not be attached. Please contact an administrator to attach the missing files.');
+          this.cdr.markForCheck();
+          return;
         }
+        this.uploadCustomerDocuments(customerId);
       },
       error: (err) => {
         this.isLoading = false;
@@ -303,6 +308,28 @@ export class CustomerCreateComponent {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  private uploadCustomerDocuments(customerId: number): void {
+    const uploads: Observable<CustomerDocument | null>[] = [];
+    if (this.profilePhotoFile) uploads.push(this.documentService.uploadDocument(customerId, this.profilePhotoFile, 'PROFILE_PHOTO').pipe(catchError(() => of(null))));
+    if (this.idProofFile?.rawFile) uploads.push(this.documentService.uploadDocument(customerId, this.idProofFile.rawFile, this.customerForm.get('idType')?.value || 'ID_PROOF').pipe(catchError(() => of(null))));
+    this.additionalDocs.filter(doc => doc.file?.rawFile).forEach(doc => uploads.push(this.documentService.uploadDocument(customerId, doc.file!.rawFile!, doc.docType).pipe(catchError(() => of(null)))));
+    if (!uploads.length) { this.finishCustomerCreation(); return; }
+    forkJoin(uploads).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(results => {
+      this.isLoading = false;
+      const failed = results.filter(result => result === null).length;
+      if (failed) this.toastService.error(`${failed} document upload(s) failed. The customer was created. Please contact an administrator to attach the missing files.`);
+      else this.toastService.success('Customer and documents saved successfully');
+      this.finishCustomerCreation();
+      this.cdr.markForCheck();
+    });
+  }
+
+  private finishCustomerCreation(): void {
+    this.isLoading = false;
+    if (this.dialogRef) this.dialogRef.close(true);
+    else this.router.navigate(['/customers']);
   }
 
   onCancel(): void {

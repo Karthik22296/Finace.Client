@@ -98,8 +98,8 @@
 }
 
 .kpi-blue {
-  background-color: #e8f0fe;
-  color: #1a73e8;
+  background-color: #f0f0f0;
+  color: #111111;
 }
 
 .kpi-green {
@@ -188,7 +188,7 @@
   padding: 0 8px !important;
   background-color: #f8fafc !important;
   border-radius: 6px !important;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .filter-toolbar ::ng-deep .mat-mdc-text-field-wrapper:hover {
@@ -304,7 +304,7 @@
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
 }
 
 .btn-reset:hover:not([disabled]) {
@@ -409,11 +409,14 @@
 }
 
 .table-container {
+  width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-.customers-table {
+ .customers-table {
   width: 100%;
+  min-width: 900px;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -488,14 +491,14 @@
 }
 
 .cust-name-link {
-  color: #2563eb;
+  color: #111111;
   font-weight: 600;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
 .cust-name-link:hover {
-  color: #1d4ed8;
+  color: #404040;
   text-decoration: underline;
 }
 
@@ -548,14 +551,21 @@
   color: #4b5563;
 }
 
+.spec-chip--inactive,
+.spec-chip--no-loan {
+  background-color: #f3f4f6;
+  color: #4b5563;
+  border: 1px solid #e5e7eb;
+}
+
 /* ── Active Row Highlight when Action Menu is open ──────────── */
 .active-menu-row {
-  background-color: #e8f0fe !important;
+  background-color: #f0f0f0 !important;
 }
 
 .active-menu-btn {
   background-color: #d2e3fc !important;
-  color: #1a73e8 !important;
+  color: #111111 !important;
   border-radius: 6px !important;
 }
 
@@ -619,7 +629,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .page-box-btn:hover {
@@ -667,11 +677,25 @@
 
 /* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .page-container {
+  :is(.page-container) {
     padding: 12px;
   }
 
-  .kpi-cards-row {
+  .page-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .table-card {
+    max-width: 100%;
+  }
+
+  :is(.kpi-cards-row) {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
@@ -685,3 +709,25 @@
     width: 100%;
   }
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card,
+  .filter-toolbar ::ng-deep .mat-mdc-text-field-wrapper,
+  .btn-reset,
+  .btn-apply,
+  .page-box-btn {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+
+/* Customer list responsive density and scan hierarchy. */
+:is(.page-container) { padding-inline: var(--space-page, 32px); gap: 16px; }
+:is(.header-titles h1) { font-size: 24px; font-weight: 600; }
+:is(.kpi-cards-row) { gap: 12px; }
+:is(.filter-card) { border: 1px solid var(--color-border, #e2e2e2); border-radius: 8px; box-shadow: none; }
+@media (max-width: 959px) { .page-container { padding-inline: 24px; } .kpi-cards-row { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 599px) { .page-container { padding-inline: 16px; } .header-actions { width: 100%; } .header-actions .btn-primary-add { flex: 1; min-height: 44px; } .kpi-cards-row { gap: 8px; } }

@@ -4,7 +4,6 @@ import { RouterModule, Router } from '@angular/router';
 import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { SelectionModel } from '@angular/cdk/collections';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSortModule } from '@angular/material/sort';
@@ -13,7 +12,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCardModule } from '@angular/material/card';
 import { MatSelectModule } from '@angular/material/select';
@@ -24,6 +22,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
+import { branchGetAll } from '../../../../api/fn/branch/branch-get-all';
+import { Branch } from '../../../../api/models/branch';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Customer } from '../../../../api/models/customer';
 import { BaseTableComponent } from '../../../shared/components/base-table.component';
@@ -45,7 +45,6 @@ import { PhoneFormatPipe, CustomerCodePipe } from '../../../shared/pipes';
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
-    MatCheckboxModule,
     MatMenuModule,
     MatCardModule,
     MatSelectModule,
@@ -69,12 +68,8 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
-  // Selection Model for table checkboxes
-  selection = new SelectionModel<Customer>(true, []);
-
   // Columns defined matching design spec
   displayedColumns: string[] = [
-    'select',
     'actions',
     'index',
     'customerId',
@@ -88,10 +83,14 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   // Filters
   searchQuery = '';
   selectedBranch = '';
+  branches: Array<{ id: number; name: string }> = [];
   selectedCustomerType = '';
   selectedStatus = '';
   selectedDate: Date | null = null;
   private searchSubject = new Subject<string>();
+
+  // Tracks the customer row whose actions menu is currently open.
+  activeMenuRowId: number | null = null;
 
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
@@ -109,11 +108,24 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
       const status = this.getCustomerLoanStatus(data).toLowerCase();
 
       const matchesSearch = !f.search || code.includes(f.search) || name.includes(f.search) || mobile.includes(f.search);
+      const matchesBranch = !f.branch || String(data.branchId) === f.branch;
       const matchesType = !f.type || type === f.type.toLowerCase();
       const matchesStatus = !f.status || status === f.status.toLowerCase();
-      const matchesDate = !f.date || (data.createdAt ? new Date(data.createdAt).toDateString() === new Date(f.date).toDateString() : false);
+      const matchesDate = !f.date || (data.createdAt ? new Date(data.createdAt).toDateString() === f.date : false);
 
-      return Boolean(matchesSearch && matchesType && matchesStatus && matchesDate);
+      return Boolean(matchesSearch && matchesBranch && matchesType && matchesStatus && matchesDate);
+    };
+
+    this.dataSource.sortingDataAccessor = (customer, property) => {
+      switch (property) {
+        case 'customerId': return customer.customerId ?? 0;
+        case 'fullName': return customer.fullName?.toLowerCase() ?? '';
+        case 'mobileNumber': return customer.mobileNumber ?? '';
+        case 'customerType': return this.getCustomerType(customer).toLowerCase();
+        case 'status': return this.getCustomerLoanStatus(customer).toLowerCase();
+        case 'outstanding': return this.getCustomerOutstanding(customer);
+        default: return (customer as unknown as Record<string, unknown>)[property] as string | number;
+      }
     };
 
     // Debounced search handling to avoid recalculating filter predicates on each keystroke
@@ -126,6 +138,23 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     });
 
     this.loadCustomers();
+    this.loadBranches();
+  }
+
+  private loadBranches(): void {
+    branchGetAll(this.http, this.config.rootUrl).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: async response => {
+        const branches = await parseBlobJson<Branch[]>(response.body, []);
+        this.branches = branches.filter(branch => branch.isActive !== false && branch.branchId !== undefined)
+          .map(branch => ({ id: branch.branchId!, name: branch.branchName }));
+        this.cdr.markForCheck();
+      },
+      error: () => this.snackBar.open('Unable to load branch filters.', 'Close', { duration: 3000 })
+    });
+  }
+
+  getSelectedBranchName(): string {
+    return this.branches.find(branch => String(branch.id) === this.selectedBranch)?.name || this.selectedBranch;
   }
 
   onSearchInput(value: string): void {
@@ -157,11 +186,11 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   }
 
   get pendingKycCount(): number {
-    return this.dataSource.data.filter(c => !c.idProofNumber).length;
+    return this.dataSource.data.filter(c => c.isActive && !c.idProofNumber).length;
   }
 
-  get overdueCustomersCount(): number {
-    return this.dataSource.data.filter(c => this.getCustomerLoanStatus(c) === 'Overdue').length;
+  get noActiveLoanCount(): number {
+    return this.dataSource.data.filter(customer => customer.isActive && !(customer.loans || []).some(loan => loan.isClosed === false)).length;
   }
 
   // ── Helper Data Formatters ──────────────────────────────
@@ -169,71 +198,29 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     return cust.occupationType || 'Individual';
   }
 
-  // TODO: Replace hardcoded customer-ID-to-status mapping with API-driven loan status.
-  // These are development placeholders — the backend should return a loanStatus field on the Customer model.
   getCustomerLoanStatus(cust: Customer): string {
-    if (cust.customerId === 1) return 'Active';
-    if (cust.customerId === 2) return 'Active';
-    if (cust.customerId === 3) return 'Overdue';
-    if (cust.customerId === 4) return 'Active';
-    if (cust.customerId === 5) return 'Pending KYC';
-    if (cust.customerId === 6) return 'Active';
-    if (cust.customerId === 7) return 'Closed';
-    if (cust.customerId === 8) return 'Overdue';
-    if (cust.customerId === 9) return 'Active';
-    if (cust.customerId === 10) return 'Active';
-
+    if (!cust.isActive) return 'Inactive';
     if (!cust.idProofNumber) return 'Pending KYC';
-    if (!cust.isActive) return 'Closed';
-    return 'Active';
+    const loans = cust.loans || [];
+    if (loans.some(loan => loan.isClosed === false)) return 'Active';
+    return loans.length ? 'Closed' : 'No Loan';
   }
 
-  // TODO: Replace hardcoded customer-ID-to-outstanding mapping with actual loan balance from API.
   getCustomerOutstanding(cust: Customer): number {
-    if (cust.loans && cust.loans.length > 0) {
-      return cust.loans.reduce((acc, l) => acc + (l.balanceAmount || 0), 0);
-    }
-    if (cust.customerId === 1) return 45000;
-    if (cust.customerId === 3) return 12500;
-    if (cust.customerId === 4) return 75000;
-    if (cust.customerId === 6) return 120000;
-    if (cust.customerId === 8) return 8750;
-    if (cust.customerId === 9) return 25000;
-    if (cust.customerId === 10) return 60000;
-    return 0;
-  }
-
-  // ── Selection Logic ────────────────────────────────────
-  isAllSelected() {
-    const numSelected = this.selection.selected.length;
-    const numRows = this.dataSource.data.length;
-    return numSelected === numRows;
-  }
-
-  toggleAllRows() {
-    if (this.isAllSelected()) {
-      this.selection.clear();
-      return;
-    }
-    this.selection.select(...this.dataSource.data);
-  }
-
-  checkboxLabel(row?: Customer): string {
-    if (!row) {
-      return `${this.isAllSelected() ? 'deselect' : 'select'} all`;
-    }
-    return `${this.selection.isSelected(row) ? 'deselect' : 'select'} row ${row.customerId}`;
+    return (cust.loans || []).reduce((total, loan) => total + (loan.balanceAmount || 0), 0);
   }
 
   // ── Filter Handlers ────────────────────────────────────
   applyFilters() {
     const filterObj = {
       search: (this.searchQuery || '').toLowerCase().trim(),
+      branch: this.selectedBranch,
       type: this.selectedCustomerType,
       status: this.selectedStatus,
-      date: this.selectedDate ? this.selectedDate.toISOString() : null
+      date: this.selectedDate ? this.selectedDate.toDateString() : null
     };
     this.dataSource.filter = JSON.stringify(filterObj);
+    this.dataSource.paginator?.firstPage();
     this.cdr.markForCheck();
   }
 
@@ -244,6 +231,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     this.selectedStatus = '';
     this.selectedDate = null;
     this.dataSource.filter = '';
+    this.dataSource.paginator?.firstPage();
     this.cdr.markForCheck();
   }
 
@@ -257,59 +245,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     return count;
   }
 
-  // Pagination & Active Row state
-  pageSize = 10;
-  pageIndex = 0;
-  activeMenuRowId: number | null = null;
-  Math = Math;
-
-  get totalPages(): number {
-    return Math.ceil(this.dataSource.filteredData.length / this.pageSize) || 1;
-  }
-
-  get pagedData(): Customer[] {
-    const start = this.pageIndex * this.pageSize;
-    return this.dataSource.filteredData.slice(start, start + this.pageSize);
-  }
-
-  getDisplayedPages(): (number | string)[] {
-    const total = this.totalPages;
-    if (total <= 5) {
-      return Array.from({ length: total }, (_, i) => i + 1);
-    }
-    const current = this.pageIndex + 1;
-    if (current <= 3) return [1, 2, 3, 4, 5, '...', total];
-    if (current >= total - 2) return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
-    return [1, '...', current - 1, current, current + 1, '...', total];
-  }
-
-  goToPage(page: number | string) {
-    if (typeof page === 'number') {
-      this.pageIndex = page - 1;
-      this.cdr.markForCheck();
-    }
-  }
-
-  prevPage() {
-    if (this.pageIndex > 0) {
-      this.pageIndex--;
-      this.cdr.markForCheck();
-    }
-  }
-
-  nextPage() {
-    if (this.pageIndex < this.totalPages - 1) {
-      this.pageIndex++;
-      this.cdr.markForCheck();
-    }
-  }
-
-  onPageSizeChange(size: number) {
-    this.pageSize = size;
-    this.pageIndex = 0;
-    this.cdr.markForCheck();
-  }
-
+  // Active row state for the action menu
   onMenuOpened(row: Customer) {
     if (row.customerId) this.activeMenuRowId = row.customerId;
   }
@@ -338,35 +274,20 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     });
   }
 
-  openImportDialog() {
-    this.snackBar.open('Import Customer feature opening...', 'Close', { duration: 2500 });
-  }
-
-  editCustomer(customer: Customer) {
-    this.snackBar.open(`Editing customer ${customer.fullName}`, 'Close', { duration: 2500 });
-  }
-
   viewLoanHistory(customer: Customer) {
     this.router.navigate(['/loans'], { queryParams: { customerId: customer.customerId } });
   }
 
-  sendSms(customer: Customer) {
-    this.snackBar.open(`SMS popup dispatched for ${customer.fullName} (${customer.mobileNumber})`, 'Close', { duration: 3000 });
+  sendSms(_customer: Customer) {
+    this.snackBar.open('SMS integration is not configured. No message was sent.', 'Close', { duration: 3000 });
   }
 
-  toggleCustomerStatus(customer: Customer) {
-    customer.isActive = !customer.isActive;
-    const msg = customer.isActive ? `Customer ${customer.fullName} marked as Active` : `Customer ${customer.fullName} marked as Inactive`;
-    this.snackBar.open(msg, 'Close', { duration: 2500 });
-    this.cdr.markForCheck();
+  toggleCustomerStatus(_customer: Customer) {
+    this.snackBar.open('Status changes are not available from this screen. No data was changed.', 'Close', { duration: 3000 });
   }
 
-  deleteCustomer(customer: Customer) {
-    if (confirm(`Are you sure you want to delete ${customer.fullName}?`)) {
-      this.dataSource.data = this.dataSource.data.filter(c => c.customerId !== customer.customerId);
-      this.snackBar.open(`Customer ${customer.fullName} deleted`, 'Close', { duration: 2500 });
-      this.cdr.markForCheck();
-    }
+  deleteCustomer(_customer: Customer) {
+    this.snackBar.open('Customer deletion is not available yet. No data was deleted.', 'Close', { duration: 3000 });
   }
 }
 

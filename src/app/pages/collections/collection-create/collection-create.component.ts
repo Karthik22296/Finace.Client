@@ -44,12 +44,14 @@ export class CollectionCreateComponent {
   public dialogRef = inject(MatDialogRef<CollectionCreateComponent>);
   public loan = inject<Loan>(MAT_DIALOG_DATA);
 
+  readonly outstandingBalance = Math.max(0, this.loan.balanceAmount ?? 0);
+
   collectionForm = new FormGroup<{
     amountPaid: FormControl<number>;
     paymentMode: FormControl<PaymentMode>;
     remarks: FormControl<string>;
   }>({
-    amountPaid: new FormControl<number>(this.loan?.dailyDueAmount || 0, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
+    amountPaid: new FormControl<number>(Math.min(this.loan?.dailyDueAmount || 0, this.outstandingBalance), { nonNullable: true, validators: [Validators.required, Validators.min(0.01), Validators.max(this.outstandingBalance)] }),
     paymentMode: new FormControl<PaymentMode>(0, { nonNullable: true, validators: [Validators.required] }),
     remarks: new FormControl<string>('', { nonNullable: true })
   });
@@ -57,7 +59,15 @@ export class CollectionCreateComponent {
   isLoading = false;
 
   onSubmit() {
-    if (this.collectionForm.invalid) return;
+    if (this.isLoading) return;
+    if (this.outstandingBalance <= 0) {
+      this.toast.error('This loan has no outstanding balance.');
+      return;
+    }
+    if (this.collectionForm.invalid) {
+      this.collectionForm.markAllAsTouched();
+      return;
+    }
 
     this.isLoading = true;
     const formValue = this.collectionForm.getRawValue();

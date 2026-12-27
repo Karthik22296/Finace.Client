@@ -10,22 +10,35 @@
   </div>
 
   <mat-card class="table-card">
-    <!-- Top action bar -->
     <div class="table-header-bar">
-      <div class="record-count">{{ dataSource.data.length }} verifications</div>
-      <div class="action-buttons">
-        <button mat-stroked-button><mat-icon>view_column</mat-icon> Columns</button>
-        <button mat-stroked-button><mat-icon>filter_list_off</mat-icon> Clear Filters</button>
-        <button mat-stroked-button><mat-icon>download</mat-icon> Export <mat-icon>expand_more</mat-icon></button>
+      <div class="record-count"><strong>{{ unresolvedCount | number }}</strong> pending collections to review <span class="record-count-total">of {{ dataSource.data.length | number }} loaded</span></div>
+      <div class="table-help">Verify each customer entry against the cash received. Amount changes require a reason.</div>
+      <div class="verification-date-filter">
+        <label for="verification-date">Collection date</label>
+        <input id="verification-date" type="date" [value]="selectedDate" (change)="onVerificationDateChange($any($event.target).value)">
       </div>
     </div>
 
-    @if (isLoading) {
-      <div class="loading-shade">
-        <mat-spinner diameter="40"></mat-spinner>
+    <section class="reconciliation-summary" aria-label="Cash reconciliation summary">
+<div class="reconciliation-metric"><span>Agent Cash Total</span><strong>₹{{ totalAmount | number:'1.2-2' }}</strong><small>Cash entries only, excluding rejected</small></div>
+      <div class="reconciliation-metric"><span>Verified Cash Total</span><strong>₹{{ verifiedTotal | number:'1.2-2' }}</strong><small>Cash entries verified or approved</small></div>
+      <div class="reconciliation-metric cash-count-field">
+        <label for="physical-cash-count">Physical Cash Count</label>
+        <input id="physical-cash-count" type="number" min="0" step="0.01" inputmode="decimal"
+          [value]="physicalCashCount ?? ''" (input)="onPhysicalCashCount($any($event.target).value)" placeholder="Enter counted cash">
       </div>
-    }
+      <div class="reconciliation-metric" [class.variance-short]="variance !== null && variance < 0" [class.variance-excess]="variance !== null && variance > 0">
+        <span>Variance</span><strong>{{ variance === null ? '—' : (variance | currency:'INR':'symbol':'1.2-2') }}</strong>
+        <small>{{ variance === null ? 'Enter physical cash to calculate' : variance === 0 ? 'Cash tally matches agent total' : variance < 0 ? 'Short cash' : 'Excess cash' }}</small>
+      </div>
+    </section>
 
+    @if (isLoading) {
+      <output class="verification-loading" aria-live="polite">
+        <mat-spinner diameter="40"></mat-spinner>
+        <span>Loading collections…</span>
+      </output>
+    } @else {
     <div class="table-container">
       <table mat-table [dataSource]="dataSource" matSort class="full-width-table bordered-table">
         
@@ -33,7 +46,7 @@
         <ng-container matColumnDef="collectionCode">
           <th mat-header-cell *matHeaderCellDef mat-sort-header> Code </th>
           <td mat-cell *matCellDef="let element"> {{element.collectionCode}} </td>
-          <td mat-footer-cell *matFooterCellDef> <strong>Total</strong> </td>
+          <td mat-footer-cell *matFooterCellDef> <strong>Cash total</strong> </td>
         </ng-container>
 
 
@@ -52,7 +65,7 @@
             <div class="name-cell">
               <div class="avatar">{{ element.customer?.fullName ? element.customer?.fullName.charAt(0).toUpperCase() : 'U' }}</div>
               <div class="name-details">
-                <span class="main-text">{{element.customer?.fullName}}</span>
+                <span class="main-text">{{ element.customer?.fullName || (element.customerId ? 'Customer #' + element.customerId : 'Customer details unavailable') }}</span>
               </div>
             </div>
           </td>
@@ -66,10 +79,34 @@
           <td mat-footer-cell *matFooterCellDef></td>
         </ng-container>
 
+        <!-- Payment Mode Column -->
+        <ng-container matColumnDef="paymentMode">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header> Payment Mode </th>
+          <td mat-cell *matCellDef="let element">{{ getPaymentModeName(element.paymentMode) }}</td>
+          <td mat-footer-cell *matFooterCellDef></td>
+        </ng-container>
+
         <!-- Amount Column -->
         <ng-container matColumnDef="amount">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Amount </th>
-          <td mat-cell *matCellDef="let element"> ₹{{element.amountPaid | number:'1.2-2'}} </td>
+          <th mat-header-cell *matHeaderCellDef mat-sort-header> Agent Amount </th>
+          <td mat-cell *matCellDef="let element" class="amount-cell">
+            @if (editingAmountId === element.collectionId) {
+              <div class="amount-edit">
+                <label class="visually-hidden" [attr.for]="'collection-amount-' + element.collectionId">Amount for {{ element.collectionCode }}</label>
+                <input [id]="'collection-amount-' + element.collectionId" class="amount-edit-input" type="number" min="0.01" step="0.01" inputmode="decimal" [value]="editingAmount" (input)="onAmountInput($event)" (keydown.enter)="saveAmount(element)" (keydown.escape)="cancelAmountEdit()" [disabled]="isAmountSaving(element.collectionId)">
+                <button mat-icon-button color="primary" type="button" aria-label="Save amount" (click)="saveAmount(element)" [disabled]="isAmountSaving(element.collectionId)"><mat-icon>check</mat-icon></button>
+                <button mat-icon-button type="button" aria-label="Cancel amount edit" (click)="cancelAmountEdit()" [disabled]="isAmountSaving(element.collectionId)"><mat-icon>close</mat-icon></button>
+                <input class="amount-reason-input" type="text" maxlength="500" aria-label="Reason for amount adjustment"
+                  placeholder="Reason required if changed" [value]="editingAmountReason" (input)="onAmountReasonInput($event)"
+                  [disabled]="isAmountSaving(element.collectionId)">
+              </div>
+            } @else {
+              <button type="button" class="amount-display" (click)="startAmountEdit(element)" [disabled]="!canEditAmount(element.verificationStatus)" [attr.aria-label]="'Edit amount ' + (element.amountPaid | number:'1.2-2') + ' for ' + element.collectionCode" title="Click to edit amount">
+                ₹{{element.amountPaid | number:'1.2-2'}}
+                @if (element.verificationStatus === 0 || element.verificationStatus === 1) { <mat-icon>edit</mat-icon> }
+              </button>
+            }
+          </td>
           <td mat-footer-cell *matFooterCellDef> <strong>₹{{ totalAmount | number:'1.2-2' }}</strong> </td>
         </ng-container>
 
@@ -89,24 +126,24 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef> Actions </th>
           <td mat-cell *matCellDef="let element" class="action-cell">
-            <button mat-icon-button (click)="$event.stopPropagation()" [matMenuTriggerFor]="menu">
+            <button mat-icon-button (click)="$event.stopPropagation()" [matMenuTriggerFor]="menu" [disabled]="isActionPending(element.collectionId)" aria-label="Collection actions">
               <mat-icon>more_vert</mat-icon>
             </button>
             <mat-menu #menu="matMenu">
               @if (element.verificationStatus === 0) {
-                <button mat-menu-item (click)="verifyCollection(element.id)">
+                <button mat-menu-item (click)="verifyCollection(element.collectionId)" [disabled]="isActionPending(element.collectionId)">
                   <mat-icon class="text-success">check_circle</mat-icon>
                   <span>Verify</span>
                 </button>
               }
               @if (element.verificationStatus === 1) {
-                <button mat-menu-item (click)="approveCollection(element.id)">
+                <button mat-menu-item (click)="approveCollection(element.collectionId)" [disabled]="isActionPending(element.collectionId)">
                   <mat-icon class="text-success">thumb_up</mat-icon>
                   <span>Approve</span>
                 </button>
               }
               @if (element.verificationStatus === 0 || element.verificationStatus === 1) {
-                <button mat-menu-item (click)="rejectCollection(element.id)">
+                <button mat-menu-item (click)="rejectCollection(element.collectionId)" [disabled]="isActionPending(element.collectionId)">
                   <mat-icon class="text-danger">cancel</mat-icon>
                   <span>Reject</span>
                 </button>
@@ -138,9 +175,23 @@
           </th>
         </ng-container>
 
-        <ng-container matColumnDef="collectorFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
+        <ng-container matColumnDef="collectorFilter">
+          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
+            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+              <input matInput (keyup)="applyFilter('collector', $event)" placeholder="Search Collector" aria-label="Search by collector">
+              <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+          </th>
+        </ng-container>
         <ng-container matColumnDef="amountFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
-        <ng-container matColumnDef="statusFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
+        <ng-container matColumnDef="statusFilter">
+          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
+            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+              <input matInput (keyup)="applyFilter('status', $event)" placeholder="Search Status" aria-label="Search by status">
+              <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+          </th>
+        </ng-container>
         <ng-container matColumnDef="actionsFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
@@ -150,7 +201,7 @@
         
         <!-- Empty or Error State -->
         <tr class="mat-row" *matNoDataRow>
-          <td class="mat-cell no-data-cell" colspan="7">
+          <td class="mat-cell no-data-cell" colspan="8">
             @if (!isLoading) {
               @if (hasError) {
                 <div class="empty-state error-state">
@@ -174,7 +225,8 @@
         </tr>
       </table>
     </div>
+    }
     
-    <mat-paginator [pageSizeOptions]="[10, 25, 50]" aria-label="Select page"></mat-paginator>
+    <mat-paginator [pageSizeOptions]="[25, 50, 100]" [pageSize]="50" showFirstLastButtons aria-label="Select collection page"></mat-paginator>
   </mat-card>
 </div>
