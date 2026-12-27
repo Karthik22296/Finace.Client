@@ -722,3 +722,12 @@
     transform: none !important;
   }
 }
+
+
+/* Customer list responsive density and scan hierarchy. */
+.page-container { padding-inline: var(--space-page, 32px); gap: 16px; }
+.header-titles h1 { font-size: 24px; font-weight: 600; }
+.kpi-cards-row { gap: 12px; }
+.filter-card { border: 1px solid var(--color-border, #e2e2e2); border-radius: 8px; box-shadow: none; }
+@media (max-width: 959px) { .page-container { padding-inline: 24px; } .kpi-cards-row { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 599px) { .page-container { padding-inline: 16px; } .header-actions { width: 100%; } .header-actions .btn-primary-add { flex: 1; min-height: 44px; } .kpi-cards-row { gap: 8px; } }
