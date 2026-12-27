@@ -42,7 +42,7 @@
             <div class="name-cell">
               <div class="avatar">{{ row.customer?.fullName ? row.customer?.fullName.charAt(0).toUpperCase() : 'U' }}</div>
               <div class="name-details">
-                <span class="main-text">{{row.customer?.fullName}}</span>
+                <span class="main-text">{{ row.customer?.fullName || (row.customerId ? 'Customer #' + row.customerId : 'Customer details unavailable') }}</span>
               </div>
             </div>
           </td>
