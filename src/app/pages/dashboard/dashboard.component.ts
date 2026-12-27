@@ -11,6 +11,7 @@ import { DashboardSummaryDto, DashboardActivityDto, DashboardTrendBarDto, Remind
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../core/services/auth.service';
@@ -24,6 +25,7 @@ import { AuthService } from '../../core/services/auth.service';
     MatIconModule,
     MatCardModule,
     MatButtonModule,
+    MatProgressSpinnerModule,
     MatSnackBarModule,
     MatDialogModule,
     CurrencyPipe,
