@@ -96,7 +96,7 @@ This pass applies frontend fixes where the current OpenAPI contract supports the
 - Source and OpenAPI contracts were inspected through the current branch.
 - Static review was performed after the edits, but a local Angular build, unit-test run, and browser-based desktop/tablet/mobile visual QA could not be executed in this environment.
 - The latest observed GitHub Actions run ended in `startup_failure` before any jobs were scheduled; it produced no build or test result. The repository workflow inherits `GEMINI_API_KEY` into a central reusable workflow that declares it required, so check that this repository has that Actions secret configured.
-- Vercel reported the latest preview deployment as failed. Its status suggests inspecting deployment logs with `npx vercel inspect dpl_8SYoiNhb1ehNCzd8kVd51abeQLxR --logs` from a machine with Vercel CLI access.
+- Vercel reported the latest preview deployment as failed. Its status suggests inspecting deployment logs with `npx vercel inspect dpl_Bp6DBhYiyqj4kRtjwakBHxVT3Svk --logs` from a machine with Vercel CLI access.
 - SonarCloud's latest check reported a passed quality gate but 50 new issues and 0.0% coverage on new code; review the issue list and add tests before merge. The repository workflow inherits `GEMINI_API_KEY` into a central reusable workflow that declares it required, so check that this repository has that Actions secret configured.
 - A local clone/build attempt was blocked because the environment could not resolve GitHub; dependencies and browser tooling therefore could not be installed.
 - Do not merge until CI runs successfully and the application is visually checked at desktop, tablet, and mobile widths.
