@@ -189,7 +189,7 @@
 }
 .variance-short > strong { color: #c62828; }
 .variance-excess > strong { color: #b7791f; }
-.amount-edit { flex-wrap: wrap; }
+:is(.amount-edit) { flex-wrap: wrap; }
 .amount-reason-input {
   width: 100%;
   min-width: 170px;
