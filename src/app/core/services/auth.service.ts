@@ -32,7 +32,11 @@ function stripWrappingQuotes(value: string): string {
   return trimmed;
 }
 
-async function parseAuthTokenResponse(body: Blob): Promise<ParsedAuthTokenResponse> {
+async function parseAuthTokenResponse(body: Blob | null | undefined): Promise<ParsedAuthTokenResponse> {
+  if (!body) {
+    return { accessToken: '', refreshToken: null, parsed: null };
+  }
+  const rawText = await body.text();
   const rawText = await body.text();
   let parsed: Record<string, unknown> | null = null;
   try {
