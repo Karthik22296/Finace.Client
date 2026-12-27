@@ -58,6 +58,7 @@ export class DashboardComponent implements OnInit {
   overdueLoanPct = 0;
   npaLoanPct = 0;
   remindersError = false;
+  isRemindersLoading = true;
 
   chartBars: DashboardTrendBarDto[] = [];
   recentActivities: DashboardActivityDto[] = [];
@@ -135,17 +136,20 @@ export class DashboardComponent implements OnInit {
   }
 
   loadReminders(): void {
+    this.isRemindersLoading = true;
     reminderGetReminders(this.http, this.config.rootUrl)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           this.remindersError = false;
+          this.isRemindersLoading = false;
           this.reminders = res.body || [];
           this.cdr.markForCheck();
         },
         error: () => {
           this.reminders = [];
           this.remindersError = true;
+          this.isRemindersLoading = false;
           this.cdr.markForCheck();
         }
       });
