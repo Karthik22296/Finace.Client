@@ -160,7 +160,11 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     }
     this.savingAmountIds.add(id);
     this.cdr.markForCheck();
-    collectionUpdate(this.http, this.config.rootUrl, { id, body: { amountPaid: amount, remarks: this.editingAmountReason.trim() || collection.remarks || undefined } })
+    const trimmedReason = this.editingAmountReason.trim();
+    const updatedRemarks = trimmedReason
+      ? (collection.remarks ? `${collection.remarks} | Adjustment: ${trimmedReason}` : `Adjustment: ${trimmedReason}`)
+      : (collection.remarks || undefined);
+    collectionUpdate(this.http, this.config.rootUrl, { id, body: { amountPaid: amount, remarks: updatedRemarks } })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
         this.savingAmountIds.delete(id);
         this.cdr.markForCheck();
@@ -168,6 +172,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
       .subscribe({
         next: () => {
           collection.amountPaid = amount;
+          collection.remarks = updatedRemarks;
           this.cancelAmountEdit();
           this.updateTotalAmount();
           this.toast.success('Collection amount updated.');
@@ -184,20 +189,22 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
 
   updateTotalAmount(): void {
     this.totalAmount = this.dataSource.filteredData
-      .filter(row => Number(row.verificationStatus) !== 3)
+      .filter(row => Number(row.verificationStatus) !== 3 && Number(row.paymentMode) === 0)
       .reduce((sum, row) => sum + Number(row.amountPaid ?? 0), 0);
+    this.totalAmount = Math.round(this.totalAmount * 100) / 100;
   }
 
   get verifiedTotal(): number {
-    return this.dataSource.filteredData
-      .filter(row => Number(row.verificationStatus) === 1 || Number(row.verificationStatus) === 2)
+    const total = this.dataSource.filteredData
+      .filter(row => (Number(row.verificationStatus) === 1 || Number(row.verificationStatus) === 2) && Number(row.paymentMode) === 0)
       .reduce((sum, row) => sum + Number(row.amountPaid ?? 0), 0);
+    return Math.round(total * 100) / 100;
   }
 
   get variance(): number | null {
     return this.physicalCashCount === null || !Number.isFinite(this.physicalCashCount)
       ? null
-      : this.physicalCashCount - this.totalAmount;
+      : Math.round((this.physicalCashCount - this.totalAmount) * 100) / 100;
   }
 
   get unresolvedCount(): number {
@@ -205,7 +212,11 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   }
 
   onPhysicalCashCount(value: string): void {
-    this.physicalCashCount = value.trim() === '' ? null : Number(value);
+    const trimmed = value.trim();
+    const parsed = trimmed === '' ? null : Number(trimmed);
+    this.physicalCashCount = parsed !== null && Number.isFinite(parsed) && parsed >= 0
+      ? Math.round(parsed * 100) / 100
+      : null;
     this.cdr.markForCheck();
   }
 
@@ -218,6 +229,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     }).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async ({ collections, customers }) => {
+          try {
           const [collectionRecords, customerRecords] = await Promise.all([
             parseBlobJson<Collection[]>(collections.body, []),
             parseBlobJson<Customer[]>(customers.body, [])
@@ -233,6 +245,10 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
           this.isLoading = false;
           this.clearError();
           this.cdr.markForCheck();
+          } catch (err) {
+            this.setError(err, 'Failed to process collection data. Please retry.');
+            this.cdr.markForCheck();
+          }
         },
         error: (err) => {
           this.setError(err, 'Failed to load collections for verification. Please verify your connection.');
