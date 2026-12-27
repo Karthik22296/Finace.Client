@@ -22,14 +22,18 @@
 }
 
 .form-container {
-  display: flex;
-  flex-direction: column;
-  max-width: 500px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 24px;
+  width: 100%;
+  max-width: 900px;
 }
 
 .date-row {
   display: flex;
   gap: var(--spacing-lg, 16px);
+  min-width: 0;
 }
 
 .form-field {
@@ -41,9 +45,10 @@
 }
 
 .form-actions {
-  margin-top: var(--spacing-lg, 16px);
   display: flex;
+  align-items: center;
   justify-content: flex-start;
+  align-self: center;
 }
 
 .btn-spinner {
@@ -64,6 +69,6 @@
   .tab-content { padding: 16px; }
   .date-row { flex-direction: column; gap: 0; }
   .date-row .half-width { width: 100%; min-width: 0; }
-  .form-container { max-width: 100%; }
+  .form-container { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
   .form-actions button { width: 100%; }
 }
