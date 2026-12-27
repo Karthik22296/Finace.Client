@@ -86,9 +86,6 @@ export class CollectionRouteComponent implements OnInit {
     this.errorMessage = '';
 
     const user = this.authService.currentUser();
-    const roles = user?.roles ?? [];
-    const isManager = roles.some(role => ['Admin', 'Manager'].includes(role))
-      || ['Admin', 'Manager'].includes(user?.role ?? '');
     const collectionParams = {
       date: this.toLocalDateString(new Date()),
       branchId: user?.branchId ?? undefined,
