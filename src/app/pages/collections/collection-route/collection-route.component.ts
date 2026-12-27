@@ -92,7 +92,7 @@ export class CollectionRouteComponent implements OnInit {
     const collectionParams = {
       date: this.toLocalDateString(new Date()),
       branchId: user?.branchId ?? undefined,
-      collectorId: isManager ? undefined : user?.id
+      
     };
 
     forkJoin({
@@ -101,6 +101,7 @@ export class CollectionRouteComponent implements OnInit {
       customers: customerGetAll(this.http, this.config.rootUrl, { branchId: user?.branchId ?? undefined })
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: async response => {
+        try {
         const [loans, collections, customers] = await Promise.all([
           parseBlobJson<Loan[]>(response.loans.body, []),
           parseBlobJson<Collection[]>(response.collections.body, []),
@@ -109,6 +110,7 @@ export class CollectionRouteComponent implements OnInit {
         const customersById = new Map(customers
           .filter(customer => customer.customerId !== undefined)
           .map(customer => [customer.customerId!, customer]));
+        const branchCustomerIds = new Set(customers.map(customer => customer.customerId).filter((id): id is number => id !== undefined));
         const collectedLoanIds = new Set(
           collections
             .filter(collection => collection.verificationStatus !== 3)
@@ -116,13 +118,22 @@ export class CollectionRouteComponent implements OnInit {
             .filter((id): id is number => id !== undefined)
         );
         this.activeLoans = loans
-          .filter(loan => loan.isClosed === false && loan.loanId !== undefined && !collectedLoanIds.has(loan.loanId))
+          .filter(loan => loan.isClosed === false && loan.loanId !== undefined
+            && (user?.branchId == null || branchCustomerIds.has(loan.customerId ?? -1))
+            && !collectedLoanIds.has(loan.loanId))
           .map(loan => ({
             ...loan,
             customer: loan.customer ?? customersById.get(loan.customerId ?? -1) ?? null
           }));
         this.isLoading = false;
         this.cdr.markForCheck();
+        } catch (err) {
+          console.error('Error processing today’s collection route', err);
+          this.isLoading = false;
+          this.hasError = true;
+          this.errorMessage = 'Unable to process today’s collection route. Please retry.';
+          this.cdr.markForCheck();
+        }
       },
       error: err => {
         console.error('Error loading today’s collection route', err);
