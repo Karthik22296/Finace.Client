@@ -153,27 +153,10 @@ export class CustomerCreateComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 
-
   get selectedBranchName(): string {
     const branchId = this.customerForm.get('branchId')?.value;
     const branch = this.branches.find(b => b.id === branchId);
     return branch ? branch.name : 'Select branch';
-  }
-
-  get isIdTypeSelected(): boolean {
-    return !!this.customerForm.get('idType')?.value;
-  }
-
-  get isIdNumberEntered(): boolean {
-    return !!this.customerForm.get('idNumber')?.value;
-  }
-
-  get isIdProofUploaded(): boolean {
-    return !!this.idProofFile;
-  }
-
-  get isPhotoUploaded(): boolean {
-    return !!this.profilePhotoUrl;
   }
 
   toggleIdNumberVisibility(): void {
