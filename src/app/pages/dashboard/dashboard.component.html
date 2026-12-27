@@ -179,11 +179,13 @@
             <span class="qa-label">Record Collection</span>
             <mat-icon class="qa-arrow">chevron_right</mat-icon>
           </button>
+          @if (canManageCollectionsAndReports) {
           <button class="qa-btn" routerLink="/collections/verify">
             <div class="qa-icon-wrap qa-purple"><mat-icon>fact_check</mat-icon></div>
             <span class="qa-label">Verify Collections</span>
             <mat-icon class="qa-arrow">chevron_right</mat-icon>
           </button>
+          }
         </div>
       </mat-card-content>
     </mat-card>
@@ -198,7 +200,7 @@
       <mat-card-content>
         <div class="section-header">
           <span class="chart-title">Recent Activities</span>
-          <a class="view-all-link" routerLink="/reports">View All</a>
+          @if (canManageCollectionsAndReports) { <a class="view-all-link" routerLink="/reports">View All</a> }
         </div>
         <table class="activity-table">
           <thead>
