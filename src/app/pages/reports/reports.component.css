@@ -69,12 +69,12 @@
   .tab-content { padding: 16px; }
   .date-row { flex-direction: column; gap: 0; }
   .date-row .half-width { width: 100%; min-width: 0; }
-  .form-container { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+  :is(.form-container) { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
   .form-actions button { width: 100%; }
 }
 
 
 /* Reports use compact filter panels and responsive date controls. */
 .form-container { gap: 12px 16px; }
-.report-description { margin-bottom: 16px; }
+:is(.report-description) { margin-bottom: 16px; }
 @media (max-width: 959px) { .form-container { max-width: none; } }
