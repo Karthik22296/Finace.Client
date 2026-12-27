@@ -16,6 +16,6 @@
 
 
 /* Loan detail layout uses the same page spacing and compact cards. */
-.page-container { padding: 0 var(--space-page, 32px); }
-.detail-card { border-radius: 8px; }
+:is(.page-container) { padding: 0 var(--space-page, 32px); }
+:is(.detail-card) { border-radius: 8px; }
 @media (max-width: 599px) { :is(.page-container) { padding: 0 16px; } .loan-detail-grid, .detail-grid { grid-template-columns: 1fr; gap: 12px; } .detail-actions { justify-content: stretch; } .detail-actions button { width: 100%; min-height: 44px; } }
