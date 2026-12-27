@@ -225,7 +225,7 @@ export class HeaderComponent implements OnInit {
     if (!id) return;
     this.showSearchOverlay = false;
     this.searchQuery = '';
-    this.router.navigate(['/loans']);
+    this.router.navigate(['/loans', id]);
   }
 
   // ── Dialogs ────────────────────────────────────────────────
@@ -258,10 +258,6 @@ export class HeaderComponent implements OnInit {
           this.snackBar.open('Failed to upload photo', 'Close', { duration: 3000 });
         }
       });
-  }
-
-  onOpenSettings(): void {
-    this.snackBar.open('⚙️ System Settings — Branch & System preferences configured.', 'Close', { duration: 3000 });
   }
 
   // ── Auth ───────────────────────────────────────────────────
