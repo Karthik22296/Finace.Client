@@ -27,7 +27,7 @@
 
     <!-- Live Search Overlay Dropdown -->
     @if (showSearchOverlay && (searchResults || isSearching)) {
-    <div class="search-overlay">
+    <div class="search-overlay" (mousedown)="$event.preventDefault()">
       @if (isSearching) {
         <div class="search-loading">
           <span>Searching database...</span>
