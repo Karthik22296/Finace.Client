@@ -15,3 +15,124 @@
   gap: 14px;
   color: var(--color-text-secondary, #666);
 }
+
+
+.table-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 16px 20px;
+}
+
+.record-count {
+  color: var(--color-text, #171717);
+  font-size: 14px;
+}
+
+.record-count strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-count-total,
+.table-help {
+  color: var(--color-text-secondary, #666);
+  font-size: 12px;
+}
+
+.amount-cell {
+  min-width: 150px;
+}
+
+.amount-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text, #171717);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.amount-display:not(:disabled):hover,
+.amount-display:not(:disabled):focus-visible {
+  border-color: var(--color-border, #d1d5db);
+  background: var(--color-page, #f8fafc);
+  outline: none;
+}
+
+.amount-display mat-icon {
+  width: 15px;
+  height: 15px;
+  font-size: 15px;
+  color: var(--color-text-secondary, #666);
+  opacity: 0;
+}
+
+.amount-display:hover mat-icon,
+.amount-display:focus-visible mat-icon {
+  opacity: 1;
+}
+
+.amount-display:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.amount-edit {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 210px;
+}
+
+.amount-edit-input {
+  width: 108px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--color-primary, #333);
+  border-radius: 6px;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #171717);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount-edit-input:focus-visible {
+  outline: 2px solid var(--color-primary, #333);
+  outline-offset: 1px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 600px) {
+  .table-header-bar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px 16px;
+  }
+
+  .table-help {
+    line-height: 1.4;
+  }
+}
