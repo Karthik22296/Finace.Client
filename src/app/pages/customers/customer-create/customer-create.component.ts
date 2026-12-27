@@ -383,7 +383,7 @@ export class CustomerCreateComponent implements OnInit {
         const customerId = typeof created === 'number' ? created : created?.customerId;
         if (!customerId) {
           this.isLoading = false;
-          this.toastService.error('Customer was created, but the API did not return its ID. Documents could not be attached; open the customer profile to retry.');
+          this.toastService.error('Customer was created, but the API did not return its ID. documents could not be attached. Please contact an administrator to attach the missing files.');
           this.cdr.markForCheck();
           return;
         }
@@ -407,7 +407,7 @@ export class CustomerCreateComponent implements OnInit {
     forkJoin(uploads).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(results => {
       this.isLoading = false;
       const failed = results.filter(result => result === null).length;
-      if (failed) this.toastService.error(`${failed} document upload(s) failed. The customer was created; open the profile to retry missing files.`);
+      if (failed) this.toastService.error(`${failed} document upload(s) failed. The customer was created. Please contact an administrator to attach the missing files.`);
       else this.toastService.success('Customer and documents saved successfully');
       this.finishCustomerCreation();
       this.cdr.markForCheck();

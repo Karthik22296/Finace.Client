@@ -66,7 +66,7 @@
                       <div class="uploaded-doc-info">
                         <div class="file-status-badge">
                           <mat-icon class="check-icon">check_circle</mat-icon>
-                          <span>File uploaded</span>
+                          <span>Ready to upload</span>
                         </div>
                         <div class="file-name-text">{{ idProofFile.name }}</div>
                         <div class="file-size-text">{{ idProofFile.size }}</div>
@@ -170,10 +170,11 @@
             </mat-card-header>
 
             <mat-card-content class="profile-photo-body">
-              <div class="already-uploaded-badge">
-                <mat-icon class="check-icon">check_circle</mat-icon>
-                <span>Already uploaded in Step 1</span>
-              </div>
+              @if (profilePhotoUrl) {
+                <div class="already-uploaded-badge"><mat-icon class="check-icon">check_circle</mat-icon><span>Photo selected in Step 1</span></div>
+              } @else {
+                <div class="already-uploaded-badge"><mat-icon>info</mat-icon><span>No photo selected yet</span></div>
+              }
 
               <div class="avatar-circle">
                 @if (profilePhotoUrl) {
@@ -211,11 +212,11 @@
                 </li>
                 <li [class.item-checked]="isIdProofUploaded">
                   <mat-icon class="chk-icon">{{ isIdProofUploaded ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>ID Proof uploaded</span>
+                  <span>ID Proof selected</span>
                 </li>
                 <li [class.item-checked]="isPhotoUploaded">
                   <mat-icon class="chk-icon">{{ isPhotoUploaded ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>Customer photo uploaded (in Step 1)</span>
+                  <span>Customer photo selected (in Step 1)</span>
                 </li>
               </ul>
             </mat-card-content>
