@@ -51,7 +51,7 @@ export class CollectionCreateComponent implements OnInit {
     paymentMode: FormControl<PaymentMode>;
     remarks: FormControl<string>;
   }>({
-    amountPaid: new FormControl<number>(Math.min(this.loan?.dailyDueAmount || 0, this.outstandingBalance), { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(this.outstandingBalance)] }),
+    amountPaid: new FormControl<number>(Math.min(this.loan?.dailyDueAmount || 0, this.outstandingBalance), { nonNullable: true, validators: [Validators.required, Validators.min(0.01), Validators.max(this.outstandingBalance)] }),
     paymentMode: new FormControl<PaymentMode>(0, { nonNullable: true, validators: [Validators.required] }),
     remarks: new FormControl<string>('', { nonNullable: true })
   });
