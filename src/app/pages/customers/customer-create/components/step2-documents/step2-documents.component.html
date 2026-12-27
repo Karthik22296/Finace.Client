@@ -52,7 +52,7 @@
                     <div class="dropzone-icon-circle">
                       <mat-icon class="cloud-upload-icon">cloud_upload</mat-icon>
                     </div>
-                    <span class="dropzone-title">Drag & drop file here or click to upload</span>
+                    <span class="dropzone-title">Click to upload ID proof</span>
                     <span class="dropzone-sub">JPG, PNG, PDF (Max 2MB)</span>
                   </div>
 
@@ -121,7 +121,7 @@
                     <input type="file" #addFileInput (change)="onAdditionalDocSelectedInternal($event, i)" accept="image/*,application/pdf" class="hidden-file-input">
                     @if (!doc.file) {
                       <mat-icon class="cloud-upload-icon-sm">cloud_upload</mat-icon>
-                      <span class="inline-dropzone-text">Drag & drop file here or click to upload (JPG, PNG, PDF Max 2MB)</span>
+                      <span class="inline-dropzone-text">Click to upload additional document (JPG, PNG, PDF Max 2MB)</span>
                     } @else {
                       <mat-icon class="cloud-upload-icon-sm">cloud_upload</mat-icon>
                       <span class="inline-dropzone-text uploaded-text">✓ {{ doc.file.name }} ({{ doc.file.size }})</span>
