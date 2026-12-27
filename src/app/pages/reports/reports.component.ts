@@ -47,13 +47,13 @@ import { ToastService } from '../../core/services/toast.service';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ReportsComponent implements OnInit {
-  private http = inject(HttpClient);
-  private config = inject(ApiConfiguration);
-  private toast = inject(ToastService);
-  private location = inject(Location);
-  private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ApiConfiguration);
+  private readonly toast = inject(ToastService);
+  private readonly location = inject(Location);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   branches: Array<{ id: number; name: string }> = [];
   isLedgerLoading = false;
