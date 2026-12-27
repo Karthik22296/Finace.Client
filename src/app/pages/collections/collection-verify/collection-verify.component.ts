@@ -163,9 +163,15 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     this.savingAmountIds.add(id);
     this.cdr.markForCheck();
     const trimmedReason = this.editingAmountReason.trim();
-    const updatedRemarks = trimmedReason
-      ? (collection.remarks ? `${collection.remarks} | Adjustment: ${trimmedReason}` : `Adjustment: ${trimmedReason}`)
-      : (collection.remarks || undefined);
+    let updatedRemarks = collection.remarks || undefined;
+    if (trimmedReason) {
+      const adjustmentRemark = 'Adjustment: ' + trimmedReason;
+      if (collection.remarks) {
+        updatedRemarks = collection.remarks + ' | ' + adjustmentRemark;
+      } else {
+        updatedRemarks = adjustmentRemark;
+      }
+    }
     collectionUpdate(this.http, this.config.rootUrl, { id, body: { amountPaid: amount, remarks: updatedRemarks } })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
         this.savingAmountIds.delete(id);
