@@ -206,7 +206,8 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     if (!cust.isActive) return 'Closed';
     if (!cust.idProofNumber) return 'Pending KYC';
     const loans = cust.loans || [];
-    if (loans.some(loan => loan.isClosed === false)) return 'Active';
+    if (loans.some(loan => loan.status === 2)) return 'Overdue';
+    if (loans.some(loan => loan.isClosed === false || loan.status === 0)) return 'Active';
     return loans.length ? 'Closed' : 'No Loan';
   }
 
