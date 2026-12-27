@@ -67,8 +67,6 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   editingAmountId: number | null = null;
   editingAmount = '';
   savingAmountIds = new Set<number>();
-  selectedDate = this.getLocalDateString();
-  cashInHand: number | null = null;
 
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
@@ -109,30 +107,6 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   }
 
   totalAmount = 0;
-
-  private getLocalDateString(): string {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return year + '-' + month + '-' + day;
-  }
-
-  onCashInHandChange(event: Event): void {
-    const rawValue = (event.target as HTMLInputElement).value;
-    this.cashInHand = rawValue === '' ? null : Number(rawValue);
-  }
-
-  get cashDifference(): number | null {
-    if (this.cashInHand === null || !Number.isFinite(this.cashInHand)) return null;
-    return Number((this.cashInHand - this.totalAmount).toFixed(2));
-  }
-
-  onDateChange(event: Event): void {
-    this.selectedDate = (event.target as HTMLInputElement).value;
-    this.cashInHand = null;
-    this.loadCollections();
-  }
 
   override applyFilter(column: string, event: Event) {
     super.applyFilter(column, event);
@@ -206,7 +180,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     this.startLoading();
     const branchId = this.authService.currentUser()?.branchId ?? undefined;
     forkJoin({
-      collections: collectionGetAll(this.http, this.config.rootUrl, { branchId, date: this.selectedDate }),
+      collections: collectionGetAll(this.http, this.config.rootUrl, { branchId }),
       customers: customerGetAll(this.http, this.config.rootUrl, { branchId })
     }).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
