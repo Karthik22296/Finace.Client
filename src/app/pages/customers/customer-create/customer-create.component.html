@@ -1,20 +1,7 @@
-<div class="page-container add-customer-page">
+<div class="page-container add-customer-page app-page">
 
-  <!-- ── TOP NAV BACK & TITLE HEADER ──────────────────────────── -->
-  <div class="page-header-row">
-    <div class="header-left">
-      <button mat-button class="back-link" (click)="onCancel()">
-        <mat-icon>chevron_left</mat-icon> Back to Customers
-      </button>
-      <h1 class="page-title">Add New Customer</h1>
-      @if (currentStep === 1) {
-        <p class="page-subtitle">Create a new customer profile to start their financial journey.</p>
-      } @else if (currentStep === 2) {
-        <p class="page-subtitle">Upload identification and related documents to complete the customer profile.</p>
-      } @else if (currentStep === 3) {
-        <p class="page-subtitle">Review all information and confirm customer creation.</p>
-      }
-    </div>
+  <div class="app-page-toolbar page-header-row">
+    <app-page-breadcrumb></app-page-breadcrumb>
 
     <!-- Wizard Stepper Indicator -->
     <div class="wizard-stepper">

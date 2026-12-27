@@ -25,10 +25,13 @@ import { parseBlobJson } from '../../shared/utils/api-response.util';
 import { downloadBlob } from '../../shared/utils/download.util';
 import { ToastService } from '../../core/services/toast.service';
 
+import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
+
 @Component({
   selector: 'app-reports',
   standalone: true,
   imports: [
+    PageBreadcrumbComponent,
     CommonModule,
     FormsModule,
     MatTabsModule,

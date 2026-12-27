@@ -21,10 +21,13 @@ import { Collection } from '../../../../api/models/collection';
 import { AuthService } from '../../../core/services/auth.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
 @Component({
   selector: 'app-collection-route',
   standalone: true,
   imports: [
+    PageBreadcrumbComponent,
     CommonModule,
     MatTableModule,
     MatButtonModule,

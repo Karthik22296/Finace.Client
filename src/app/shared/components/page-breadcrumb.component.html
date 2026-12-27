@@ -1,0 +1,13 @@
+<nav class="app-breadcrumbs" aria-label="Breadcrumb">
+  <a routerLink="/dashboard" class="breadcrumb-home" aria-label="Go to dashboard">
+    <mat-icon>home</mat-icon>
+  </a>
+  @for (item of items(); track $index) {
+    <mat-icon class="breadcrumb-separator" aria-hidden="true">chevron_right</mat-icon>
+    @if (item.link) {
+      <a [routerLink]="item.link">{{ item.label }}</a>
+    } @else {
+      <span aria-current="page">{{ item.label }}</span>
+    }
+  }
+</nav>

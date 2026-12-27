@@ -1,5 +1,6 @@
 /* You can add global styles to this file, and also import other style files */
 @import url('./styles/table-layout.css');
+@import url('./styles/page-layout.css');
 @import url('./styles/dialog-layout.css');
 
 :root {

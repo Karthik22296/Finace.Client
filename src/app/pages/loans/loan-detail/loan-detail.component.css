@@ -1,4 +1,4 @@
-.page-container{padding:24px 32px;max-width:1200px;margin:0 auto}
+.page-container{padding:0;width:100%;max-width:1440px;margin:0 auto}
 .loading-state,.empty-state{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:48px 16px;text-align:center}
 .loan-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .detail-card{border:1px solid var(--color-border,#e2e2e2);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
@@ -11,11 +11,11 @@
 .collection-row:last-child{border-bottom:0}
 .collection-row small{display:block;color:var(--color-text-secondary,#666);margin-top:4px}
 .empty-state mat-icon{font-size:36px;width:36px;height:36px;color:var(--color-text-secondary,#777)}
-@media(max-width:760px){.page-container{padding:16px}.loan-detail-grid{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.loan-detail-grid{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.detail-grid{grid-template-columns:1fr}}
 
 
 /* Loan detail layout uses the same page spacing and compact cards. */
-:is(.page-container) { padding: 0 var(--space-page, 32px); }
+
 :is(.detail-card) { border-radius: 8px; }
-@media (max-width: 599px) { :is(.page-container) { padding: 0 16px; } .loan-detail-grid, .detail-grid { grid-template-columns: 1fr; gap: 12px; } .detail-actions { justify-content: stretch; } .detail-actions button { width: 100%; min-height: 44px; } }
+@media (max-width: 599px) { :is(.page-container) { padding: 0; } .loan-detail-grid, .detail-grid { grid-template-columns: 1fr; gap: 12px; } .detail-actions { justify-content: stretch; } .detail-actions button { width: 100%; min-height: 44px; } }
