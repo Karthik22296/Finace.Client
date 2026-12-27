@@ -37,9 +37,13 @@ async function parseAuthTokenResponse(body: Blob): Promise<ParsedAuthTokenRespon
   let parsed: Record<string, unknown> | null = null;
   try {
     const json: unknown = JSON.parse(rawText);
-    parsed = typeof json === 'object' && json !== null && !Array.isArray(json)
-      ? (json as Record<string, unknown>)
-      : null;
+    if (typeof json === 'string') {
+      parsed = { accessToken: stripWrappingQuotes(json) };
+    } else {
+      parsed = typeof json === 'object' && json !== null && !Array.isArray(json)
+        ? (json as Record<string, unknown>)
+        : null;
+    }
   } catch {
     parsed = { accessToken: stripWrappingQuotes(rawText) };
   }
