@@ -57,9 +57,11 @@
         <mat-tab-group animationDuration="0ms">
           <mat-tab label="Loans">
             <div class="tab-content">
-              @if (customer.loans?.length) {
+              @if (isLoadingLoans) {
+                <div class="loading-shade"><mat-spinner diameter="30"></mat-spinner></div>
+              } @else if (customerLoans.length) {
                 <div class="customer-loans-list">
-                  @for (loan of customer.loans; track loan.loanId) {
+                  @for (loan of customerLoans; track loan.loanId) {
                     <mat-card class="doc-card">
                       <mat-card-content>
                         <div class="review-grid-2col">
