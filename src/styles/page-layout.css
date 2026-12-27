@@ -1,4 +1,5 @@
 /* Shared authenticated page shell and operational screen rhythm. */
+/* Content wrapper spacing is owned by MainLayoutComponent's scoped stylesheet. */
 :root {
   --app-content-max-width: 1440px;
   --app-page-gap: 16px;
