@@ -3,3 +3,7 @@
 .review-avatar-placeholder{width:112px;height:112px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f2f2f2;color:#555;margin:0 auto}
 .review-avatar-placeholder mat-icon{font-size:48px;width:48px;height:48px}
 .doc-empty-state{margin:8px 0;color:var(--color-text-secondary,#666);font-size:13px}
+
+
+/* Review summary uses a single readable column on phones. */
+@media (max-width: 599px) { .review-grid, .summary-grid { grid-template-columns: minmax(0,1fr); gap: 12px; } }
