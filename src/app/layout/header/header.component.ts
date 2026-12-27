@@ -108,7 +108,7 @@ export class HeaderComponent implements OnInit {
     const sessionUser = this.authService.currentUser();
     if (sessionUser?.fullName) return sessionUser.fullName;
     const role = this.authService.getRole();
-    return role === 'Admin' ? 'Administrator' : 'Field Collector';
+    return role === 'Admin' ? 'Administrator' : role === 'Manager' ? 'Manager' : role ? role : 'User';
   }
 
   get userInitials(): string {
@@ -131,7 +131,7 @@ export class HeaderComponent implements OnInit {
     if (this.userProfile?.roles?.length) return this.userProfile.roles.join(', ');
     const sessionUser = this.authService.currentUser();
     if (sessionUser?.roles?.length) return sessionUser.roles.join(', ');
-    return this.authService.getRole() === 'Admin' ? 'Branch Manager' : 'Collector';
+    return this.authService.getRole() || 'User';
   }
 
   // ── Sidenav ────────────────────────────────────────────────
