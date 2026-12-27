@@ -39,6 +39,7 @@
         <span matListItemTitle class="nav-label">Collections</span>
       </a>
 
+      @if (canManageCollectionsAndReports) {
       <a mat-list-item
          routerLink="/collections/verify"
          routerLinkActive="nav-active"
@@ -47,7 +48,9 @@
         <mat-icon matListItemIcon class="nav-icon">fact_check</mat-icon>
         <span matListItemTitle class="nav-label">Verification</span>
       </a>
+      }
 
+      @if (canManageCollectionsAndReports) {
       <a mat-list-item
          routerLink="/reports"
          routerLinkActive="nav-active"
@@ -56,6 +59,7 @@
         <mat-icon matListItemIcon class="nav-icon">bar_chart</mat-icon>
         <span matListItemTitle class="nav-label">Reports</span>
       </a>
+      }
     </mat-nav-list>
 
 
