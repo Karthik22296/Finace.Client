@@ -784,9 +784,15 @@
 }
 
 .btn-edit-sec {
+  border: 1px solid #cbd5e1 !important;
   color: #111111 !important;
+  border-radius: 6px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
+  height: 28px !important;
+  line-height: 26px !important;
+  padding: 0 10px !important;
+  min-width: auto !important;
 }
 
 .review-row-group {
@@ -1129,18 +1135,6 @@
   justify-content: space-between;
   align-items: center;
   flex: 1;
-}
-
-.btn-edit-sec {
-  border: 1px solid #cbd5e1 !important;
-  color: #111111 !important;
-  border-radius: 6px !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  height: 28px !important;
-  line-height: 26px !important;
-  padding: 0 10px !important;
-  min-width: auto !important;
 }
 
 .btn-edit-sec mat-icon {
