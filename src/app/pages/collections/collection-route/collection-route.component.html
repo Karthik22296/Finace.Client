@@ -11,6 +11,14 @@
 
   @if (!isLoading) {
   <div class="route-container">
+    @if (hasError) {
+      <div class="no-data">
+        <mat-icon class="no-data-icon">error_outline</mat-icon>
+        <h3>Unable to load collection route</h3>
+        <p>{{ errorMessage }}</p>
+        <button mat-stroked-button (click)="loadActiveLoans()"><mat-icon>refresh</mat-icon> Retry</button>
+      </div>
+    } @else {
     @for (loan of activeLoans; track loan.loanId) {
     <mat-card class="route-card">
       <mat-card-header>
@@ -40,8 +48,9 @@
     <div class="no-data">
       <mat-icon class="no-data-icon">done_all</mat-icon>
       <h3>All caught up!</h3>
-      <p>No active loans require collection today.</p>
+      <p>No active loans are currently available for collection.</p>
     </div>
+    }
     }
   </div>
   }
