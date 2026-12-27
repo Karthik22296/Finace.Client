@@ -19,7 +19,7 @@
   <div class="kpi-row">
 
     <!-- Total Customers -->
-    <mat-card class="kpi-card" (click)="onKpiClick('customers')" style="cursor: pointer;">
+    <mat-card class="kpi-card" role="button" tabindex="0" aria-label="Open customers details" (click)="onKpiClick('customers')" (keydown.enter)="onKpiClick('customers')" (keydown.space)="$event.preventDefault(); onKpiClick('customers')" style="cursor: pointer;">
       <mat-card-content class="kpi-content">
         <div class="kpi-icon-wrap kpi-blue">
           <mat-icon>people_alt</mat-icon>
@@ -33,7 +33,7 @@
     </mat-card>
 
     <!-- Active Loans -->
-    <mat-card class="kpi-card" (click)="onKpiClick('loans')" style="cursor: pointer;">
+    <mat-card class="kpi-card" role="button" tabindex="0" aria-label="Open loans details" (click)="onKpiClick('loans')" (keydown.enter)="onKpiClick('loans')" (keydown.space)="$event.preventDefault(); onKpiClick('loans')" style="cursor: pointer;">
       <mat-card-content class="kpi-content">
         <div class="kpi-icon-wrap kpi-green">
           <mat-icon>description</mat-icon>
@@ -47,7 +47,7 @@
     </mat-card>
 
     <!-- Collection Today -->
-    <mat-card class="kpi-card" (click)="onKpiClick('collections')" style="cursor: pointer;">
+    <mat-card class="kpi-card" role="button" tabindex="0" aria-label="Open collections details" (click)="onKpiClick('collections')" (keydown.enter)="onKpiClick('collections')" (keydown.space)="$event.preventDefault(); onKpiClick('collections')" style="cursor: pointer;">
       <mat-card-content class="kpi-content">
         <div class="kpi-icon-wrap kpi-orange">
           <mat-icon>currency_rupee</mat-icon>
@@ -61,7 +61,7 @@
     </mat-card>
 
     <!-- Portfolio Outstanding -->
-    <mat-card class="kpi-card" (click)="onKpiClick('portfolio')" style="cursor: pointer;">
+    <mat-card class="kpi-card" role="button" tabindex="0" aria-label="Open portfolio details" (click)="onKpiClick('portfolio')" (keydown.enter)="onKpiClick('portfolio')" (keydown.space)="$event.preventDefault(); onKpiClick('portfolio')" style="cursor: pointer;">
       <mat-card-content class="kpi-content">
         <div class="kpi-icon-wrap kpi-purple">
           <mat-icon>bar_chart</mat-icon>
@@ -276,7 +276,7 @@
             <div class="empty-state"><mat-icon>event_available</mat-icon><p>No reminders scheduled.</p></div>
           } @else {
           @for (r of reminders; track r.id || $index) {
-            <div class="reminder-item" (click)="onReminderClick(r)" [class.reminder-item--completed]="r.isCompleted" style="cursor: pointer;">
+            <div class="reminder-item" role="button" tabindex="0" [attr.aria-label]="(r.isCompleted ? 'Reopen ' : 'Complete ') + r.title" (click)="onReminderClick(r)" (keydown.enter)="onReminderClick(r)" (keydown.space)="$event.preventDefault(); onReminderClick(r)" [class.reminder-item--completed]="r.isCompleted" style="cursor: pointer;">
               <div class="reminder-time-col">
                 <span class="reminder-time">{{ r.time }}</span>
               </div>
