@@ -138,3 +138,11 @@
     padding: 16px;
   }
 }
+
+.customer-loans-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:16px 0}
+.customer-loans-list .doc-card{border:1px solid var(--color-border,#e2e2e2);box-shadow:none}
+.loan-card-actions{display:flex;justify-content:flex-end;padding-top:12px}
+.docs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.docs-grid .doc-card{min-width:0;border:1px solid var(--color-border,#e2e2e2);box-shadow:none}
+.docs-grid .mat-mdc-card-title{overflow-wrap:anywhere}
+@media(max-width:600px){.customer-loans-list,.docs-grid{grid-template-columns:minmax(0,1fr)}}
