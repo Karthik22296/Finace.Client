@@ -69,7 +69,7 @@
   padding: 8px;
 }
 
-.info-group label {
+.info-group .info-label {
   display: block;
   font-size: 13px;
   color: var(--color-text-secondary, #666666);
