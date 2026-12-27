@@ -149,11 +149,11 @@
 
 
 /* Customer detail page responsive content grid. */
-.page-container { padding: 0 var(--space-page, 32px); }
+:is(.page-container) { padding: 0 var(--space-page, 32px); }
 :is(.detail-content) { gap: 16px; }
 :is(.profile-grid) { gap: 16px; }
 @media (max-width: 599px) {
-  .page-container { padding: 0 16px; }
+  :is(.page-container) { padding: 0 16px; }
   .page-header { margin-bottom: 16px; }
   .header-titles h1 { font-size: 22px; }
   .profile-grid, .detail-grid { grid-template-columns: 1fr; gap: 14px; }
