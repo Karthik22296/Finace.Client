@@ -14,21 +14,20 @@
   </div>
 
   <!-- Center: Search Bar + Live Result Overlay -->
-  <div class="toolbar-search">
+  <div class="toolbar-search" (focusout)="onSearchContainerFocusOut($event)">
     <div class="search-bar">
       <mat-icon class="search-icon">search</mat-icon>
       <input class="search-input"
              [(ngModel)]="searchQuery"
              (input)="onSearchInput()"
              (focus)="onSearchFocus()"
-             (blur)="closeSearchOverlay()"
              placeholder="Search customer, loan, or receipt..." />
       <span class="search-shortcut">Ctrl + K</span>
     </div>
 
     <!-- Live Search Overlay Dropdown -->
     @if (showSearchOverlay && (searchResults || isSearching)) {
-    <div class="search-overlay">
+    <div class="search-overlay" (mousedown)="$event.preventDefault()">
       @if (isSearching) {
         <div class="search-loading">
           <span>Searching database...</span>
@@ -42,10 +41,10 @@
             <div class="search-category">
               <div class="category-header"><mat-icon>people</mat-icon> Customers</div>
               @for (c of searchResults.customers; track c.id) {
-                <div class="search-item" (mousedown)="navigateToCustomer(c.id)">
-                  <div class="si-title">{{ c.fullName }}</div>
-                  <div class="si-sub">Phone: {{ c.mobileNumber }} | ID: {{ c.aadhaarNumber }}</div>
-                </div>
+                <button type="button" class="search-item" (click)="navigateToCustomer(c.id)" [attr.aria-label]="'Open customer ' + c.fullName">
+                  <span class="si-title">{{ c.fullName }}</span>
+                  <span class="si-sub">Phone: {{ c.mobileNumber }} | ID: {{ c.aadhaarNumber ? ('•••• ' + (c.aadhaarNumber | slice:-4)) : 'N/A' }}</span>
+                </button>
               }
             </div>
           }
@@ -55,10 +54,10 @@
             <div class="search-category">
               <div class="category-header"><mat-icon>description</mat-icon> Loans</div>
               @for (l of searchResults.loans; track l.id) {
-                <div class="search-item" (mousedown)="navigateToLoan(l.id)">
-                  <div class="si-title">Loan #{{ l.id }} – {{ l.customerName }}</div>
-                  <div class="si-sub">Amount: ₹{{ l.loanAmount | number }} | Status: {{ l.status }}</div>
-                </div>
+                <button type="button" class="search-item" (click)="navigateToLoan(l.id)" [attr.aria-label]="'Open loan ' + l.id">
+                  <span class="si-title">Loan #{{ l.id }} – {{ l.customerName }}</span>
+                  <span class="si-sub">Amount: ₹{{ l.loanAmount | number }} | Status: {{ l.status }}</span>
+                </button>
               }
             </div>
           }
@@ -150,10 +149,6 @@
         <mat-icon>person</mat-icon>
         <span>My Profile</span>
       </button>
-      <button mat-menu-item (click)="onOpenSettings()">
-        <mat-icon>settings</mat-icon>
-        <span>Settings</span>
-      </button>
       <mat-divider></mat-divider>
       <button mat-menu-item (click)="logout()">
         <mat-icon>logout</mat-icon>
@@ -189,19 +184,15 @@
     <div class="profile-card-body">
       <div class="profile-row">
         <span class="p-label">User ID:</span>
-        <span class="p-val">{{ userProfile?.id || 'USR-001' }}</span>
+        <span class="p-val">{{ userProfile?.id || 'Not available' }}</span>
       </div>
       <div class="profile-row">
         <span class="p-label">Email Address:</span>
-        <span class="p-val">{{ userProfile?.email || 'admin@finance.client' }}</span>
+        <span class="p-val">{{ userProfile?.email || 'Not available' }}</span>
       </div>
       <div class="profile-row">
         <span class="p-label">Branch:</span>
-        <span class="p-val">{{ userProfile?.branchName || 'Main Branch' }}</span>
-      </div>
-      <div class="profile-row">
-        <span class="p-label">Account Status:</span>
-        <span class="p-val p-status-active">Active</span>
+        <span class="p-val">{{ userProfile?.branchName || 'Not assigned' }}</span>
       </div>
     </div>
   </div>

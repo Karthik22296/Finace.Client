@@ -1,1 +1,5 @@
 /* step 1 styles */
+
+
+/* Step 1 form grid adapts to tablet and mobile without shrinking fields. */
+@media (max-width: 760px) { .form-grid, .form-row { grid-template-columns: minmax(0,1fr); } }

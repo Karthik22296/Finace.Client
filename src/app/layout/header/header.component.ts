@@ -103,12 +103,18 @@ export class HeaderComponent implements OnInit {
   }
 
   // ── Computed display values ────────────────────────────────
+  private getRoleDisplayName(role: string | null | undefined): string {
+    if (!role) return 'User';
+    if (role === 'Admin') return 'Administrator';
+    return role;
+  }
+
   get userName(): string {
     if (this.userProfile?.fullName) return this.userProfile.fullName;
     const sessionUser = this.authService.currentUser();
     if (sessionUser?.fullName) return sessionUser.fullName;
     const role = this.authService.getRole();
-    return role === 'Admin' ? 'Administrator' : 'Field Collector';
+    return this.getRoleDisplayName(role);
   }
 
   get userInitials(): string {
@@ -131,7 +137,7 @@ export class HeaderComponent implements OnInit {
     if (this.userProfile?.roles?.length) return this.userProfile.roles.join(', ');
     const sessionUser = this.authService.currentUser();
     if (sessionUser?.roles?.length) return sessionUser.roles.join(', ');
-    return this.authService.getRole() === 'Admin' ? 'Branch Manager' : 'Collector';
+    return this.authService.getRole() || 'User';
   }
 
   // ── Sidenav ────────────────────────────────────────────────
@@ -207,11 +213,12 @@ export class HeaderComponent implements OnInit {
     this.showSearchOverlay = true;
   }
 
-  closeSearchOverlay(): void {
-    setTimeout(() => {
-      this.showSearchOverlay = false;
-      this.cdr.markForCheck();
-    }, 200);
+  onSearchContainerFocusOut(event: FocusEvent): void {
+    const container = event.currentTarget as HTMLElement;
+    const nextTarget = event.relatedTarget as Node | null;
+    if (nextTarget && container.contains(nextTarget)) return;
+    this.showSearchOverlay = false;
+    this.cdr.markForCheck();
   }
 
   navigateToCustomer(id: number | undefined): void {
@@ -225,7 +232,7 @@ export class HeaderComponent implements OnInit {
     if (!id) return;
     this.showSearchOverlay = false;
     this.searchQuery = '';
-    this.router.navigate(['/loans']);
+    this.router.navigate(['/loans', id]);
   }
 
   // ── Dialogs ────────────────────────────────────────────────
@@ -258,10 +265,6 @@ export class HeaderComponent implements OnInit {
           this.snackBar.open('Failed to upload photo', 'Close', { duration: 3000 });
         }
       });
-  }
-
-  onOpenSettings(): void {
-    this.snackBar.open('⚙️ System Settings — Branch & System preferences configured.', 'Close', { duration: 3000 });
   }
 
   // ── Auth ───────────────────────────────────────────────────

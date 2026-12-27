@@ -69,7 +69,7 @@
   padding: 8px;
 }
 
-.info-group label {
+.info-group .info-label {
   display: block;
   font-size: 13px;
   color: var(--color-text-secondary, #666666);
@@ -134,7 +134,27 @@
 
 /* Mobile responsive */
 @media (max-width: 600px) {
-  .page-container {
+  :is(.page-container) {
     padding: 16px;
   }
+}
+
+.customer-loans-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:16px 0}
+.customer-loans-list .doc-card{border:1px solid var(--color-border,#e2e2e2);box-shadow:none}
+.loan-card-actions{display:flex;justify-content:flex-end;padding-top:12px}
+.docs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.docs-grid .doc-card{min-width:0;border:1px solid var(--color-border,#e2e2e2);box-shadow:none}
+.docs-grid .mat-mdc-card-title{overflow-wrap:anywhere}
+@media(max-width:600px){.customer-loans-list,.docs-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Customer detail page responsive content grid. */
+:is(.page-container) { padding: 0 var(--space-page, 32px); }
+:is(.detail-content) { gap: 16px; }
+:is(.profile-grid) { gap: 16px; }
+@media (max-width: 599px) {
+  :is(.page-container) { padding: 0 16px; }
+  .page-header { margin-bottom: 16px; }
+  .header-titles h1 { font-size: 22px; }
+  .profile-grid, .detail-grid { grid-template-columns: 1fr; gap: 14px; }
 }

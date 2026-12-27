@@ -112,32 +112,6 @@
                 </div>
               </div>
 
-              <!-- Email & Marital Status Row -->
-              <div class="form-row flex-row gap-12">
-                <div class="field-col half-width">
-                  <label class="field-label">Email (Optional)</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-icon matPrefix class="field-icon icon-prefix">email</mat-icon>
-                    <input matInput formControlName="email" type="email" placeholder="Enter email address">
-                    @if (customerForm.get('email')?.hasError('email')) {
-                      <mat-error>Invalid email address</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col half-width">
-                  <label class="field-label">Marital Status</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-select formControlName="maritalStatus" placeholder="Select marital status">
-                      <mat-option value="Single">Single</mat-option>
-                      <mat-option value="Married">Married</mat-option>
-                      <mat-option value="Divorced">Divorced</mat-option>
-                      <mat-option value="Widowed">Widowed</mat-option>
-                    </mat-select>
-                  </mat-form-field>
-                </div>
-              </div>
-
             </mat-card-content>
           </mat-card>
 
@@ -244,26 +218,6 @@
                     <span>Customer will be assigned to the selected branch.</span>
                   </div>
                 </div>
-              </div>
-            </mat-card-content>
-          </mat-card>
-
-          <!-- 4. Additional Notes Section Card -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-note">
-                <mat-icon>description</mat-icon>
-              </div>
-              <mat-card-title>Additional Notes</mat-card-title>
-              <mat-card-subtitle>Enter any additional notes or comments about the customer</mat-card-subtitle>
-            </mat-card-header>
-
-            <mat-card-content class="section-card-body">
-              <div class="field-col full-width">
-                <label class="field-label">Notes <span class="sub-optional">(Optional)</span></label>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width notes-textarea-field">
-                  <textarea matInput formControlName="notes" rows="3" placeholder="Enter any important notes about the customer..."></textarea>
-                </mat-form-field>
               </div>
             </mat-card-content>
           </mat-card>

@@ -1,1 +1,5 @@
 /* step 2 styles */
+
+
+/* KYC upload cards retain clear drop targets on narrow screens. */
+@media (max-width: 599px) { .document-grid, .upload-grid { grid-template-columns: minmax(0,1fr); } .dropzone-box { min-height: 120px; } }

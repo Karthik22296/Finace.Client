@@ -18,6 +18,7 @@ export const routes: Routes = [
       { path: 'customers', loadComponent: () => import('./pages/customers/customers-list/customers-list.component').then(m => m.CustomersListComponent) },
       { path: 'customers/new', loadComponent: () => import('./pages/customers/customer-create/customer-create.component').then(m => m.CustomerCreateComponent) },
       { path: 'customers/:id', loadComponent: () => import('./pages/customers/customer-detail/customer-detail.component').then(m => m.CustomerDetailComponent) },
+      { path: 'loans/:id', loadComponent: () => import('./pages/loans/loan-detail/loan-detail.component').then(m => m.LoanDetailComponent) },
       { path: 'loans', loadComponent: () => import('./pages/loans/loans-list/loans-list.component').then(m => m.LoansListComponent) },
       { path: 'collections/route', loadComponent: () => import('./pages/collections/collection-route/collection-route.component').then(m => m.CollectionRouteComponent) },
       { 

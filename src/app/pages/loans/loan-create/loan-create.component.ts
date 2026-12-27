@@ -53,7 +53,7 @@ export class LoanCreateComponent implements OnInit {
   customers: Customer[] = [];
   dailyDueAmount = 0;
 
-  todayDate = new Date().toISOString().substring(0, 10);
+  todayDate = this.toLocalDateString(new Date());
   defaultLoanNumber = 'LN-' + Math.floor(1000 + Math.random() * 9000);
 
   loanForm = this.fb.group({
@@ -63,6 +63,13 @@ export class LoanCreateComponent implements OnInit {
     interestRate: [20, [Validators.required, Validators.min(0)]],
     startDate: [this.todayDate, [Validators.required]]
   });
+
+  private toLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
 
   ngOnInit() {
     this.loadActiveCustomers();

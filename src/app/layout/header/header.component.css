@@ -156,22 +156,31 @@
 }
 
 .search-item {
+  display: block;
+  width: 100%;
   padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .search-item:hover {
   background: var(--color-page);
 }
 
-.si-title {
+ .si-title {
+  display: block;
   font-size: 13px;
   font-weight: 600;
   color: var(--color-text);
 }
 
-.si-sub {
+ .si-sub {
+  display: block;
   font-size: 11px;
   color: var(--color-text-secondary);
   margin-top: 2px;

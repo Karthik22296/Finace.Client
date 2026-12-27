@@ -11,21 +11,17 @@
         <mat-icon>add</mat-icon>
         Add Customer
       </button>
-      <button mat-stroked-button class="btn-import" (click)="openImportDialog()">
-        <mat-icon>file_upload</mat-icon>
-        Import
-      </button>
       <button mat-icon-button [matMenuTriggerFor]="headerMoreMenu" aria-label="More options">
         <mat-icon>more_horiz</mat-icon>
       </button>
       <mat-menu #headerMoreMenu="matMenu">
-        <button mat-menu-item (click)="openImportDialog()">
-          <mat-icon>download</mat-icon>
-          <span>Export All Customers</span>
-        </button>
-        <button mat-menu-item (click)="resetFilters()">
+        <button mat-menu-item (click)="loadCustomers()">
           <mat-icon>refresh</mat-icon>
           <span>Refresh List</span>
+        </button>
+        <button mat-menu-item (click)="resetFilters()">
+          <mat-icon>filter_alt_off</mat-icon>
+          <span>Reset Filters</span>
         </button>
       </mat-menu>
     </div>
@@ -43,9 +39,7 @@
         <div class="kpi-info">
           <div class="kpi-value">{{ isLoading ? '—' : (dataSource.data.length | number) }}</div>
           <div class="kpi-label">Total Customers</div>
-          <div class="kpi-trend trend-up">
-            <mat-icon>arrow_upward</mat-icon> 12% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Current records</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -59,9 +53,7 @@
         <div class="kpi-info">
           <div class="kpi-value">{{ isLoading ? '—' : (activeCustomersCount | number) }}</div>
           <div class="kpi-label">Active Customers</div>
-          <div class="kpi-trend trend-up">
-            <mat-icon>arrow_upward</mat-icon> 8% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Based on customer status</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -75,9 +67,7 @@
         <div class="kpi-info">
           <div class="kpi-value">{{ isLoading ? '—' : (pendingKycCount | number) }}</div>
           <div class="kpi-label">Pending KYC</div>
-          <div class="kpi-trend trend-down">
-            <mat-icon>arrow_downward</mat-icon> 5% <span>vs last month</span>
-          </div>
+          <div class="kpi-trend"><span>Missing ID proof number</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -86,14 +76,12 @@
     <mat-card class="kpi-card">
       <mat-card-content class="kpi-card-content">
         <div class="kpi-icon-wrap kpi-pink">
-          <mat-icon>person_alert</mat-icon>
+          <mat-icon>person_outline</mat-icon>
         </div>
         <div class="kpi-info">
-          <div class="kpi-value">{{ isLoading ? '—' : (overdueCustomersCount | number) }}</div>
-          <div class="kpi-label">Overdue Customers</div>
-          <div class="kpi-trend trend-down">
-            <mat-icon>arrow_upward</mat-icon> 15% <span>vs last month</span>
-          </div>
+          <div class="kpi-value">{{ isLoading ? '—' : (noActiveLoanCount | number) }}</div>
+          <div class="kpi-label">No Active Loan</div>
+          <div class="kpi-trend"><span>Customers without an open loan</span></div>
         </div>
       </mat-card-content>
     </mat-card>
@@ -119,8 +107,9 @@
       <mat-form-field appearance="outline" class="filter-select-field branch-select-field" subscriptSizing="dynamic">
         <mat-select [(ngModel)]="selectedBranch" placeholder="All Branches">
           <mat-option value="">All Branches</mat-option>
-          <mat-option value="Main Branch">Main Branch</mat-option>
-          <mat-option value="City Branch">City Branch</mat-option>
+          @for (branch of branches; track branch.id) {
+            <mat-option [value]="branch.id.toString()">{{ branch.name }}</mat-option>
+          }
         </mat-select>
       </mat-form-field>
 
@@ -139,9 +128,10 @@
         <mat-select [(ngModel)]="selectedStatus" placeholder="All Status">
           <mat-option value="">All Status</mat-option>
           <mat-option value="Active">Active</mat-option>
-          <mat-option value="Overdue">Overdue</mat-option>
           <mat-option value="Pending KYC">Pending KYC</mat-option>
           <mat-option value="Closed">Closed</mat-option>
+          <mat-option value="Inactive">Inactive</mat-option>
+          <mat-option value="No Loan">No Loan</mat-option>
         </mat-select>
       </mat-form-field>
 
@@ -181,7 +171,7 @@
 
       @if (selectedBranch) {
         <span class="filter-chip">
-          Branch: {{ selectedBranch }}
+          Branch: {{ getSelectedBranchName() }}
           <mat-icon class="chip-remove" (click)="selectedBranch=''; applyFilters()">close</mat-icon>
         </span>
       }
@@ -224,24 +214,6 @@
     <div class="table-container">
       <table mat-table [dataSource]="dataSource" matSort class="full-width-table customers-table">
 
-        <!-- Checkbox Column -->
-        <ng-container matColumnDef="select">
-          <th mat-header-cell *matHeaderCellDef class="checkbox-col">
-            <mat-checkbox (change)="$event ? toggleAllRows() : null"
-                          [checked]="selection.hasValue() && isAllSelected()"
-                          [indeterminate]="selection.hasValue() && !isAllSelected()"
-                          [aria-label]="checkboxLabel()">
-            </mat-checkbox>
-          </th>
-          <td mat-cell *matCellDef="let row" class="checkbox-col">
-            <mat-checkbox (click)="$event.stopPropagation()"
-                          (change)="$event ? selection.toggle(row) : null"
-                          [checked]="selection.isSelected(row)"
-                          [aria-label]="checkboxLabel(row)">
-            </mat-checkbox>
-          </td>
-        </ng-container>
-
         <!-- Actions Column (Left side matching design spec) -->
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef class="action-header-cell"> Actions </th>
@@ -254,10 +226,6 @@
                 <mat-icon>visibility</mat-icon>
                 <span>View Customer</span>
               </button>
-              <button mat-menu-item (click)="editCustomer(row)">
-                <mat-icon>edit</mat-icon>
-                <span>Edit Customer</span>
-              </button>
               <button mat-menu-item (click)="viewLoanHistory(row)">
                 <mat-icon>history</mat-icon>
                 <span>View Loan History</span>
@@ -265,19 +233,6 @@
               <button mat-menu-item (click)="openCreateLoanForCustomer(row)">
                 <mat-icon>account_balance_wallet</mat-icon>
                 <span>Add New Loan</span>
-              </button>
-              <button mat-menu-item (click)="sendSms(row)">
-                <mat-icon>chat</mat-icon>
-                <span>Send SMS</span>
-              </button>
-              <button mat-menu-item (click)="toggleCustomerStatus(row)">
-                <mat-icon>person_off</mat-icon>
-                <span>{{ row.isActive ? 'Mark as Inactive' : 'Mark as Active' }}</span>
-              </button>
-              <mat-divider></mat-divider>
-              <button mat-menu-item class="delete-menu-item" (click)="deleteCustomer(row)">
-                <mat-icon class="delete-icon">delete</mat-icon>
-                <span class="delete-text">Delete Customer</span>
               </button>
             </mat-menu>
           </td>
@@ -325,7 +280,9 @@
                   [class.spec-chip--active]="getCustomerLoanStatus(row) === 'Active'"
                   [class.spec-chip--overdue]="getCustomerLoanStatus(row) === 'Overdue'"
                   [class.spec-chip--pending]="getCustomerLoanStatus(row) === 'Pending KYC'"
-                  [class.spec-chip--closed]="getCustomerLoanStatus(row) === 'Closed'">
+                  [class.spec-chip--closed]="getCustomerLoanStatus(row) === 'Closed'"
+                  [class.spec-chip--inactive]="getCustomerLoanStatus(row) === 'Inactive'"
+                  [class.spec-chip--no-loan]="getCustomerLoanStatus(row) === 'No Loan'">
               {{ getCustomerLoanStatus(row) }}
             </span>
           </td>
@@ -344,7 +301,7 @@
 
         <!-- Empty or Error State -->
         <tr class="mat-row" *matNoDataRow>
-          <td class="mat-cell no-data-cell" colspan="9">
+          <td class="mat-cell no-data-cell" colspan="8">
             @if (!isLoading) {
               @if (hasError) {
                 <div class="empty-state error-state">
@@ -370,45 +327,7 @@
       </table>
     </div>
 
-    <!-- Custom Spec Paginator Bar -->
-    <div class="custom-spec-paginator">
-      <div class="paginator-showing-text">
-        Showing {{ dataSource.filteredData.length === 0 ? 0 : (pageIndex * pageSize) + 1 }} – {{ Math.min((pageIndex + 1) * pageSize, dataSource.filteredData.length) }} of {{ dataSource.filteredData.length }} customers
-      </div>
-      <div class="paginator-controls">
-        <div class="rows-per-page-container">
-          <span class="rows-label">Rows per page</span>
-          <mat-select [(ngModel)]="pageSize" (selectionChange)="onPageSizeChange($event.value)" class="rows-select-inline" subscriptSizing="dynamic">
-            <mat-option [value]="10">10</mat-option>
-            <mat-option [value]="25">25</mat-option>
-            <mat-option [value]="50">50</mat-option>
-            <mat-option [value]="100">100</mat-option>
-          </mat-select>
-        </div>
-
-        <div class="numbered-pagination">
-          <button mat-icon-button class="page-nav-btn" (click)="prevPage()" [disabled]="pageIndex === 0">
-            <mat-icon>chevron_left</mat-icon>
-          </button>
-
-          @for (page of getDisplayedPages(); track $index) {
-            @if (page !== '...') {
-              <button class="page-box-btn"
-                      [class.page-box--active]="page === pageIndex + 1"
-                      (click)="goToPage(page)">
-                {{ page }}
-              </button>
-            } @else {
-              <span class="page-ellipsis">...</span>
-            }
-          }
-
-          <button mat-icon-button class="page-nav-btn" (click)="nextPage()" [disabled]="pageIndex >= totalPages - 1">
-            <mat-icon>chevron_right</mat-icon>
-          </button>
-        </div>
-      </div>
-    </div>
+    <mat-paginator [pageSize]="10" [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons aria-label="Select page of customers"></mat-paginator>
 
   </mat-card>
 

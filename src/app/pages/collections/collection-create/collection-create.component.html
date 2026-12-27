@@ -13,17 +13,21 @@
         <p><strong>Customer:</strong> {{ loan.customer?.fullName }}</p>
         <p><strong>Loan Number:</strong> {{ loan.loanNumber }}</p>
         <p><strong>Expected Daily Due:</strong> ₹{{ loan.dailyDueAmount | number:'1.2-2' }}</p>
+        <p><strong>Outstanding Balance:</strong> ₹{{ outstandingBalance | number:'1.2-2' }}</p>
       </div>
 
       <div class="form-row">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Amount Paid</mat-label>
-          <input matInput type="number" formControlName="amountPaid" placeholder="Amount collected" min="1">
+          <input matInput type="number" formControlName="amountPaid" placeholder="Amount collected" min="0.01" step="0.01" [max]="outstandingBalance">
           @if (collectionForm.get('amountPaid')?.hasError('required')) {
             <mat-error>Amount is required</mat-error>
           }
           @if (collectionForm.get('amountPaid')?.hasError('min')) {
-            <mat-error>Amount must be greater than 0</mat-error>
+            <mat-error>Amount must be at least ₹0.01</mat-error>
+          }
+          @if (collectionForm.get('amountPaid')?.hasError('max')) {
+            <mat-error>Amount cannot exceed the outstanding balance</mat-error>
           }
         </mat-form-field>
       </div>
@@ -52,7 +56,7 @@
 
 <mat-dialog-actions align="end">
   <button mat-button mat-dialog-close [disabled]="isLoading">Cancel</button>
-  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="collectionForm.invalid || isLoading" class="action-button-with-spinner">
+  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="collectionForm.invalid || isLoading || outstandingBalance <= 0" class="action-button-with-spinner">
     @if (isLoading) {
       <mat-spinner diameter="20" class="btn-spinner"></mat-spinner>
     }

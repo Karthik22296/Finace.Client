@@ -67,3 +67,40 @@ body .mat-mdc-dialog-container .mdc-dialog__surface {
 .btn-spinner circle {
   stroke: #ffffff;
 }
+
+@media (max-width: 600px) {
+  .split-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .split-row .half-width {
+    width: 100%;
+    min-width: 0;
+  }
+
+  :is(body .mat-mdc-dialog-title) {
+    padding: 20px 16px 12px;
+    font-size: 20px;
+  }
+
+  body .mat-mdc-dialog-content {
+    padding: 0 16px;
+  }
+
+  body .mat-mdc-dialog-actions {
+    padding: 12px 16px 20px;
+    flex-wrap: wrap;
+  }
+}
+
+
+/* Consistent form density and mobile-safe dialog sizing. */
+:is(body .mat-mdc-dialog-container .mdc-dialog__surface) { max-height: min(90vh, 900px); }
+:is(body .mat-mdc-dialog-title) { font-size: 20px; }
+:is(.form-row) { margin-bottom: 12px; }
+@media (max-width: 599px) {
+  body .mat-mdc-dialog-container { max-width: calc(100vw - 24px); }
+  body .mat-mdc-dialog-actions { justify-content: stretch; }
+  body .mat-mdc-dialog-actions button { flex: 1 1 auto; min-height: 44px; }
+}
