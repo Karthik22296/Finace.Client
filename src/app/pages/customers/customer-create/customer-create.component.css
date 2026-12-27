@@ -86,7 +86,7 @@
   justify-content: center;
   font-weight: 700;
   font-size: 13px;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .chk-step-icon {
@@ -420,7 +420,7 @@
   justify-content: center;
   cursor: pointer;
   text-align: center;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .dropzone-box:hover {
@@ -1132,11 +1132,11 @@
 }
 
 .btn-edit-sec {
-  border-color: #cbd5e1 !important;
+  border: 1px solid #cbd5e1 !important;
   color: #111111 !important;
   border-radius: 6px !important;
   font-size: 12px !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   height: 28px !important;
   line-height: 26px !important;
   padding: 0 10px !important;
