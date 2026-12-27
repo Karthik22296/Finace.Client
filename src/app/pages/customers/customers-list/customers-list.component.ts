@@ -113,7 +113,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
       const matchesBranch = !f.branch || String(data.branchId) === f.branch;
       const matchesType = !f.type || type === f.type.toLowerCase();
       const matchesStatus = !f.status || status === f.status.toLowerCase();
-      const matchesDate = !f.date || (data.createdAt ? new Date(data.createdAt).toDateString() === new Date(f.date).toDateString() : false);
+      const matchesDate = !f.date || (data.createdAt ? new Date(data.createdAt).toDateString() === f.date : false);
 
       return Boolean(matchesSearch && matchesBranch && matchesType && matchesStatus && matchesDate);
     };
@@ -243,7 +243,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
       branch: this.selectedBranch,
       type: this.selectedCustomerType,
       status: this.selectedStatus,
-      date: this.selectedDate ? this.selectedDate.toISOString() : null
+      date: this.selectedDate ? this.selectedDate.toDateString() : null
     };
     this.dataSource.filter = JSON.stringify(filterObj);
     this.cdr.markForCheck();
@@ -348,10 +348,6 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
         this.router.navigate(['/loans']);
       }
     });
-  }
-
-  editCustomer(customer: Customer) {
-    if (customer.customerId) this.router.navigate(['/customers', customer.customerId]);
   }
 
   viewLoanHistory(customer: Customer) {
