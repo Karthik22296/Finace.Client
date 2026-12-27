@@ -147,9 +147,23 @@
           </th>
         </ng-container>
 
-        <ng-container matColumnDef="collectorFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
+        <ng-container matColumnDef="collectorFilter">
+          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
+            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+              <input matInput (keyup)="applyFilter('collector', $event)" placeholder="Search Collector" aria-label="Search by collector">
+              <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+          </th>
+        </ng-container>
         <ng-container matColumnDef="amountFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
-        <ng-container matColumnDef="statusFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
+        <ng-container matColumnDef="statusFilter">
+          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
+            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+              <input matInput (keyup)="applyFilter('status', $event)" placeholder="Search Status" aria-label="Search by status">
+              <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+          </th>
+        </ng-container>
         <ng-container matColumnDef="actionsFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
