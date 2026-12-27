@@ -44,7 +44,7 @@ export class CollectionCreateComponent implements OnInit {
   public dialogRef = inject(MatDialogRef<CollectionCreateComponent>);
   public loan = inject<Loan>(MAT_DIALOG_DATA);
 
-  readonly outstandingBalance = this.loan.balanceAmount ?? Math.max(0, (this.loan.loanAmount ?? 0) - (this.loan.totalCollected ?? 0));
+  readonly outstandingBalance = Math.max(0, this.loan.balanceAmount ?? 0);
 
   collectionForm = new FormGroup<{
     amountPaid: FormControl<number>;
