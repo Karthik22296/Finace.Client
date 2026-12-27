@@ -13,6 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { collectionGetAll } from '../../../../api/fn/collection/collection-get-all';
 import { collectionVerify } from '../../../../api/fn/collection/collection-verify';
@@ -24,6 +25,7 @@ import { BaseTableComponent } from '../../../shared/components/base-table.compon
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { AuthService } from '../../../core/services/auth.service';
+import { RejectCollectionDialogComponent } from './reject-collection-dialog.component';
 import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
@@ -41,7 +43,8 @@ import { finalize } from 'rxjs/operators';
     MatProgressSpinnerModule,
     MatCheckboxModule,
     MatMenuModule,
-    MatCardModule
+    MatCardModule,
+    MatDialogModule
   ],
   templateUrl: './collection-verify.component.html',
   styleUrls: ['./collection-verify.component.css'],
@@ -56,6 +59,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
   private authService = inject(AuthService);
+  private dialog = inject(MatDialog);
   private pendingActionIds = new Set<number>();
 
   goBack(): void {
@@ -148,7 +152,12 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   }
 
   rejectCollection(id: number): void {
-    this.runCollectionAction(id, collectionReject(this.http, this.config.rootUrl, { id, body: {} }), 'Collection rejected', 'Failed to reject collection');
+    const dialogRef = this.dialog.open(RejectCollectionDialogComponent, { width: '480px', disableClose: true });
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(reason => {
+      if (typeof reason === 'string' && reason.trim()) {
+        this.runCollectionAction(id, collectionReject(this.http, this.config.rootUrl, { id, body: { reason: reason.trim() } }), 'Collection rejected', 'Failed to reject collection');
+      }
+    });
   }
 
   getStatusName(status: number | undefined): string {
