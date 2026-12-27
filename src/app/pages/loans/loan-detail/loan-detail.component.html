@@ -1,0 +1,63 @@
+<div class="page-container">
+  <div class="page-header header-with-back">
+    <button mat-icon-button class="header-back-btn" (click)="goBack()" aria-label="Back to loans"><mat-icon>arrow_back</mat-icon></button>
+    <div class="header-titles">
+      <h1>{{ loan?.loanNumber || 'Loan Details' }}</h1>
+      <p>Loan account overview and repayment information</p>
+    </div>
+  </div>
+
+  @if (isLoading) {
+    <div class="loading-state"><mat-spinner diameter="40"></mat-spinner></div>
+  } @else if (error) {
+    <mat-card class="detail-card error-state">
+      <mat-card-content>
+        <mat-icon>error_outline</mat-icon>
+        <h2>Unable to load loan</h2>
+        <p>{{ error }}</p>
+        <button mat-stroked-button (click)="loadLoan()">Retry</button>
+      </mat-card-content>
+    </mat-card>
+  } @else if (loan) {
+    <div class="loan-detail-grid">
+      <mat-card class="detail-card">
+        <mat-card-header><mat-card-title>Loan Summary</mat-card-title></mat-card-header>
+        <mat-card-content>
+          <div class="detail-grid">
+            <div><label>Loan Number</label><strong>{{ loan.loanNumber }}</strong></div>
+            <div><label>Status</label><strong>{{ loan.isClosed ? 'Closed' : 'Active' }}</strong></div>
+            <div><label>Customer</label><strong>{{ loan.customer?.fullName || 'N/A' }}</strong></div>
+            <div><label>Customer ID</label><strong>{{ loan.customerId || 'N/A' }}</strong></div>
+            <div><label>Principal</label><strong>{{ loan.loanAmount | currency:'INR' }}</strong></div>
+            <div><label>Total Collected</label><strong>{{ loan.totalCollected | currency:'INR' }}</strong></div>
+            <div><label>Outstanding Balance</label><strong>{{ loan.balanceAmount | currency:'INR' }}</strong></div>
+            <div><label>Daily Due</label><strong>{{ loan.dailyDueAmount | currency:'INR' }}</strong></div>
+            <div><label>Start Date</label><strong>{{ loan.startDate | date:'mediumDate' }}</strong></div>
+            <div><label>Expected End Date</label><strong>{{ loan.expectedEndDate ? (loan.expectedEndDate | date:'mediumDate') : 'N/A' }}</strong></div>
+          </div>
+          @if (loan.customerId) {
+            <div class="detail-actions"><button mat-stroked-button [routerLink]="['/customers', loan.customerId]">View Customer</button></div>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="detail-card">
+        <mat-card-header><mat-card-title>Recent Collections</mat-card-title></mat-card-header>
+        <mat-card-content>
+          @if (loan.collections?.length) {
+            <div class="collection-list">
+              @for (collection of loan.collections; track collection.id) {
+                <div class="collection-row">
+                  <div><strong>{{ collection.collectionCode || 'Collection' }}</strong><small>{{ collection.collectionDate | date:'mediumDate' }}</small></div>
+                  <strong>{{ collection.amountPaid | currency:'INR' }}</strong>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-state"><mat-icon>receipt_long</mat-icon><p>No collection records are available for this loan.</p></div>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+  }
+</div>
