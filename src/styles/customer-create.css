@@ -1,0 +1,1250 @@
+/* Customer creation wizard styles. Scoped to its root because the wizard renders content through three child components. */
+/* ── Page Container Layout ──────────────────────────────────── */
+.add-customer-page{
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Top Header Row ─────────────────────────────────────────── */
+.add-customer-page .page-header-row{
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 4px;
+}
+
+/* ── Wizard Stepper Header Indicator ───────────────────────── */
+.add-customer-page .wizard-stepper{
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #ffffff;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+
+.add-customer-page .step-item{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.add-customer-page .step-item.step-active{
+  opacity: 1;
+}
+
+.add-customer-page .step-item.step-completed{
+  opacity: 0.85;
+}
+
+.add-customer-page .step-number-badge{
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.add-customer-page .chk-step-icon{
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.add-customer-page .step-active .step-number-badge{
+  background: #111111;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(26, 115, 232, 0.3);
+}
+
+.add-customer-page .step-completed .step-number-badge{
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.add-customer-page .step-text{
+  display: flex;
+  flex-direction: column;
+}
+
+.add-customer-page .step-title{
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.add-customer-page .step-active .step-title{
+  color: #111111;
+}
+
+.add-customer-page .step-sub{
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.add-customer-page .step-connector{
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ── Main 2-Column Content Grid ─────────────────────────────── */
+.add-customer-page .create-grid-container{
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 12px;
+  align-items: start;
+}
+
+/* Left Column */
+.add-customer-page .form-sections-col{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.add-customer-page .form-section-card{
+  border-radius: 12px !important;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.add-customer-page .form-section-card mat-card-header{
+  padding: 12px 16px 8px 16px !important;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.add-customer-page .form-section-card mat-card-title{
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  margin: 0 !important;
+  line-height: 1.2 !important;
+}
+
+.add-customer-page .form-section-card mat-card-subtitle{
+  font-size: 12px !important;
+  color: #64748b !important;
+  margin: 2px 0 0 0 !important;
+}
+
+.add-customer-page .section-icon-badge{
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.add-customer-page .section-icon-badge mat-icon{
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.add-customer-page .icon-blue{
+  background-color: #f0f0f0;
+  color: #111111;
+}
+
+.add-customer-page .icon-blue-doc{
+  background-color: #f0f0f0;
+  color: #111111;
+}
+
+.add-customer-page .icon-blue-info{
+  background-color: #f0f0f0;
+  color: #111111;
+}
+
+.add-customer-page .icon-red{
+  background-color: #fce8e6;
+  color: #d93025;
+}
+
+.add-customer-page .icon-blue-building{
+  background-color: #f0f0f0;
+  color: #111111;
+}
+
+.add-customer-page .icon-blue-person{
+  background-color: #f0f0f0;
+  color: #111111;
+}
+
+.add-customer-page .icon-blue-clock{
+  background-color: #f0f0f0;
+  color: #111111;
+}
+
+.add-customer-page .icon-lightbulb{
+  background-color: #fef7e0;
+  color: #b06000;
+}
+
+.add-customer-page .sub-optional{
+  font-size: 13px;
+  font-weight: 400;
+  color: #94a3b8;
+}
+
+.add-customer-page .section-card-body{
+  padding: 16px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Field Column & Label Alignment */
+.add-customer-page .field-col{
+  display: flex;
+  flex-direction: column;
+}
+
+.add-customer-page .field-label{
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 6px;
+  display: block;
+  line-height: 1.2;
+}
+
+.add-customer-page .field-label.required::after{
+  content: ' *';
+  color: #dc2626;
+}
+
+.add-customer-page .transparent-label{
+  visibility: hidden;
+}
+
+.add-customer-page .radio-field-box{
+  height: 42px;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 0 12px;
+  background-color: #ffffff;
+  box-sizing: border-box;
+  gap: 8px;
+}
+
+.add-customer-page .custom-radio-group{
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.add-customer-page .custom-radio-group .mdc-form-field{
+  margin: 0 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #1e293b !important;
+}
+
+.add-customer-page .flex-row{
+  display: flex;
+  align-items: flex-start;
+}
+
+.add-customer-page .gap-12{
+  gap: 12px;
+}
+
+.add-customer-page .gap-16{
+  gap: 16px;
+}
+
+.add-customer-page .title-select-wrap{
+  width: 100px;
+  flex-shrink: 0;
+}
+
+.add-customer-page .flex-fill{
+  flex: 1;
+}
+
+.add-customer-page .half-width{
+  flex: 1;
+  min-width: 0;
+}
+
+.add-customer-page .third-width{
+  flex: 1;
+  min-width: 0;
+}
+
+.add-customer-page .full-width{
+  width: 100%;
+}
+
+.add-customer-page .mt-8{
+  margin-top: 8px;
+}
+
+.add-customer-page .mobile-prefix-badge{
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  background-color: #f1f5f9;
+  padding: 0 10px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+  margin-right: 12px;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  box-sizing: border-box;
+}
+
+.add-customer-page .field-icon{
+  color: #94a3b8;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.add-customer-page .branch-info-callout{
+  background-color: #f7f7f7;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0 14px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #333333;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.add-customer-page .branch-info-callout .info-icon{
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: #111111;
+  flex-shrink: 0;
+}
+
+/* ── Step 2: KYC & Document Upload Styling ─────────────────── */
+.add-customer-page .kyc-upload-container{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.add-customer-page .dropzone-box{
+  border: 2px dashed #bdbdbd;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.add-customer-page .dropzone-box:hover{
+  background-color: #f7f7f7;
+  border-color: #111111;
+}
+
+.add-customer-page .dropzone-icon-circle{
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #f1f1f1;
+  color: #444444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.add-customer-page .cloud-upload-icon{
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.add-customer-page .dropzone-title{
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.add-customer-page .dropzone-sub{
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+/* Uploaded Document Preview Card */
+.add-customer-page .uploaded-doc-preview-card{
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #ffffff;
+  padding: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.add-customer-page .preview-card-body{
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+/* Mock Aadhaar Document Graphic */
+.add-customer-page .doc-thumbnail-wrap{
+  width: 150px;
+  height: 96px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  flex-shrink: 0;
+}
+
+.add-customer-page .uploaded-doc-info{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.add-customer-page .file-status-badge{
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+  width: fit-content;
+}
+
+.add-customer-page .file-status-badge .check-icon{
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+  color: #16a34a;
+}
+
+.add-customer-page .file-name-text{
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.add-customer-page .file-size-text{
+  font-size: 11px;
+  color: #64748b;
+}
+
+.add-customer-page .uploaded-doc-actions{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.add-customer-page .btn-doc-replace{
+  color: #111111 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 0 8px !important;
+  min-width: auto !important;
+  height: 28px !important;
+}
+
+.add-customer-page .btn-doc-replace mat-icon{
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.add-customer-page .btn-doc-remove{
+  color: #dc2626 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 0 8px !important;
+  min-width: auto !important;
+  height: 28px !important;
+}
+
+.add-customer-page .btn-doc-remove mat-icon{
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+/* Additional Documents Section */
+.add-customer-page .additional-doc-row{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.add-customer-page .inline-dropzone{
+  height: 38px;
+  padding: 0 12px;
+  flex-direction: row;
+  gap: 8px;
+  justify-content: flex-start;
+}
+
+.add-customer-page .cloud-upload-icon-sm{
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: #111111;
+}
+
+.add-customer-page .inline-dropzone-text{
+  font-size: 12px;
+  color: #64748b;
+}
+
+.add-customer-page .uploaded-text{
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.add-customer-page .btn-remove-add-doc{
+  color: #94a3b8;
+  margin-top: 18px;
+}
+
+.add-customer-page .add-another-wrap{
+  margin-top: 4px;
+}
+
+.add-customer-page .btn-add-another{
+  border-color: #111111 !important;
+  color: #111111 !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  height: 34px !important;
+  padding: 0 14px !important;
+}
+
+.add-customer-page .btn-add-another mat-icon{
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.add-customer-page .already-uploaded-badge{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.add-customer-page .already-uploaded-badge .check-icon{
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.add-customer-page .checklist-card-body{
+  padding: 16px !important;
+}
+
+.add-customer-page .checklist-items{
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.add-customer-page .checklist-items li{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.add-customer-page .checklist-items li.item-checked{
+  color: #15803d;
+  font-weight: 600;
+}
+
+.add-customer-page .checklist-items .chk-icon{
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: #cbd5e1;
+}
+
+.add-customer-page .checklist-items li.item-checked .chk-icon{
+  color: #16a34a;
+}
+
+.add-customer-page .notes-info-card{
+  background-color: #f7f7f7 !important;
+  border-color: #d1d5db !important;
+}
+
+.add-customer-page .notes-info-card mat-card-content{
+  padding: 16px !important;
+}
+
+.add-customer-page .notes-bullet-list{
+  padding-left: 18px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  color: #1e40af;
+  line-height: 1.4;
+}
+
+/* Step 3 Review Grid */
+
+.add-customer-page .review-grid{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.add-customer-page .btn-edit-sec{
+  border: 1px solid #cbd5e1 !important;
+  color: #111111 !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  height: 28px !important;
+  line-height: 26px !important;
+  padding: 0 10px !important;
+  min-width: auto !important;
+}
+
+.add-customer-page .review-item{
+  display: flex;
+  flex-direction: column;
+}
+
+.add-customer-page .r-lbl{
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.add-customer-page .r-val{
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.add-customer-page .toggle-visibility-btn{
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  color: #64748b;
+}
+
+.add-customer-page .toggle-visibility-btn mat-icon{
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+/* Removed hardcoded wrapper heights to let MDC density handle it */
+
+.add-customer-page .mat-mdc-select-trigger{
+  display: flex !important;
+  align-items: center !important;
+  height: 20px !important;
+}
+
+.add-customer-page .mat-mdc-select-value{
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: #1e293b !important;
+}
+
+.add-customer-page .mat-mdc-form-field-prefix, .add-customer-page .mat-mdc-form-field-suffix{
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Specific overrides for textarea mat-form-fields so multi-line text doesn't overlap borders */
+.add-customer-page .notes-textarea-field .mat-mdc-text-field-wrapper, .add-customer-page .mat-mdc-form-field:has(textarea) .mat-mdc-text-field-wrapper{
+  height: auto !important;
+  min-height: 84px !important;
+  padding: 10px 12px !important;
+}
+
+.add-customer-page .notes-textarea-field .mat-mdc-form-field-flex, .add-customer-page .mat-mdc-form-field:has(textarea) .mat-mdc-form-field-flex{
+  height: auto !important;
+  align-items: flex-start !important;
+}
+
+.add-customer-page .notes-textarea-field .mat-mdc-form-field-infix, .add-customer-page .mat-mdc-form-field:has(textarea) .mat-mdc-form-field-infix{
+  min-height: 64px !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  display: block !important;
+}
+
+.add-customer-page textarea.mat-mdc-input-element{
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 1.5 !important;
+  font-size: 13px !important;
+  color: #1e293b !important;
+  resize: vertical !important;
+}
+
+/* Form Actions Bar */
+.add-customer-page .form-actions-bar{
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px 0;
+}
+
+.add-customer-page .btn-cancel{
+  border-color: #d1d5db !important;
+  color: #374151 !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+  height: 38px !important;
+  padding: 0 20px !important;
+}
+
+.add-customer-page .btn-next, .add-customer-page .btn-save{
+  background-color: #111111 !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  height: 38px !important;
+  padding: 0 20px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  box-shadow: 0 2px 6px rgba(26, 115, 232, 0.25) !important;
+}
+
+.add-customer-page .btn-next mat-icon, .add-customer-page .btn-save mat-icon{
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+/* Right Column Sidebar Cards */
+.add-customer-page .sidebar-cards-col{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.add-customer-page .sidebar-card{
+  border-radius: 12px !important;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.add-customer-page .sidebar-card mat-card-header{
+  padding: 12px 12px 8px 12px !important;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.add-customer-page .sidebar-card mat-card-title{
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  margin: 0 !important;
+}
+
+.add-customer-page .profile-photo-body{
+  padding: 12px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.add-customer-page .avatar-circle{
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background-color: #f0f0f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.add-customer-page .avatar-img{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.add-customer-page .avatar-default-icon{
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  color: #111111;
+  opacity: 0.8;
+}
+
+.add-customer-page .hidden-file-input{
+  display: none;
+}
+
+.add-customer-page .btn-upload-photo{
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 0 14px !important;
+  height: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.add-customer-page .btn-upload-photo mat-icon{
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.add-customer-page .photo-hint{
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* Quick Info Card Body */
+.add-customer-page .quick-info-body{
+  padding: 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.add-customer-page .info-item{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.add-customer-page .info-icon-badge{
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.add-customer-page .info-icon-badge mat-icon{
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.add-customer-page .badge-green{
+  background-color: #e6f4ea;
+  color: #1e8e3e;
+}
+
+.add-customer-page .badge-orange{
+  background-color: #fef7e0;
+  color: #b06000;
+}
+
+.add-customer-page .badge-purple{
+  background-color: #f3e8fd;
+  color: #9334e6;
+}
+
+.add-customer-page .badge-green-dot{
+  background-color: #e6f4ea;
+  color: #16a34a;
+}
+
+.add-customer-page .info-text{
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.add-customer-page .info-label{
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.add-customer-page .info-val{
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.add-customer-page .val-muted{
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.add-customer-page .status-chip-draft{
+  background-color: #dcfce7 !important;
+  color: #15803d !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  min-height: 22px !important;
+  height: 22px !important;
+  padding: 0 8px !important;
+}
+
+/* Responsive */
+@media (max-width: 959px){
+  .add-customer-page :is(.create-grid-container){
+    grid-template-columns: 1fr;
+  }
+
+  .add-customer-page :is(.wizard-stepper){
+    display: flex;
+  }
+
+  .add-customer-page .flex-row{
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .add-customer-page .title-select-wrap, .add-customer-page .half-width, .add-customer-page .third-width{
+    width: 100%;
+  }
+
+  .add-customer-page .kyc-upload-container{
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Step 3 Review & Save UI Overrides */
+.add-customer-page .header-text-with-action{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: 1;
+}
+
+.add-customer-page .btn-edit-sec mat-icon{
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+}
+
+.add-customer-page .review-compact-body{
+  padding: 16px 20px !important;
+}
+
+.add-customer-page .review-grid-pairs{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  row-gap: 12px;
+  column-gap: 24px;
+}
+
+.add-customer-page .review-grid-2col{
+  display: grid;
+  grid-template-columns: 1fr;
+  row-gap: 12px;
+}
+
+.add-customer-page .review-pair{
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  align-items: start;
+}
+
+.add-customer-page .kyc-review-layout{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+
+.add-customer-page .kyc-review-details{
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.add-customer-page .kyc-review-preview{
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.add-customer-page .review-thumbnail{
+  width: 130px;
+  height: 80px;
+}
+
+.add-customer-page .kyc-file-info{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.add-customer-page .file-name{
+  font-size: 11px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.add-customer-page .file-size{
+  font-size: 10px;
+  color: #64748b;
+}
+
+.add-customer-page .uploaded-badge-small{
+  padding: 2px 6px;
+  font-size: 10px;
+}
+
+.add-customer-page .success-alert-card{
+  background-color: #dcfce7;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid #bbf7d0;
+  margin-top: 4px;
+}
+
+.add-customer-page .success-icon{
+  color: #16a34a;
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.add-customer-page .alert-content h4{
+  margin: 0 0 4px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #14532d;
+}
+
+.add-customer-page .alert-content p{
+  margin: 0;
+  font-size: 12px;
+  color: #166534;
+  line-height: 1.4;
+}
+
+.add-customer-page .review-avatar-container{
+  width: 120px;
+  height: 120px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 0 auto 12px auto;
+  border: 1px solid #e2e8f0;
+}
+
+.add-customer-page .review-avatar-img{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.add-customer-page .no-padding-bottom{
+  padding-bottom: 4px !important;
+}
+
+.add-customer-page .row-layout{
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 24px !important;
+}
+
+.add-customer-page .row-layout .r-lbl{
+  width: 120px;
+}
+
+.add-customer-page .review-additional-docs-list{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.add-customer-page .doc-preview-item{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.add-customer-page .doc-preview-icon{
+  width: 44px;
+  height: 32px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+}
+
+.add-customer-page .doc-preview-icon img{
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.add-customer-page .doc-preview-icon mat-icon{
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: #64748b;
+}
+
+.add-customer-page .doc-preview-info{
+  display: flex;
+  flex-direction: column;
+}
+
+.add-customer-page .doc-title{
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.add-customer-page .doc-meta{
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.add-customer-page app-step1-customer-details, .add-customer-page app-step2-documents, .add-customer-page app-step3-review{
+  display: contents;
+}
+
+:is(.add-customer-page){
+  --mat-form-field-container-height: 40px;
+  --mdc-outlined-text-field-container-shape: 6px;
+  gap: 20px;
+}
+
+@media (max-width: 959px){
+  .add-customer-page .page-header-row{ align-items: flex-start; flex-direction: column; gap: 16px; }
+  .add-customer-page :is(.wizard-stepper){ display: flex; width: 100%; box-sizing: border-box; justify-content: space-between; flex-wrap: wrap; }
+  .add-customer-page :is(.create-grid-container){ grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 599px){
+  .add-customer-page :is(.wizard-stepper){ display: flex; gap: 8px; padding: 10px; }
+  .add-customer-page .step-item{ min-width: 0; gap: 6px; }
+  .add-customer-page .step-text{ min-width: 0; }
+  .add-customer-page .step-title{ font-size: 11px; }
+  .add-customer-page .step-sub, .add-customer-page .step-connector{ display: none; }
+  .add-customer-page .form-row.flex-row{ flex-direction: column; gap: 8px; }
+  .add-customer-page .form-row.flex-row > .field-col, .add-customer-page .title-select-wrap, .add-customer-page .half-width, .add-customer-page .third-width{ width: 100%; flex: 1 1 auto; }
+  .add-customer-page .kyc-upload-container{ grid-template-columns: minmax(0, 1fr); }
+  .add-customer-page .additional-doc-row{ flex-wrap: wrap; }
+  .add-customer-page .additional-doc-row .third-width, .add-customer-page .additional-doc-row .flex-fill{ flex: 1 1 100%; }
+}
+
+/* Keep file inputs keyboard reachable while visually integrating them into dropzones. */
+.add-customer-page .dropzone-file-input{
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.add-customer-page .dropzone-box:focus-within{
+  outline: 2px solid #111111;
+  outline-offset: 2px;
+}
+
+/* Customer wizard: readable steps and compact form rhythm. */
+.add-customer-page :is(.wizard-stepper){ gap: 12px; padding: 12px 16px; }
+.add-customer-page :is(.create-grid-container){ min-width: 0; }
+@media (max-width: 959px){ .add-customer-page{ padding-inline: 0; } .add-customer-page .page-header-row{ align-items: flex-start; flex-direction: column; gap: 16px; } .add-customer-page .wizard-stepper{ width: 100%; justify-content: space-between; } }
+@media (max-width: 599px){
+  :is(.add-customer-page){ padding-inline: 0; }
+  .add-customer-page :is(.wizard-stepper){ align-items: flex-start; gap: 8px; overflow-x: auto; }
+  .add-customer-page .step-item{ min-width: 0; }
+  .add-customer-page .step-sub{ display: none; }
+  .add-customer-page .step-title{ font-size: 11px; }
+}
