@@ -46,7 +46,7 @@
                   <div class="avatar" aria-hidden="true">
                     {{ loan.customer?.fullName ? loan.customer.fullName.charAt(0).toUpperCase() : '—' }}
                   </div>
-                  <span class="customer-name">{{ loan.customer?.fullName || 'Customer details unavailable' }}</span>
+                  <span class="customer-name">{{ loan.customer?.fullName || (loan.customerId ? 'Customer #' + loan.customerId : 'Customer details unavailable') }}</span>
                 </div>
               </td>
             </ng-container>
