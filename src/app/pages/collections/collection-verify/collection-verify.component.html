@@ -1,232 +1,297 @@
-<div class="page-container">
-  <div class="page-header header-with-back">
-    <button mat-icon-button (click)="goBack()" class="header-back-btn" aria-label="Back" title="Back">
-      <mat-icon>arrow_back</mat-icon>
-    </button>
-    <div class="header-titles">
-      <h1>Verification Pipeline</h1>
-      <p>Review and approve daily collections submitted by field agents.</p>
-    </div>
+<div class="page-container verification-page">
+  <div class="verification-toolbar">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a routerLink="/dashboard" aria-label="Dashboard"><mat-icon>home</mat-icon></a>
+      <mat-icon class="breadcrumb-separator">chevron_right</mat-icon>
+      <a routerLink="/collections/route">Collections</a>
+      <mat-icon class="breadcrumb-separator">chevron_right</mat-icon>
+      <span aria-current="page">Verification</span>
+    </nav>
+
+    <label class="date-picker" for="verification-date">
+      <mat-icon>calendar_today</mat-icon>
+      <span class="visually-hidden">Collection date</span>
+      <input
+        id="verification-date"
+        type="date"
+        [value]="selectedDate"
+        (change)="onVerificationDateChange($any($event.target).value)"
+        aria-label="Collection date">
+    </label>
   </div>
 
-  <mat-card class="table-card">
-    <div class="table-header-bar">
-      <div class="record-count"><strong>{{ unresolvedCount | number }}</strong> pending collections to review <span class="record-count-total">of {{ dataSource.data.length | number }} loaded</span></div>
-      <div class="table-help">Verify each customer entry against the cash received. Amount changes require a reason.</div>
-      <div class="verification-date-filter">
-        <label for="verification-date">Collection date</label>
-        <input id="verification-date" type="date" [value]="selectedDate" (change)="onVerificationDateChange($any($event.target).value)">
-      </div>
+  @if (isLoading) {
+    <div class="verification-state" aria-live="polite">
+      <mat-spinner diameter="36"></mat-spinner>
+      <span>Loading collections…</span>
     </div>
+  } @else if (hasError) {
+    <div class="verification-state error-state">
+      <mat-icon>error_outline</mat-icon>
+      <strong>Unable to load collections</strong>
+      <span>{{ errorMessage }}</span>
+      <button mat-stroked-button type="button" (click)="retryLoad()">
+        <mat-icon>refresh</mat-icon>
+        Retry
+      </button>
+    </div>
+  } @else {
+    <mat-card class="table-card">
+      <div class="table-scroll" #tableScroll (scroll)="onTableScroll($event)">
+        <table mat-table [dataSource]="visibleCollections" class="verification-table">
+          <ng-container matColumnDef="index">
+            <th mat-header-cell *matHeaderCellDef class="index-column">#</th>
+            <td mat-cell *matCellDef="let row; let i = index" class="index-column">
+              {{ i + 1 }}
+            </td>
+          </ng-container>
 
-    <section class="reconciliation-summary" aria-label="Cash reconciliation summary">
-<div class="reconciliation-metric"><span>Agent Cash Total</span><strong>₹{{ totalAmount | number:'1.2-2' }}</strong><small>Cash entries only, excluding rejected</small></div>
-      <div class="reconciliation-metric"><span>Verified Cash Total</span><strong>₹{{ verifiedTotal | number:'1.2-2' }}</strong><small>Cash entries verified or approved</small></div>
-      <div class="reconciliation-metric cash-count-field">
-        <label for="physical-cash-count">Physical Cash Count</label>
-        <input id="physical-cash-count" type="number" min="0" step="0.01" inputmode="decimal"
-          [value]="physicalCashCount ?? ''" (input)="onPhysicalCashCount($any($event.target).value)" placeholder="Enter counted cash">
-      </div>
-      <div class="reconciliation-metric" [class.variance-short]="variance !== null && variance < 0" [class.variance-excess]="variance !== null && variance > 0">
-        <span>Variance</span><strong>{{ variance === null ? '—' : (variance | currency:'INR':'symbol':'1.2-2') }}</strong>
-        <small>{{ variance === null ? 'Enter physical cash to calculate' : variance === 0 ? 'Cash tally matches agent total' : variance < 0 ? 'Short cash' : 'Excess cash' }}</small>
-      </div>
-    </section>
-
-    @if (isLoading) {
-      <output class="verification-loading" aria-live="polite">
-        <mat-spinner diameter="40"></mat-spinner>
-        <span>Loading collections…</span>
-      </output>
-    } @else {
-    <div class="table-container">
-      <table mat-table [dataSource]="dataSource" matSort class="full-width-table bordered-table">
-        
-        <!-- Collection Code Column -->
-        <ng-container matColumnDef="collectionCode">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Code </th>
-          <td mat-cell *matCellDef="let element"> {{element.collectionCode}} </td>
-          <td mat-footer-cell *matFooterCellDef> <strong>Cash total</strong> </td>
-        </ng-container>
-
-
-
-        <!-- Date Column -->
-        <ng-container matColumnDef="date">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Date </th>
-          <td mat-cell *matCellDef="let element"> {{element.collectionDate | date:'mediumDate'}} </td>
-          <td mat-footer-cell *matFooterCellDef></td>
-        </ng-container>
-
-        <!-- Customer Column -->
-        <ng-container matColumnDef="customer">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Customer </th>
-          <td mat-cell *matCellDef="let element">
-            <div class="name-cell">
-              <div class="avatar">{{ element.customer?.fullName ? element.customer?.fullName.charAt(0).toUpperCase() : 'U' }}</div>
-              <div class="name-details">
-                <span class="main-text">{{ element.customer?.fullName || (element.customerId ? 'Customer #' + element.customerId : 'Customer details unavailable') }}</span>
+          <ng-container matColumnDef="customer">
+            <th mat-header-cell *matHeaderCellDef>
+              <div class="column-heading">
+                <span>Customer</span>
+                <div class="column-filter">
+                  <input
+                    type="search"
+                    placeholder="Search customer..."
+                    aria-label="Search customer"
+                    [value]="customerFilter"
+                    (input)="onCustomerFilterChange($any($event.target).value)">
+                  <mat-icon>search</mat-icon>
+                </div>
               </div>
-            </div>
-          </td>
-          <td mat-footer-cell *matFooterCellDef></td>
-        </ng-container>
-
-        <!-- Collector Column -->
-        <ng-container matColumnDef="collector">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Collector </th>
-          <td mat-cell *matCellDef="let element"> {{element.collector?.userName || element.collectorId || 'Admin'}} </td>
-          <td mat-footer-cell *matFooterCellDef></td>
-        </ng-container>
-
-        <!-- Payment Mode Column -->
-        <ng-container matColumnDef="paymentMode">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Payment Mode </th>
-          <td mat-cell *matCellDef="let element">{{ getPaymentModeName(element.paymentMode) }}</td>
-          <td mat-footer-cell *matFooterCellDef></td>
-        </ng-container>
-
-        <!-- Amount Column -->
-        <ng-container matColumnDef="amount">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Agent Amount </th>
-          <td mat-cell *matCellDef="let element" class="amount-cell">
-            @if (editingAmountId === element.collectionId) {
-              <div class="amount-edit">
-                <label class="visually-hidden" [attr.for]="'collection-amount-' + element.collectionId">Amount for {{ element.collectionCode }}</label>
-                <input [id]="'collection-amount-' + element.collectionId" class="amount-edit-input" type="number" min="0.01" step="0.01" inputmode="decimal" [value]="editingAmount" (input)="onAmountInput($event)" (keydown.enter)="saveAmount(element)" (keydown.escape)="cancelAmountEdit()" [disabled]="isAmountSaving(element.collectionId)">
-                <button mat-icon-button color="primary" type="button" aria-label="Save amount" (click)="saveAmount(element)" [disabled]="isAmountSaving(element.collectionId)"><mat-icon>check</mat-icon></button>
-                <button mat-icon-button type="button" aria-label="Cancel amount edit" (click)="cancelAmountEdit()" [disabled]="isAmountSaving(element.collectionId)"><mat-icon>close</mat-icon></button>
-                <input class="amount-reason-input" type="text" maxlength="500" aria-label="Reason for amount adjustment"
-                  placeholder="Reason required if changed" [value]="editingAmountReason" (input)="onAmountReasonInput($event)"
-                  [disabled]="isAmountSaving(element.collectionId)">
+            </th>
+            <td mat-cell *matCellDef="let row">
+              <div class="customer-cell">
+                <span class="customer-name">{{ row.customer?.fullName || (row.customerId ? 'Customer #' + row.customerId : 'Customer unavailable') }}</span>
+                <span class="customer-reference">{{ row.collectionCode }}</span>
               </div>
-            } @else {
-              <button type="button" class="amount-display" (click)="startAmountEdit(element)" [disabled]="!canEditAmount(element.verificationStatus)" [attr.aria-label]="'Edit amount ' + (element.amountPaid | number:'1.2-2') + ' for ' + element.collectionCode" title="Click to edit amount">
-                ₹{{element.amountPaid | number:'1.2-2'}}
-                @if (element.verificationStatus === 0 || element.verificationStatus === 1) { <mat-icon>edit</mat-icon> }
-              </button>
-            }
-          </td>
-          <td mat-footer-cell *matFooterCellDef> <strong>₹{{ totalAmount | number:'1.2-2' }}</strong> </td>
-        </ng-container>
+            </td>
+          </ng-container>
 
-        <!-- Status Column -->
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Status </th>
-          <td mat-cell *matCellDef="let element">
-            <span class="status-badge" [ngClass]="getStatusClass(element.verificationStatus)">
-              <span class="dot"></span>
-              {{getStatusName(element.verificationStatus)}}
-            </span>
-          </td>
-          <td mat-footer-cell *matFooterCellDef></td>
-        </ng-container>
+          <ng-container matColumnDef="loan">
+            <th mat-header-cell *matHeaderCellDef>
+              <div class="column-heading">
+                <span>Loan No.</span>
+                <div class="column-filter">
+                  <input
+                    type="search"
+                    placeholder="Search loan..."
+                    aria-label="Search loan number"
+                    [value]="loanFilter"
+                    (input)="onLoanFilterChange($any($event.target).value)">
+                  <mat-icon>search</mat-icon>
+                </div>
+              </div>
+            </th>
+            <td mat-cell *matCellDef="let row" class="loan-cell">
+              {{ getLoanNumber(row) }}
+            </td>
+          </ng-container>
 
-        <!-- Actions Column -->
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef> Actions </th>
-          <td mat-cell *matCellDef="let element" class="action-cell">
-            <button mat-icon-button (click)="$event.stopPropagation()" [matMenuTriggerFor]="menu" [disabled]="isActionPending(element.collectionId)" aria-label="Collection actions">
-              <mat-icon>more_vert</mat-icon>
-            </button>
-            <mat-menu #menu="matMenu">
-              @if (element.verificationStatus === 0) {
-                <button mat-menu-item (click)="verifyCollection(element.collectionId)" [disabled]="isActionPending(element.collectionId)">
-                  <mat-icon class="text-success">check_circle</mat-icon>
-                  <span>Verify</span>
-                </button>
-              }
-              @if (element.verificationStatus === 1) {
-                <button mat-menu-item (click)="approveCollection(element.collectionId)" [disabled]="isActionPending(element.collectionId)">
-                  <mat-icon class="text-success">thumb_up</mat-icon>
-                  <span>Approve</span>
-                </button>
-              }
-              @if (element.verificationStatus === 0 || element.verificationStatus === 1) {
-                <button mat-menu-item (click)="rejectCollection(element.collectionId)" [disabled]="isActionPending(element.collectionId)">
-                  <mat-icon class="text-danger">cancel</mat-icon>
-                  <span>Reject</span>
-                </button>
-              }
-            </mat-menu>
-          </td>
-          <td mat-footer-cell *matFooterCellDef></td>
-        </ng-container>
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="amount-column">Amount (₹)</th>
+            <td mat-cell *matCellDef="let row" class="amount-column amount-cell">
+              @if (editingAmountId === row.collectionId) {
+                <div class="amount-editor" (focusout)="onAmountEditorFocusOut($event, row)">
+                  <input
+                    #amountEditInput
+                    class="amount-edit-input"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    inputmode="decimal"
+                    [value]="editingAmount"
+                    (input)="onAmountInput($any($event.target).value)"
+                    (keydown)="onAmountKeydown($event)"
+                    [disabled]="isAmountSaving(row.collectionId)"
+                    [attr.aria-label]="'Edit amount for ' + (row.customer?.fullName || row.collectionCode)"
+                    [attr.aria-invalid]="!!amountEditError">
 
+                  @if (hasAmountChanged(row)) {
+                    <input
+                      class="amount-reason-input"
+                      type="text"
+                      maxlength="500"
+                      placeholder="Reason for adjustment…"
+                      aria-label="Reason for amount adjustment"
+                      [value]="editingAmountReason"
+                      (input)="onAmountReasonInput($any($event.target).value)"
+                      (keydown)="onAmountKeydown($event)"
+                      [disabled]="isAmountSaving(row.collectionId)">
+                  }
 
-
-        <ng-container matColumnDef="collectionCodeFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
-            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-              <input matInput (keyup)="applyFilter('collectionCode', $event)" placeholder="Search Code">
-              <mat-icon matSuffix>search</mat-icon>
-            </mat-form-field>
-          </th>
-        </ng-container>
-
-        <ng-container matColumnDef="dateFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
-
-        <ng-container matColumnDef="customerFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
-            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-              <input matInput (keyup)="applyFilter('customer', $event)" placeholder="Search Customer">
-              <mat-icon matSuffix>search</mat-icon>
-            </mat-form-field>
-          </th>
-        </ng-container>
-
-        <ng-container matColumnDef="collectorFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
-            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-              <input matInput (keyup)="applyFilter('collector', $event)" placeholder="Search Collector" aria-label="Search by collector">
-              <mat-icon matSuffix>search</mat-icon>
-            </mat-form-field>
-          </th>
-        </ng-container>
-        <ng-container matColumnDef="amountFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
-        <ng-container matColumnDef="statusFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
-            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-              <input matInput (keyup)="applyFilter('status', $event)" placeholder="Search Status" aria-label="Search by status">
-              <mat-icon matSuffix>search</mat-icon>
-            </mat-form-field>
-          </th>
-        </ng-container>
-        <ng-container matColumnDef="actionsFilter"><th mat-header-cell *matHeaderCellDef class="search-header-cell"></th></ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-header-row *matHeaderRowDef="['collectionCodeFilter', 'dateFilter', 'customerFilter', 'collectorFilter', 'amountFilter', 'statusFilter', 'actionsFilter']" class="search-row"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="element-row clickable-row"></tr>
-        <tr mat-footer-row *matFooterRowDef="displayedColumns"></tr>
-        
-        <!-- Empty or Error State -->
-        <tr class="mat-row" *matNoDataRow>
-          <td class="mat-cell no-data-cell" colspan="8">
-            @if (!isLoading) {
-              @if (hasError) {
-                <div class="empty-state error-state">
-                  <mat-icon class="empty-icon error-icon" color="warn">error_outline</mat-icon>
-                  <h3>Unable to Load Collections</h3>
-                  <p>{{ errorMessage || 'An unexpected network error occurred while loading collections for verification.' }}</p>
-                  <button mat-stroked-button color="primary" class="retry-btn" (click)="loadCollections()">
-                    <mat-icon>refresh</mat-icon>
-                    Retry
-                  </button>
+                  @if (amountEditError) {
+                    <span class="amount-edit-error" role="alert">{{ amountEditError }}</span>
+                  }
+                  @if (isAmountSaving(row.collectionId)) {
+                    <mat-spinner diameter="16"></mat-spinner>
+                  }
                 </div>
               } @else {
-                <div class="empty-state">
-                  <mat-icon class="empty-icon">check_circle_outline</mat-icon>
-                  <h3>No Collections Found</h3>
-                  <p>There are no collections matching your filters.</p>
-                </div>
+                <button
+                  type="button"
+                  class="amount-display"
+                  (click)="startAmountEdit(row)"
+                  [disabled]="!canEditAmount(row.verificationStatus) || isActionPending(row.collectionId)"
+                  [attr.aria-label]="'Edit amount ' + (row.amountPaid | number:'1.2-2') + ' for ' + (row.customer?.fullName || row.collectionCode)"
+                  title="Click to edit; changes save when you leave the field">
+                  {{ row.amountPaid | currency:'INR':'symbol':'1.2-2' }}
+                  @if (canEditAmount(row.verificationStatus)) {
+                    <mat-icon>edit</mat-icon>
+                  }
+                </button>
+                @if (blockedAmountEditId === row.collectionId && blockedAmountEditMessage) {
+                  <span class="amount-edit-error" role="alert">{{ blockedAmountEditMessage }}</span>
+                }
               }
-            }
-          </td>
-        </tr>
-      </table>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="paymentMode">
+            <th mat-header-cell *matHeaderCellDef class="paymentMode-column">
+              <div class="column-heading">
+                <span>Payment Mode</span>
+                <select
+                  aria-label="Filter by payment mode"
+                  [value]="paymentModeFilter"
+                  (change)="onPaymentModeFilterChange($any($event.target).value)">
+                  <option value="all">All</option>
+                  <option value="0">Cash</option>
+                  <option value="1">UPI</option>
+                  <option value="2">Bank Transfer</option>
+                  <option value="3">Cheque</option>
+                </select>
+              </div>
+            </th>
+            <td mat-cell *matCellDef="let row">
+              <span class="payment-mode" [class.payment-upi]="isUpiPayment(row.paymentMode)">
+                <mat-icon>{{ getPaymentModeIcon(row.paymentMode) }}</mat-icon>
+                {{ getPaymentModeName(row.paymentMode) }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef class="status-column">
+              <div class="column-heading">
+                <span>Status</span>
+                <select
+                  aria-label="Filter by verification status"
+                  [value]="statusFilter"
+                  (change)="onStatusFilterChange($any($event.target).value)">
+                  <option value="all">All</option>
+                  <option value="0">Pending</option>
+                  <option value="1">Verified</option>
+                  <option value="2">Approved</option>
+                  <option value="3">Rejected</option>
+                </select>
+              </div>
+            </th>
+            <td mat-cell *matCellDef="let row">
+              <span class="status-badge" [ngClass]="getStatusClass(row.verificationStatus)">
+                <mat-icon>
+                  {{ getStatusIcon(row.verificationStatus) }}
+                </mat-icon>
+                {{ getStatusName(row.verificationStatus) }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef class="actions-column">
+              <span class="visually-hidden">Actions</span>
+            </th>
+            <td mat-cell *matCellDef="let row" class="actions-column">
+              <button
+                mat-icon-button
+                type="button"
+                [matMenuTriggerFor]="menu"
+                [disabled]="isActionPending(row.collectionId)"
+                aria-label="Collection actions">
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #menu="matMenu">
+                @if (isPendingStatus(row.verificationStatus)) {
+                  <button mat-menu-item (click)="verifyCollection(row.collectionId)">
+                    <mat-icon class="text-success">check_circle</mat-icon>
+                    <span>Verify</span>
+                  </button>
+                }
+                @if (isVerifiedStatus(row.verificationStatus)) {
+                  <button mat-menu-item (click)="approveCollection(row.collectionId)">
+                    <mat-icon class="text-success">thumb_up</mat-icon>
+                    <span>Approve</span>
+                  </button>
+                }
+                @if (isPendingStatus(row.verificationStatus) || isVerifiedStatus(row.verificationStatus)) {
+                  <button mat-menu-item (click)="rejectCollection(row.collectionId)">
+                    <mat-icon class="text-danger">cancel</mat-icon>
+                    <span>Reject</span>
+                  </button>
+                }
+              </mat-menu>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns" class="verification-header-row"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns"
+            class="verification-row"
+            [class.amount-edited-row]="isAmountEdited(row)"
+            [class.row-saving]="isAmountSaving(row.collectionId)">
+          </tr>
+        </table>
+
+        @if (filteredCollections.length === 0) {
+          <div class="empty-state">
+            <mat-icon>search_off</mat-icon>
+            <strong>No collections found</strong>
+            <span>Try changing the filters or selecting another collection date.</span>
+          </div>
+        } @else if (hasMoreRecords) {
+          <div class="infinite-scroll-hint">
+            <span>Showing {{ visibleCollections.length | number }} of {{ filteredCollections.length | number }} records</span>
+            <span>Scroll to load more</span>
+          </div>
+        } @else {
+          <div class="infinite-scroll-hint all-loaded">
+            All {{ filteredCollections.length | number }} records loaded
+          </div>
+        }
+      </div>
+    </mat-card>
+  }
+
+  @if (!isLoading && !hasError) {
+  <footer class="reconciliation-footer" aria-label="Cash reconciliation">
+    <div class="footer-metric total-metric">
+      <span>Total Collected</span>
+      <strong>{{ totalAmount | currency:'INR':'symbol':'1.2-2' }}</strong>
+      <small>Cash collections; rejected entries excluded</small>
     </div>
-    }
-    
-    <mat-paginator [pageSizeOptions]="[25, 50, 100]" [pageSize]="50" showFirstLastButtons aria-label="Select collection page"></mat-paginator>
-  </mat-card>
+
+    <div class="footer-metric physical-cash-metric">
+      <label for="physical-cash-count">Physical Cash</label>
+      <input
+        id="physical-cash-count"
+        type="number"
+        min="0"
+        step="0.01"
+        inputmode="decimal"
+        [value]="physicalCashCount ?? ''"
+        (input)="onPhysicalCashCount($any($event.target).value)"
+        placeholder="Enter cash counted">
+    </div>
+
+    <div class="footer-metric difference-metric"
+      [class.difference-short]="difference !== null && difference < 0"
+      [class.difference-excess]="difference !== null && difference > 0"
+      [class.difference-match]="difference === 0">
+      <span>Difference</span>
+      <strong>{{ difference === null ? '—' : (difference | currency:'INR':'symbol':'1.2-2') }}</strong>
+    </div>
+  </footer>
+  }
 </div>
