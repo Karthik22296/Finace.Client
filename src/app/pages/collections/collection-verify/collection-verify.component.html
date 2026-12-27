@@ -261,6 +261,7 @@
     </mat-card>
   }
 
+  @if (!isLoading && !hasError) {
   <footer class="reconciliation-footer" aria-label="Cash reconciliation">
     <div class="footer-metric total-metric">
       <span>Total Collected</span>
@@ -289,4 +290,5 @@
       <strong>{{ difference === null ? '—' : (difference | currency:'INR':'symbol':'1.2-2') }}</strong>
     </div>
   </footer>
+  }
 </div>
