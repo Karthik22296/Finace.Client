@@ -88,8 +88,7 @@ export class CollectionRouteComponent implements OnInit {
     const user = this.authService.currentUser();
     const collectionParams = {
       date: this.toLocalDateString(new Date()),
-      branchId: user?.branchId ?? undefined,
-      
+      branchId: user?.branchId ?? undefined
     };
 
     forkJoin({
