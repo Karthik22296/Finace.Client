@@ -14,9 +14,12 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCardModule } from '@angular/material/card';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
+import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Loan } from '../../../../api/models/loan';
+import { Customer } from '../../../../api/models/customer';
 import { BaseTableComponent } from '../../../shared/components/base-table.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 
@@ -94,11 +97,23 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
 
   loadLoans() {
     this.startLoading();
-    loanGetAll(this.http, this.config.rootUrl, this.customerIdFilter ? { customerId: this.customerIdFilter } : undefined)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    forkJoin({
+      loans: loanGetAll(this.http, this.config.rootUrl, this.customerIdFilter ? { customerId: this.customerIdFilter } : undefined),
+      customers: customerGetAll(this.http, this.config.rootUrl)
+    }).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: async (response) => {
-          this.dataSource.data = await parseBlobJson<Loan[]>(response.body, []);
+        next: async ({ loans, customers }) => {
+          const [loanRecords, customerRecords] = await Promise.all([
+            parseBlobJson<Loan[]>(loans.body, []),
+            parseBlobJson<Customer[]>(customers.body, [])
+          ]);
+          const customersById = new Map(customerRecords
+            .filter(customer => customer.customerId !== undefined)
+            .map(customer => [customer.customerId!, customer]));
+          this.dataSource.data = loanRecords.map(loan => ({
+            ...loan,
+            customer: loan.customer ?? customersById.get(loan.customerId ?? -1) ?? null
+          }));
           this.isLoading = false;
           this.clearError();
           this.cdr.markForCheck();
