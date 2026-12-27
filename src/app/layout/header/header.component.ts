@@ -103,12 +103,18 @@ export class HeaderComponent implements OnInit {
   }
 
   // ── Computed display values ────────────────────────────────
+  private getRoleDisplayName(role: string | null | undefined): string {
+    if (!role) return 'User';
+    if (role === 'Admin') return 'Administrator';
+    return role;
+  }
+
   get userName(): string {
     if (this.userProfile?.fullName) return this.userProfile.fullName;
     const sessionUser = this.authService.currentUser();
     if (sessionUser?.fullName) return sessionUser.fullName;
     const role = this.authService.getRole();
-    return role === 'Admin' ? 'Administrator' : role === 'Manager' ? 'Manager' : role ? role : 'User';
+    return this.getRoleDisplayName(role);
   }
 
   get userInitials(): string {
