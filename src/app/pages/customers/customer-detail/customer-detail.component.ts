@@ -11,6 +11,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { customerGetById } from '../../../../api/fn/customer/customer-get-by-id';
+import { ledgerGetByCustomer } from '../../../../api/fn/ledger/ledger-get-by-customer';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Customer } from '../../../../api/models/customer';
 import { CustomerDocumentService, CustomerDocument } from '../../../core/services/customer-document.service';
@@ -55,6 +56,7 @@ export class CustomerDetailComponent implements OnInit {
   documents: CustomerDocument[] = [];
   isLoading = true;
   isLoadingDocuments = false;
+  isLedgerLoading = false;
   error: string | null = null;
 
   goBack(): void {
@@ -63,8 +65,9 @@ export class CustomerDetailComponent implements OnInit {
 
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      this.customerId = parseInt(idParam, 10);
+    const parsedId = idParam ? Number(idParam) : NaN;
+    if (Number.isInteger(parsedId) && parsedId > 0) {
+      this.customerId = parsedId;
       this.loadCustomer();
     } else {
       this.error = 'Invalid customer ID';
@@ -72,23 +75,20 @@ export class CustomerDetailComponent implements OnInit {
     }
   }
 
-  loadCustomer() {
+  loadCustomer(): void {
     if (!this.customerId) return;
-    
+
     this.isLoading = true;
     customerGetById(this.http, this.config.rootUrl, { id: this.customerId })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async (response) => {
           this.customer = await parseBlobJson<Customer | null>(response.body, null);
-          if (!this.customer) {
-            this.error = 'Failed to load customer details.';
-          }
+          this.error = this.customer ? null : 'Failed to load customer details.';
           this.isLoading = false;
           this.cdr.markForCheck();
         },
-        error: (err) => {
-          console.error('Error loading customer', err);
+        error: () => {
           this.error = 'Could not find the requested customer.';
           this.isLoading = false;
           this.cdr.markForCheck();
@@ -98,7 +98,7 @@ export class CustomerDetailComponent implements OnInit {
     this.loadDocuments();
   }
 
-  loadDocuments() {
+  loadDocuments(): void {
     if (!this.customerId) return;
     this.isLoadingDocuments = true;
     this.documentService.getDocuments(this.customerId)
@@ -109,9 +109,9 @@ export class CustomerDetailComponent implements OnInit {
           this.isLoadingDocuments = false;
           this.cdr.markForCheck();
         },
-        error: (err) => {
-          console.error('Failed to load documents', err);
+        error: () => {
           this.isLoadingDocuments = false;
+          this.snackBar.open('Unable to load customer documents.', 'Close', { duration: 3000 });
           this.cdr.markForCheck();
         }
       });
@@ -119,21 +119,35 @@ export class CustomerDetailComponent implements OnInit {
 
   downloadDocument(doc: CustomerDocument): void {
     if (!this.customerId) return;
-    this.snackBar.open(`Downloading ${doc.originalFileName}...`, '', { duration: 2000 });
     this.documentService.getDocumentFile(this.customerId, doc.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
+        next: (blob) => downloadBlob(blob, doc.originalFileName),
+        error: () => this.snackBar.open('Failed to download document.', 'Close', { duration: 3000 })
+      });
+  }
+
+  downloadLedgerStatement(): void {
+    if (!this.customerId || this.isLedgerLoading) return;
+    this.isLedgerLoading = true;
+    ledgerGetByCustomer(this.http, this.config.rootUrl, { customerId: this.customerId })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
         next: (blob) => {
-          downloadBlob(blob, doc.originalFileName);
+          if (blob.body) downloadBlob(blob.body, `Customer_Ledger_${this.customerId}.pdf`);
+          else this.snackBar.open('The ledger report was empty.', 'Close', { duration: 3000 });
+          this.isLedgerLoading = false;
+          this.cdr.markForCheck();
         },
-        error: (err) => {
-          console.error('Download failed', err);
-          this.snackBar.open('Failed to download document', 'Close', { duration: 3000 });
+        error: () => {
+          this.snackBar.open('Unable to download the customer ledger.', 'Close', { duration: 3000 });
+          this.isLedgerLoading = false;
+          this.cdr.markForCheck();
         }
       });
   }
 
-  async openCreateLoan() {
+  async openCreateLoan(): Promise<void> {
     if (!this.customer) return;
     const { LoanCreateComponent } = await import('../../loans/loan-create/loan-create.component');
     const dialogRef = this.dialog.open(LoanCreateComponent, {
@@ -143,10 +157,7 @@ export class CustomerDetailComponent implements OnInit {
     });
 
     dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
-      if (result === true) {
-        this.router.navigate(['/loans']);
-      }
+      if (result === true) this.loadCustomer();
     });
   }
 }
-
