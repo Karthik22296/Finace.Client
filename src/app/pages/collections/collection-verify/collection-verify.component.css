@@ -26,6 +26,28 @@
   padding: 16px 20px;
 }
 
+.verification-date-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verification-date-filter label {
+  color: var(--color-text-secondary, #666);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.verification-date-filter input {
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border, #d0d0d0);
+  border-radius: 6px;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #171717);
+  font: inherit;
+}
+
 .record-count {
   color: var(--color-text, #171717);
   font-size: 14px;
