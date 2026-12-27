@@ -72,3 +72,9 @@
   .form-container { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
   .form-actions button { width: 100%; }
 }
+
+
+/* Reports use compact filter panels and responsive date controls. */
+.form-container { gap: 12px 16px; }
+.report-description { margin-bottom: 16px; }
+@media (max-width: 959px) { .form-container { max-width: none; } }
