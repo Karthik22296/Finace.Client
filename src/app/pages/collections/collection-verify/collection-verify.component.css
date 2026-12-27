@@ -139,11 +139,11 @@
 
 
 /* Verification density: keep amount and status easy to scan at high volume. */
-.amount-cell { min-width: 132px; }
-.amount-display { min-height: 40px; }
+:is(.amount-cell) { min-width: 132px; }
+:is(.amount-display) { min-height: 40px; }
 .bordered-table td { height: 50px; }
 .table-help { max-width: 360px; }
-@media (max-width: 599px) { .table-help { width: 100%; } .amount-edit { min-width: 180px; } }
+@media (max-width: 599px) { .table-help { width: 100%; } :is(.amount-edit) { min-width: 180px; } }
 
 
 .reconciliation-summary {
