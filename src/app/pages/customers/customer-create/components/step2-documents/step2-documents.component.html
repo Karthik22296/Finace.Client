@@ -48,7 +48,7 @@
 
                   <!-- Drag & Drop Upload Box -->
                   <label class="dropzone-box" for="customer-id-proof-file">
-                    <input id="customer-id-proof-file" type="file" #idFileInput (change)="idProofSelected.emit($event)" accept="image/*,application/pdf" class="hidden-file-input">
+                    <input id="customer-id-proof-file" type="file" #idFileInput (change)="idProofSelected.emit($event)" accept="image/*,application/pdf" class="dropzone-file-input">
                     <div class="dropzone-icon-circle">
                       <mat-icon class="cloud-upload-icon">cloud_upload</mat-icon>
                     </div>
@@ -118,7 +118,7 @@
                 <div class="field-col flex-fill">
                   <span class="field-label" aria-hidden="true"></span>
                   <label class="dropzone-box inline-dropzone" [attr.for]="'additional-doc-file-' + i">
-                    <input [id]="'additional-doc-file-' + i" type="file" #addFileInput (change)="onAdditionalDocSelectedInternal($event, i)" accept="image/*,application/pdf" class="hidden-file-input">
+                    <input [id]="'additional-doc-file-' + i" type="file" #addFileInput (change)="onAdditionalDocSelectedInternal($event, i)" accept="image/*,application/pdf" class="dropzone-file-input">
                     @if (!doc.file) {
                       <mat-icon class="cloud-upload-icon-sm">cloud_upload</mat-icon>
                       <span class="inline-dropzone-text">Click to upload additional document (JPG, PNG, PDF Max 2MB)</span>
