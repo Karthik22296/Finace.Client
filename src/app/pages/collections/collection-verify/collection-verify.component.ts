@@ -412,6 +412,10 @@ export class CollectionVerifyComponent implements OnInit {
   }
 
   onAmountEditorFocusOut(event: FocusEvent, collection: Collection): void {
+    if (this.editingAmountId !== collection.collectionId) {
+      return;
+    }
+
     const editor = event.currentTarget as HTMLElement;
     const nextTarget = event.relatedTarget as Node | null;
 
