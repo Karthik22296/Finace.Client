@@ -137,7 +137,7 @@
                   [attr.aria-label]="'Edit amount ' + (row.amountPaid | number:'1.2-2') + ' for ' + (row.customer?.fullName || row.collectionCode)"
                   title="Click to edit; changes save when you leave the field">
                   {{ row.amountPaid | currency:'INR':'symbol':'1.2-2' }}
-                  @if (canEditAmount(Number(row.verificationStatus))) {
+                  @if (canEditAmount(row.verificationStatus)) {
                     <mat-icon>edit</mat-icon>
                   }
                 </button>
