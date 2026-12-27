@@ -341,6 +341,7 @@ mat-card.table-card {
   width: 100%;
   margin-top: 0px;
   font-size: 13px;
+  min-width: 110px;
 }
 .search-field mat-icon {
   font-size: 16px;
@@ -437,7 +438,6 @@ mat-card.table-card, .filter-card { border: 1px solid var(--color-border, #e2e2e
 :is(.bordered-table td) { min-height: 52px; padding: 0 12px; font-size: 13px; }
 :is(.search-row th) { height: 48px; }
 :is(.search-header-cell) { padding: 4px 8px !important; }
-:is(.search-field) { min-width: 110px; }
 :is(.clickable-row:hover) { background: #f3f3f3; }
 mat-paginator { border-top: 1px solid var(--color-border, #e2e2e2); }
 @media (max-width: 959px) {
