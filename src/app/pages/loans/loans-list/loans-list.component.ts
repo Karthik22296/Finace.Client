@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
-import { RouterModule, Router } from '@angular/router';
+import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
 import { HttpClient } from '@angular/common/http';
 import { MatTableModule } from '@angular/material/table';
