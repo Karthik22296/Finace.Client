@@ -33,8 +33,8 @@ import { MatButtonModule } from '@angular/material/button';
   `
 })
 export class RejectCollectionDialogComponent {
-  private fb = inject(FormBuilder);
-  private dialogRef = inject(MatDialogRef<RejectCollectionDialogComponent>);
+  private readonly fb = inject(FormBuilder);
+  private readonly dialogRef = inject(MatDialogRef<RejectCollectionDialogComponent>);
 
   form = this.fb.group({
     reason: ['', [Validators.required, Validators.maxLength(500)]]
