@@ -146,3 +146,15 @@
 .docs-grid .doc-card{min-width:0;border:1px solid var(--color-border,#e2e2e2);box-shadow:none}
 .docs-grid .mat-mdc-card-title{overflow-wrap:anywhere}
 @media(max-width:600px){.customer-loans-list,.docs-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Customer detail page responsive content grid. */
+.page-container { padding: 0 var(--space-page, 32px); }
+.detail-content { gap: 16px; }
+.profile-grid { gap: 16px; }
+@media (max-width: 599px) {
+  .page-container { padding: 0 16px; }
+  .page-header { margin-bottom: 16px; }
+  .header-titles h1 { font-size: 22px; }
+  .profile-grid, .detail-grid { grid-template-columns: 1fr; gap: 14px; }
+}
