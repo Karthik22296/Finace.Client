@@ -128,7 +128,7 @@
                  @if (profilePhotoUrl) {
                    <img [src]="profilePhotoUrl" alt="Profile" class="review-avatar-img">
                  } @else {
-                   <img src="https://ui-avatars.com/api/?name=Arun+Kumar&background=cbd5e1&color=ffffff&size=150" alt="Profile placeholder" class="review-avatar-img">
+                   <div class="review-avatar-placeholder" aria-label="No customer photo uploaded"><mat-icon>person</mat-icon></div>
                  }
                </div>
             </mat-card-content>
@@ -169,7 +169,7 @@
               </div>
             </mat-card-header>
             <mat-card-content class="section-card-body review-compact-body">
-               <p class="notes-text">{{ f['notes'] || 'Prefers doorstep service. Available in the evenings after 6 PM.' }}</p>
+               <p class="notes-text">{{ f['notes'] || 'No additional notes provided.' }}</p>
             </mat-card-content>
           </mat-card>
 
@@ -189,20 +189,7 @@
             <mat-card-content class="section-card-body review-compact-body">
               <div class="review-additional-docs-list">
                 @if (additionalDocs.length === 0) {
-                <div class="doc-preview-item">
-                  <div class="doc-preview-icon"><img src="https://cdn-icons-png.flaticon.com/512/281/281760.png" width="24" height="24" alt="pan"></div>
-                  <div class="doc-preview-info">
-                    <span class="doc-title">PAN Card</span>
-                    <span class="doc-meta">pan_card.jpg<br>320 KB</span>
-                  </div>
-                </div>
-                <div class="doc-preview-item">
-                   <div class="doc-preview-icon"><img src="https://cdn-icons-png.flaticon.com/512/281/281760.png" width="24" height="24" alt="voter"></div>
-                   <div class="doc-preview-info">
-                     <span class="doc-title">Voter ID</span>
-                     <span class="doc-meta">voter_id.pdf<br>410 KB</span>
-                   </div>
-                </div>
+                  <p class="doc-empty-state">No additional documents added.</p>
                 }
 
                 @for (doc of additionalDocs; track doc.id) {
