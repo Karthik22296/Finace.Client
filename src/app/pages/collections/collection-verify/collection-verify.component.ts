@@ -20,6 +20,7 @@ import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { collectionVerify } from '../../../../api/fn/collection/collection-verify';
 import { collectionApprove } from '../../../../api/fn/collection/collection-approve';
 import { collectionReject } from '../../../../api/fn/collection/collection-reject';
+import { collectionUpdate } from '../../../../api/fn/collection/collection-update';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Collection } from '../../../../api/models/collection';
 import { Customer } from '../../../../api/models/customer';
@@ -63,6 +64,9 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   private authService = inject(AuthService);
   private dialog = inject(MatDialog);
   private pendingActionIds = new Set<number>();
+  editingAmountId: number | null = null;
+  editingAmount = '';
+  savingAmountIds = new Set<number>();
 
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
@@ -101,6 +105,59 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   override applyFilter(column: string, event: Event) {
     super.applyFilter(column, event);
     this.updateTotalAmount();
+  }
+
+  get filteredRecordCount(): number {
+    return this.dataSource.filteredData.length;
+  }
+
+  startAmountEdit(collection: Collection): void {
+    if (collection.collectionId === undefined || ![0, 1].includes(Number(collection.verificationStatus))) return;
+    this.editingAmountId = collection.collectionId;
+    this.editingAmount = String(collection.amountPaid ?? '');
+    this.cdr.markForCheck();
+  }
+
+  cancelAmountEdit(): void {
+    this.editingAmountId = null;
+    this.editingAmount = '';
+    this.cdr.markForCheck();
+  }
+
+  onAmountInput(event: Event): void {
+    this.editingAmount = (event.target as HTMLInputElement).value;
+  }
+
+  saveAmount(collection: Collection): void {
+    const id = collection.collectionId;
+    const amount = Number(this.editingAmount);
+    if (id === undefined || this.savingAmountIds.has(id)) return;
+    if (!Number.isFinite(amount) || amount <= 0 || !/^\\d+(\\.\\d{1,2})?$/.test(this.editingAmount.trim())) {
+      this.toast.error('Enter a valid amount greater than zero (up to 2 decimals).');
+      return;
+    }
+    this.savingAmountIds.add(id);
+    this.cdr.markForCheck();
+    collectionUpdate(this.http, this.config.rootUrl, { id, body: { amountPaid: amount } })
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.savingAmountIds.delete(id);
+        this.cdr.markForCheck();
+      }))
+      .subscribe({
+        next: () => {
+          collection.amountPaid = amount;
+          this.cancelAmountEdit();
+          this.updateTotalAmount();
+          this.toast.success('Collection amount updated.');
+          this.dataSource.data = [...this.dataSource.data];
+          this.cdr.markForCheck();
+        },
+        error: () => this.toast.error('Unable to update amount. Please refresh and try again.')
+      });
+  }
+
+  isAmountSaving(id?: number): boolean {
+    return id !== undefined && this.savingAmountIds.has(id);
   }
 
   updateTotalAmount(): void {
