@@ -181,7 +181,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   }
 
   get pendingKycCount(): number {
-    return this.dataSource.data.filter(c => !c.idProofNumber).length;
+    return this.dataSource.data.filter(c => c.isActive && !c.idProofNumber).length;
   }
 
   get noActiveLoanCount(): number {
