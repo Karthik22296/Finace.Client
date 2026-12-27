@@ -11,7 +11,7 @@
 
   <mat-card class="table-card">
     <div class="table-header-bar">
-      <div class="record-count"><strong>{{ filteredRecordCount | number }}</strong> collections to review <span class="record-count-total">of {{ dataSource.data.length | number }} loaded</span></div>
+      <div class="record-count"><strong>{{ unresolvedCount | number }}</strong> pending collections to review <span class="record-count-total">of {{ dataSource.data.length | number }} loaded</span></div>
       <div class="table-help">Verify each customer entry against the cash received. Amount changes require a reason.</div>
     </div>
 
