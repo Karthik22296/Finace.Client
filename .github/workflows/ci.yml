@@ -36,13 +36,16 @@ jobs:
 
       - name: Run Tests
         run: npm run test -- --watch=false --browsers=ChromeHeadless --code-coverage
-        continue-on-error: true # Tests won't fail the build if not fully set up
 
       - name: SonarCloud Scan
+        if: ${{ secrets.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@v6
-        continue-on-error: true # Prevents build failure if Sonar secrets are pending setup
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Report missing SonarCloud token
+        if: ${{ secrets.SONAR_TOKEN == '' }}
+        run: echo "::warning::SONAR_TOKEN is not configured; SonarCloud analysis was skipped."
 
       - name: Build Application
         run: npm run build
