@@ -44,7 +44,7 @@
               @for (c of searchResults.customers; track c.id) {
                 <div class="search-item" (mousedown)="navigateToCustomer(c.id)">
                   <div class="si-title">{{ c.fullName }}</div>
-                  <div class="si-sub">Phone: {{ c.mobileNumber }} | ID: {{ c.aadhaarNumber }}</div>
+                  <div class="si-sub">Phone: {{ c.mobileNumber }} | ID: {{ c.aadhaarNumber ? ('•••• ' + (c.aadhaarNumber | slice:-4)) : 'N/A' }}</div>
                 </div>
               }
             </div>
