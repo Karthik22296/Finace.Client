@@ -12,7 +12,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, of } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap, filter } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { searchGlobalSearch } from '../../../api/fn/search/search-global-search';
 import { notificationGetNotifications } from '../../../api/fn/notification/notification-get-notifications';
