@@ -46,9 +46,9 @@ This pass applies frontend fixes where the current OpenAPI contract supports the
 - Corrected the default loan start date to use the local calendar date.
 
 ### Collections
-- The daily route now loads today's collection records as well as open loans and excludes loans that already have a non-rejected collection recorded for the current date.
+- The daily route loads today's collection records as well as open loans and excludes loans that already have a non-rejected collection recorded for the current date.
 - Added an explicit retry/error state so a failed route request is not presented as an empty route.
-- Excluded loans that already have a non-rejected collection recorded for the current date, using the collection date, branch, and collector filters exposed by the API.
+- The verification screen requests collections for the selected local calendar date and authenticated branch. It displays payment modes and clearly limits physical-cash reconciliation totals to cash entries.
 - Removed nonfunctional table toolbar controls from the verification screen.
 - Added a required rejection-reason dialog and sends the reason through the existing reject endpoint.
 
