@@ -80,11 +80,11 @@
     <mat-card class="kpi-card">
       <mat-card-content class="kpi-card-content">
         <div class="kpi-icon-wrap kpi-pink">
-          <mat-icon>person_alert</mat-icon>
+          <mat-icon>person_outline</mat-icon>
         </div>
         <div class="kpi-info">
-          <div class="kpi-value">{{ isLoading ? '—' : (overdueCustomersCount | number) }}</div>
-          <div class="kpi-label">Overdue Customers</div>
+          <div class="kpi-value">{{ isLoading ? '—' : (noActiveLoanCount | number) }}</div>
+          <div class="kpi-label">No Active Loan</div>
           <div class="kpi-trend"><span>Needs follow-up</span></div>
         </div>
       </mat-card-content>
@@ -132,9 +132,11 @@
         <mat-select [(ngModel)]="selectedStatus" placeholder="All Status">
           <mat-option value="">All Status</mat-option>
           <mat-option value="Active">Active</mat-option>
-          <mat-option value="Overdue">Overdue</mat-option>
           <mat-option value="Pending KYC">Pending KYC</mat-option>
+          <mat-option value="Active">Active</mat-option>
           <mat-option value="Closed">Closed</mat-option>
+          <mat-option value="Inactive">Inactive</mat-option>
+          <mat-option value="No Loan">No Loan</mat-option>
         </mat-select>
       </mat-form-field>
 

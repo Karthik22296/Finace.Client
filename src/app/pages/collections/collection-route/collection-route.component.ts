@@ -51,12 +51,12 @@ export class CollectionRouteComponent implements OnInit {
 
   loadActiveLoans() {
     this.isLoading = true;
-    loanGetAll(this.http, this.config.rootUrl, { status: '0', isClosed: false })
+    loanGetAll(this.http, this.config.rootUrl, { isClosed: false })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async (response) => {
           const loans = await parseBlobJson<Loan[]>(response.body, []);
-          this.activeLoans = loans.filter(l => l.status === 0);
+          this.activeLoans = loans.filter(l => l.isClosed === false);
           this.isLoading = false;
           this.cdr.markForCheck();
         },

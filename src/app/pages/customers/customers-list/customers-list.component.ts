@@ -179,8 +179,8 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     return this.dataSource.data.filter(c => !c.idProofNumber).length;
   }
 
-  get overdueCustomersCount(): number {
-    return this.dataSource.data.filter(c => this.getCustomerLoanStatus(c) === 'Overdue').length;
+  get noActiveLoanCount(): number {
+    return this.dataSource.data.filter(customer => !(customer.loans || []).some(loan => loan.isClosed === false)).length;
   }
 
   // ── Helper Data Formatters ──────────────────────────────
@@ -203,11 +203,10 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
   }
 
   getCustomerLoanStatus(cust: Customer): string {
-    if (!cust.isActive) return 'Closed';
+    if (!cust.isActive) return 'Inactive';
     if (!cust.idProofNumber) return 'Pending KYC';
     const loans = cust.loans || [];
-    if (loans.some(loan => loan.status === 2)) return 'Overdue';
-    if (loans.some(loan => loan.isClosed === false || loan.status === 0)) return 'Active';
+    if (loans.some(loan => loan.isClosed === false)) return 'Active';
     return loans.length ? 'Closed' : 'No Loan';
   }
 
