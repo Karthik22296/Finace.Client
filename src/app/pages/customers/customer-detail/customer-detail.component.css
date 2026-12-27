@@ -134,7 +134,7 @@
 
 /* Mobile responsive */
 @media (max-width: 600px) {
-  .page-container {
+  :is(.page-container) {
     padding: 16px;
   }
 }
@@ -150,8 +150,8 @@
 
 /* Customer detail page responsive content grid. */
 .page-container { padding: 0 var(--space-page, 32px); }
-.detail-content { gap: 16px; }
-.profile-grid { gap: 16px; }
+:is(.detail-content) { gap: 16px; }
+:is(.profile-grid) { gap: 16px; }
 @media (max-width: 599px) {
   .page-container { padding: 0 16px; }
   .page-header { margin-bottom: 16px; }
