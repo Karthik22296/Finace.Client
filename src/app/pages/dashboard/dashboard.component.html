@@ -86,30 +86,35 @@
           <span class="chart-title">Collection Trend</span>
 
         </div>
-        <div class="bar-chart">
-          <div class="bar-y-axis">
-            <span>20</span><span>15</span><span>10</span><span>5</span><span>0</span>
+        @if (isLoading) {
+          <div class="chart-empty-state" role="status">Loading trend data…</div>
+        } @else if (chartBars.length === 0) {
+          <div class="chart-empty-state">
+            <mat-icon>bar_chart</mat-icon>
+            <span>No collection trend data available yet.</span>
           </div>
-          <div class="bars-area">
-            @if (chartBars.length === 0) {
-              <span class="bar-label">No trend data available</span>
-            } @else {
-            @for (bar of chartBars; track bar.label || $index) {
-              <div class="bar-group">
-                <div class="bar-pair">
-                  <div class="bar bar--collection" [style.height.%]="bar.collection"></div>
-                  <div class="bar bar--target" [style.height.%]="bar.target"></div>
+        } @else {
+          <div class="bar-chart">
+            <div class="bar-y-axis">
+              <span>20</span><span>15</span><span>10</span><span>5</span><span>0</span>
+            </div>
+            <div class="bars-area">
+              @for (bar of chartBars; track bar.label || $index) {
+                <div class="bar-group">
+                  <div class="bar-pair">
+                    <div class="bar bar--collection" [style.height.%]="bar.collection"></div>
+                    <div class="bar bar--target" [style.height.%]="bar.target"></div>
+                  </div>
+                  <span class="bar-label">{{ bar.label }}</span>
                 </div>
-                <span class="bar-label">{{ bar.label }}</span>
-              </div>
-            }
-            }
+              }
+            </div>
           </div>
-        </div>
-        <div class="chart-legend">
-          <span class="legend-dot legend-dot--collection"></span> Collections
-          <span class="legend-dot legend-dot--target" style="margin-left:16px"></span> Target
-        </div>
+          <div class="chart-legend">
+            <span class="legend-dot legend-dot--collection"></span> Collections
+            <span class="legend-dot legend-dot--target" style="margin-left:16px"></span> Target
+          </div>
+        }
       </mat-card-content>
     </mat-card>
 
@@ -117,31 +122,38 @@
     <mat-card class="portfolio-card">
       <mat-card-content>
         <div class="chart-title" style="margin-bottom:16px">Loan Portfolio</div>
-        <div class="donut-wrap">
-          <div class="donut-chart" [style.background]="donutGradient">
-            <div class="donut-hole">
-              <span class="donut-value">{{ totalPortfolioValue ? (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') : '₹0' }}</span>
-              <span class="donut-sub">Total Portfolio</span>
+        @if (activeLoanPct + overdueLoanPct + npaLoanPct > 0) {
+          <div class="donut-wrap">
+            <div class="donut-chart" [style.background]="donutGradient">
+              <div class="donut-hole">
+                <span class="donut-value">{{ totalPortfolioValue ? (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') : '₹0' }}</span>
+                <span class="donut-sub">Total Portfolio</span>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="donut-legend">
-          <div class="donut-legend-item">
-            <span class="donut-dot donut-dot--active"></span>
-            <span class="dl-label">Active</span>
-            <span class="dl-pct">{{ activeLoanPct }}%</span>
+          <div class="donut-legend">
+            <div class="donut-legend-item">
+              <span class="donut-dot donut-dot--active"></span>
+              <span class="dl-label">Active</span>
+              <span class="dl-pct">{{ activeLoanPct }}%</span>
+            </div>
+            <div class="donut-legend-item">
+              <span class="donut-dot donut-dot--overdue"></span>
+              <span class="dl-label">Overdue</span>
+              <span class="dl-pct">{{ overdueLoanPct }}%</span>
+            </div>
+            <div class="donut-legend-item">
+              <span class="donut-dot donut-dot--npa"></span>
+              <span class="dl-label">NPA</span>
+              <span class="dl-pct">{{ npaLoanPct }}%</span>
+            </div>
           </div>
-          <div class="donut-legend-item">
-            <span class="donut-dot donut-dot--overdue"></span>
-            <span class="dl-label">Overdue</span>
-            <span class="dl-pct">{{ overdueLoanPct }}%</span>
+        } @else {
+          <div class="chart-empty-state chart-empty-state--compact">
+            <mat-icon>donut_large</mat-icon>
+            <span>Portfolio breakdown unavailable.</span>
           </div>
-          <div class="donut-legend-item">
-            <span class="donut-dot donut-dot--npa"></span>
-            <span class="dl-label">NPA</span>
-            <span class="dl-pct">{{ npaLoanPct }}%</span>
-          </div>
-        </div>
+        }
       </mat-card-content>
     </mat-card>
 
