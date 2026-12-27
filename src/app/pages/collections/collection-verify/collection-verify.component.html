@@ -16,7 +16,7 @@
     </div>
 
     <section class="reconciliation-summary" aria-label="Cash reconciliation summary">
-      <div class="reconciliation-metric"><span>Agent Total</span><strong>₹{{ totalAmount | number:'1.2-2' }}</strong><small>Submitted amounts, excluding rejected entries</small></div>
+<div class="reconciliation-metric"><span>Agent Cash Total</span><strong>₹{{ totalAmount | number:'1.2-2' }}</strong><small>Cash entries only, excluding rejected</small></div>
       <div class="reconciliation-metric"><span>Verified Total</span><strong>₹{{ verifiedTotal | number:'1.2-2' }}</strong><small>Rows verified or approved</small></div>
       <div class="reconciliation-metric cash-count-field">
         <label for="physical-cash-count">Physical Cash Count</label>
