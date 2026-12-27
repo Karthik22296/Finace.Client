@@ -40,6 +40,8 @@ export class CollectionRouteComponent implements OnInit {
 
   activeLoans: Loan[] = [];
   isLoading = true;
+  hasError = false;
+  errorMessage = '';
 
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
@@ -51,6 +53,8 @@ export class CollectionRouteComponent implements OnInit {
 
   loadActiveLoans() {
     this.isLoading = true;
+    this.hasError = false;
+    this.errorMessage = '';
     loanGetAll(this.http, this.config.rootUrl, { isClosed: false })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -63,6 +67,8 @@ export class CollectionRouteComponent implements OnInit {
         error: (err) => {
           console.error('Error loading active loans', err);
           this.isLoading = false;
+          this.hasError = true;
+          this.errorMessage = 'Unable to load today’s collection route. Please retry.';
           this.cdr.markForCheck();
         }
       });
