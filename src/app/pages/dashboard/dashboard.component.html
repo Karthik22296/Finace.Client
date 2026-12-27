@@ -122,7 +122,9 @@
     <mat-card class="portfolio-card">
       <mat-card-content>
         <div class="chart-title" style="margin-bottom:16px">Loan Portfolio</div>
-        @if (activeLoanPct + overdueLoanPct + npaLoanPct > 0) {
+        @if (isLoading) {
+          <div class="chart-empty-state chart-empty-state--compact" role="status">Loading portfolio data…</div>
+        } @else if (activeLoanPct + overdueLoanPct + npaLoanPct > 0) {
           <div class="donut-wrap">
             <div class="donut-chart" [style.background]="donutGradient">
               <div class="donut-hole">
