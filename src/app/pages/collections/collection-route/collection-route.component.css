@@ -154,3 +154,9 @@
 .full-width-table td { height: 56px; font-size: 13px; }
 .action-cell button { min-height: 40px; }
 @media (max-width: 599px) { .table-header-bar { padding: 12px; } .record-count { font-size: 14px; } }
+
+
+.route-toolbar { display:flex; width:100%; align-items:center; justify-content:space-between; gap:16px; }
+.route-search { display:flex; align-items:center; gap:8px; width:min(360px,100%); min-height:44px; padding:0 12px; border:1px solid var(--color-border,#e2e2e2); border-radius:7px; background:#fff; color:var(--color-text-secondary,#666); }
+.route-search input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--color-text,#171717); font:inherit; }
+@media(max-width:599px) { .route-toolbar { align-items:stretch; flex-direction:column; gap:10px; } .route-search { width:100%; box-sizing:border-box; } }
