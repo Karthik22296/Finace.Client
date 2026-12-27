@@ -144,6 +144,11 @@ export class CollectionVerifyComponent implements OnInit {
   loadCollections(): void {
     const requestSequence = ++this.loadSequence;
     this.isLoading = true;
+    this.totalAmount = 0;
+    this.allCollections = [];
+    this.filteredCollections = [];
+    this.visibleCollections = [];
+    this.hasMoreRecords = false;
     this.hasError = false;
     this.errorMessage = null;
     this.cdr.markForCheck();
@@ -204,6 +209,11 @@ export class CollectionVerifyComponent implements OnInit {
 
   private setError(error: unknown, fallback: string): void {
     this.isLoading = false;
+    this.totalAmount = 0;
+    this.allCollections = [];
+    this.filteredCollections = [];
+    this.visibleCollections = [];
+    this.hasMoreRecords = false;
     this.hasError = true;
 
     const serverMessage = (error as { error?: { message?: string } })?.error?.message;
@@ -425,7 +435,7 @@ export class CollectionVerifyComponent implements OnInit {
     }
 
     if (!this.hasAmountChanged(collection)) {
-      if (this.editingAmount.trim() === String(collection.amountPaid ?? '')) {
+      if (/^\d+(\.\d{1,2})?$/.test(this.editingAmount.trim())\n        && Number(this.editingAmount) > 0) {
         this.cancelAmountEdit();
         return;
       }
