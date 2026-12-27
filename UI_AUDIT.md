@@ -34,6 +34,7 @@ This pass applies frontend fixes where the current OpenAPI contract supports the
 - Removed the misleading Edit Customer action because the current customer detail route is view-only.
 - Removed Import/Export actions that were not implemented; retained a working refresh action.
 - Corrected duplicate customer status filter options and clarified KPI descriptions.
+- Removed row-selection checkboxes that had no bulk actions and replaced the custom paginator that did not slice the table with Angular Material pagination and sorting.
 - Corrected customer date filtering to use the local calendar date.
 - Updated name validation to accept Unicode letters and combining marks, including non-Latin names.
 
@@ -47,6 +48,7 @@ This pass applies frontend fixes where the current OpenAPI contract supports the
 ### Collections
 - The daily route now loads today's collection records as well as open loans and excludes loans that already have a non-rejected collection recorded for the current date.
 - Added an explicit retry/error state so a failed route request is not presented as an empty route.
+- Excluded loans that already have a non-rejected collection recorded for the current date, using the collection date, branch, and collector filters exposed by the API.
 - Removed nonfunctional table toolbar controls from the verification screen.
 - Added a required rejection-reason dialog and sends the reason through the existing reject endpoint.
 
@@ -54,6 +56,7 @@ This pass applies frontend fixes where the current OpenAPI contract supports the
 - Replaced manually typed branch IDs with API-backed branch selectors.
 - Added customer-ledger date-range validation.
 - Corrected report date serialization to avoid UTC conversion shifting the selected calendar day.
+- Added mobile stacking for report date fields and shared dialog split rows.
 
 ## Screen-by-screen status
 
@@ -92,5 +95,6 @@ This pass applies frontend fixes where the current OpenAPI contract supports the
 
 - Source and OpenAPI contracts were inspected through the current branch.
 - Static review was performed after the edits, but a local Angular build, unit-test run, and browser-based desktop/tablet/mobile visual QA could not be executed in this environment.
-- The latest observed GitHub Actions run ended in `startup_failure` before any jobs were scheduled; it produced no build or test result.
+- The latest observed GitHub Actions run ended in `startup_failure` before any jobs were scheduled; it produced no build or test result. The repository workflow inherits `GEMINI_API_KEY` into a central reusable workflow that declares it required, so check that this repository has that Actions secret configured.
+- A local clone/build attempt was blocked because the environment could not resolve GitHub; dependencies and browser tooling therefore could not be installed.
 - Do not merge until CI runs successfully and the application is visually checked at desktop, tablet, and mobile widths.
