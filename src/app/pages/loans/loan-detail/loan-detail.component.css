@@ -13,3 +13,9 @@
 .empty-state mat-icon{font-size:36px;width:36px;height:36px;color:var(--color-text-secondary,#777)}
 @media(max-width:760px){.page-container{padding:16px}.loan-detail-grid{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.detail-grid{grid-template-columns:1fr}}
+
+
+/* Loan detail layout uses the same page spacing and compact cards. */
+.page-container { padding: 0 var(--space-page, 32px); }
+.detail-card { border-radius: 8px; }
+@media (max-width: 599px) { .page-container { padding: 0 16px; } .loan-detail-grid, .detail-grid { grid-template-columns: 1fr; gap: 12px; } .detail-actions { justify-content: stretch; } .detail-actions button { width: 100%; min-height: 44px; } }
