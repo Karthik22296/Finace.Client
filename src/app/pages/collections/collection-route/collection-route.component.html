@@ -1,12 +1,6 @@
-<div class="page-container">
-  <div class="page-header header-with-back">
-    <button mat-icon-button (click)="goBack()" class="header-back-btn" aria-label="Back" title="Back">
-      <mat-icon>arrow_back</mat-icon>
-    </button>
-    <div class="header-titles">
-      <h1>Daily Route</h1>
-      <p>Find a customer by ID or name, confirm the loan, and record today’s collection.</p>
-    </div>
+<div class="page-container app-page">
+  <div class="app-page-toolbar">
+    <app-page-breadcrumb></app-page-breadcrumb>
   </div>
 
   @if (isLoading) {

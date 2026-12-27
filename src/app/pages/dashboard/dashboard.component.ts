@@ -16,10 +16,13 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../core/services/auth.service';
 
+import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    PageBreadcrumbComponent,
     CommonModule,
     RouterLink,
     MatIconModule,

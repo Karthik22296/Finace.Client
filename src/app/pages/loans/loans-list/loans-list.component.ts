@@ -22,10 +22,13 @@ import { Customer } from '../../../../api/models/customer';
 import { BaseTableComponent } from '../../../shared/components/base-table.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
 @Component({
   selector: 'app-loans-list',
   standalone: true,
   imports: [
+    PageBreadcrumbComponent,
     CommonModule,
     RouterModule,
     MatTableModule,

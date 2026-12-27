@@ -13,10 +13,13 @@ import { Loan } from '../../../../api/models/loan';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
 
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
 @Component({
   selector: 'app-loan-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [
+    PageBreadcrumbComponent,CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './loan-detail.component.html',
   styleUrl: './loan-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush

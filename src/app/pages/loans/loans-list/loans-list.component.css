@@ -2,7 +2,7 @@
 
 
 /* Loan list responsive table and toolbar. */
-.page-container { padding-inline: var(--space-page, 32px); gap: 16px; }
+.page-container { padding-inline: 0; gap: 16px; }
 .header-titles h1 { font-size: 24px; font-weight: 600; }
-@media (max-width: 959px) { .page-container { padding-inline: 24px; } .page-header { flex-wrap: wrap; } }
-@media (max-width: 599px) { .page-container { padding-inline: 16px; } .header-actions { width: 100%; flex-wrap: wrap; } .header-actions button { min-height: 44px; } }
+@media (max-width: 959px) { .page-container { padding-inline: 0; } .page-header { flex-wrap: wrap; } }
+@media (max-width: 599px) { .page-container { padding-inline: 0; } .header-actions { width: 100%; flex-wrap: wrap; } .header-actions button { min-height: 44px; } }

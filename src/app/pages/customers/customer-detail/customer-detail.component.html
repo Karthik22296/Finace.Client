@@ -1,18 +1,9 @@
-<div class="page-container">
-  <div class="page-header header-with-back">
-    <button mat-icon-button (click)="goBack()" class="header-back-btn" aria-label="Go back" title="Go back">
-      <mat-icon>arrow_back</mat-icon>
-    </button>
+<div class="page-container app-page">
+  <div class="app-page-toolbar">
+    <app-page-breadcrumb [currentLabel]="customer?.fullName || 'Customer Details'"></app-page-breadcrumb>
     @if (customer) {
-      <div class="header-titles">
-        <h1>{{ customer.fullName }}</h1>
-        <p>ID: {{ customer.customerId | customerCode }} • {{ customer.isActive ? 'Active' : 'Inactive' }}</p>
-      </div>
-    } @else {
-      <div class="header-titles"><h1>{{ isLoading ? 'Loading customer...' : 'Customer details' }}</h1></div>
-    }
-    @if (customer) {
-      <div class="header-actions">
+      <div class="app-page-actions">
+        <span class="app-page-entity-meta">{{ customer.customerId | customerCode }} · {{ customer.isActive ? 'Active' : 'Inactive' }}</span>
         <button mat-flat-button color="primary" (click)="openCreateLoan()">
           <mat-icon>add</mat-icon> New Loan
         </button>

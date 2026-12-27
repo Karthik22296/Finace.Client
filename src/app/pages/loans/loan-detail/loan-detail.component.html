@@ -1,10 +1,6 @@
-<div class="page-container">
-  <div class="page-header header-with-back">
-    <button mat-icon-button class="header-back-btn" (click)="goBack()" aria-label="Back to loans"><mat-icon>arrow_back</mat-icon></button>
-    <div class="header-titles">
-      <h1>{{ loan?.loanNumber || 'Loan Details' }}</h1>
-      <p>Loan account overview and repayment information</p>
-    </div>
+<div class="page-container app-page">
+  <div class="app-page-toolbar">
+    <app-page-breadcrumb [currentLabel]="loan?.loanNumber || 'Loan Details'"></app-page-breadcrumb>
   </div>
 
   @if (isLoading) {

@@ -1,6 +1,7 @@
 .page-container {
-  padding: 24px 32px;
-  max-width: 1200px;
+  padding: 0;
+  max-width: 1440px;
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -133,11 +134,7 @@
 }
 
 /* Mobile responsive */
-@media (max-width: 600px) {
-  :is(.page-container) {
-    padding: 16px;
-  }
-}
+
 
 .customer-loans-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:16px 0}
 .customer-loans-list .doc-card{border:1px solid var(--color-border,#e2e2e2);box-shadow:none}
@@ -149,11 +146,11 @@
 
 
 /* Customer detail page responsive content grid. */
-:is(.page-container) { padding: 0 var(--space-page, 32px); }
+
 :is(.detail-content) { gap: 16px; }
 :is(.profile-grid) { gap: 16px; }
 @media (max-width: 599px) {
-  :is(.page-container) { padding: 0 16px; }
+  :is(.page-container) { padding: 0; }
   .page-header { margin-bottom: 16px; }
   .header-titles h1 { font-size: 22px; }
   .profile-grid, .detail-grid { grid-template-columns: 1fr; gap: 14px; }

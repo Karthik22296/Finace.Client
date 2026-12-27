@@ -22,10 +22,13 @@ import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { downloadBlob } from '../../../shared/utils/download.util';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
 @Component({
   selector: 'app-customer-detail',
   standalone: true,
   imports: [
+    PageBreadcrumbComponent,
     CommonModule,
     RouterModule,
     MatCardModule,

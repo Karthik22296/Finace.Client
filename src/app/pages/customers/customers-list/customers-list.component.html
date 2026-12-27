@@ -1,12 +1,8 @@
-<div class="page-container">
+<div class="page-container app-page">
 
-  <!-- ── PAGE HEADER ─────────────────────────────────────────── -->
-  <div class="page-header">
-    <div class="header-titles">
-      <h1>Customers</h1>
-      <p>Manage your customers and view their loan details.</p>
-    </div>
-    <div class="header-actions">
+  <div class="app-page-toolbar">
+    <app-page-breadcrumb></app-page-breadcrumb>
+    <div class="app-page-actions">
       <button mat-flat-button color="primary" class="btn-primary-add" (click)="openCreateCustomerDialog()">
         <mat-icon>add</mat-icon>
         Add Customer

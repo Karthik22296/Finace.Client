@@ -41,10 +41,13 @@ export interface BranchOption {
   name: string;
 }
 
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
 @Component({
   selector: 'app-customer-create',
   standalone: true,
   imports: [
+    PageBreadcrumbComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatIconModule,

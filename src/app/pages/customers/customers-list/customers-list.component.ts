@@ -30,10 +30,13 @@ import { BaseTableComponent } from '../../../shared/components/base-table.compon
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PhoneFormatPipe, CustomerCodePipe } from '../../../shared/pipes';
 
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
 @Component({
   selector: 'app-customers-list',
   standalone: true,
   imports: [
+    PageBreadcrumbComponent,
     CommonModule,
     RouterModule,
     FormsModule,

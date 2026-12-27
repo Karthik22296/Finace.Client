@@ -9,7 +9,6 @@ import {
   inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,13 +34,14 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { RejectCollectionDialogComponent } from './reject-collection-dialog.component';
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 
 @Component({
   selector: 'app-collection-verify',
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink,
+    PageBreadcrumbComponent,
     MatTableModule,
     MatButtonModule,
     MatIconModule,

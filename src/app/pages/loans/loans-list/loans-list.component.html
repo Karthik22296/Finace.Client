@@ -1,13 +1,7 @@
-<div class="page-container">
-  <div class="page-header header-with-back">
-    <button mat-icon-button (click)="goBack()" class="header-back-btn" aria-label="Back" title="Back">
-      <mat-icon>arrow_back</mat-icon>
-    </button>
-    <div class="header-titles">
-      <h1>Loans</h1>
-      <p>{{ customerIdFilter ? 'Loan history for customer #' + customerIdFilter : 'Manage and view all active and closed loans' }}</p>
-    </div>
-    <div class="header-actions">
+<div class="page-container app-page">
+  <div class="app-page-toolbar">
+    <app-page-breadcrumb></app-page-breadcrumb>
+    <div class="app-page-actions">
       @if (customerIdFilter) {
         <button mat-stroked-button (click)="clearCustomerFilter()">Clear customer filter</button>
       }
