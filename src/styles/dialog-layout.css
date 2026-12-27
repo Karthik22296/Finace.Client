@@ -79,7 +79,7 @@ body .mat-mdc-dialog-container .mdc-dialog__surface {
     min-width: 0;
   }
 
-  body .mat-mdc-dialog-title {
+  :is(body .mat-mdc-dialog-title) {
     padding: 20px 16px 12px;
     font-size: 20px;
   }
@@ -96,9 +96,9 @@ body .mat-mdc-dialog-container .mdc-dialog__surface {
 
 
 /* Consistent form density and mobile-safe dialog sizing. */
-body .mat-mdc-dialog-container .mdc-dialog__surface { max-height: min(90vh, 900px); }
+:is(body .mat-mdc-dialog-container .mdc-dialog__surface) { max-height: min(90vh, 900px); }
 body .mat-mdc-dialog-title { font-size: 20px; }
-.form-row { margin-bottom: 12px; }
+:is(.form-row) { margin-bottom: 12px; }
 @media (max-width: 599px) {
   body .mat-mdc-dialog-container { max-width: calc(100vw - 24px); }
   body .mat-mdc-dialog-actions { justify-content: stretch; }
