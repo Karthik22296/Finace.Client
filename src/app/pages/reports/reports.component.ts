@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { goBack as navigateBack } from '../../shared/utils/navigation.util';
@@ -19,6 +19,9 @@ import { ApiConfiguration } from '../../../api/api-configuration';
 import { reportsCustomerLedger } from '../../../api/fn/reports/reports-customer-ledger';
 import { reportsHighRisk } from '../../../api/fn/reports/reports-high-risk';
 import { reportsDailyCollection } from '../../../api/fn/reports/reports-daily-collection';
+import { branchGetAll } from '../../../api/fn/branch/branch-get-all';
+import { Branch } from '../../../api/models/branch';
+import { parseBlobJson } from '../../shared/utils/api-response.util';
 import { downloadBlob } from '../../shared/utils/download.util';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -43,7 +46,7 @@ import { ToastService } from '../../core/services/toast.service';
   styleUrl: './reports.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ReportsComponent {
+export class ReportsComponent implements OnInit {
   private http = inject(HttpClient);
   private config = inject(ApiConfiguration);
   private toast = inject(ToastService);
@@ -52,99 +55,123 @@ export class ReportsComponent {
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
-  goBack(): void {
-    navigateBack(this.location, this.router, '/dashboard');
-  }
-
-  // States
+  branches: Array<{ id: number; name: string }> = [];
   isLedgerLoading = false;
   isHighRiskLoading = false;
   isDailyCollectionLoading = false;
 
-  // Form Models
   ledgerForm = {
     customerId: null as number | null,
     fromDate: null as Date | null,
     toDate: null as Date | null
   };
 
-  dailyCollectionForm = {
-    date: new Date(),
-    branchId: null as number | null
-  };
+  dailyCollectionForm = { date: new Date(), branchId: null as number | null };
+  highRiskForm = { branchId: null as number | null };
 
-  highRiskForm = {
-    branchId: null as number | null
-  };
+  ngOnInit(): void {
+    this.loadBranches();
+  }
 
-  downloadCustomerLedger() {
-    if (!this.ledgerForm.customerId) {
-      this.toast.error('Please enter a Customer ID');
+  goBack(): void {
+    navigateBack(this.location, this.router, '/dashboard');
+  }
+
+  private loadBranches(): void {
+    branchGetAll(this.http, this.config.rootUrl)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: async response => {
+          const branches = await parseBlobJson<Branch[]>(response.body, []);
+          this.branches = branches
+            .filter(branch => branch.isActive !== false && branch.branchId !== undefined)
+            .map(branch => ({ id: branch.branchId!, name: branch.branchName }));
+          this.cdr.markForCheck();
+        },
+        error: () => this.toast.error('Unable to load branch filters.')
+      });
+  }
+
+  private toLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  downloadCustomerLedger(): void {
+    const { customerId, fromDate, toDate } = this.ledgerForm;
+    if (!customerId || customerId <= 0) {
+      this.toast.error('Enter a valid Customer ID.');
+      return;
+    }
+    if (fromDate && toDate && fromDate > toDate) {
+      this.toast.error('Start date cannot be after the end date.');
       return;
     }
 
     this.isLedgerLoading = true;
     reportsCustomerLedger(this.http, this.config.rootUrl, {
-      customerId: this.ledgerForm.customerId,
-      fromDate: this.ledgerForm.fromDate ? this.ledgerForm.fromDate.toISOString().split('T')[0] : null,
-      toDate: this.ledgerForm.toDate ? this.ledgerForm.toDate.toISOString().split('T')[0] : null
+      customerId,
+      fromDate: fromDate ? this.toLocalDateString(fromDate) : null,
+      toDate: toDate ? this.toLocalDateString(toDate) : null
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (res) => {
-        downloadBlob(res.body, `Customer_Ledger_${this.ledgerForm.customerId}.pdf`);
+      next: res => {
+        if (res.body) downloadBlob(res.body, `Customer_Ledger_${customerId}.pdf`);
+        else this.toast.error('The report returned no file.');
         this.isLedgerLoading = false;
         this.cdr.markForCheck();
       },
-      error: (err) => {
-        console.error(err);
-        this.toast.error('Error generating report');
+      error: () => {
+        this.toast.error('Error generating customer ledger report.');
         this.isLedgerLoading = false;
         this.cdr.markForCheck();
       }
     });
   }
 
-  downloadHighRisk() {
+  downloadHighRisk(): void {
     this.isHighRiskLoading = true;
     reportsHighRisk(this.http, this.config.rootUrl, {
       branchId: this.highRiskForm.branchId
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (res) => {
-        downloadBlob(res.body, 'High_Risk_Defaulters.pdf');
+      next: res => {
+        if (res.body) downloadBlob(res.body, 'High_Risk_Defaulters.pdf');
+        else this.toast.error('The report returned no file.');
         this.isHighRiskLoading = false;
         this.cdr.markForCheck();
       },
-      error: (err) => {
-        console.error(err);
-        this.toast.error('Error generating report');
+      error: () => {
+        this.toast.error('Error generating high-risk report.');
         this.isHighRiskLoading = false;
         this.cdr.markForCheck();
       }
     });
   }
 
-  downloadDailyCollection() {
+  downloadDailyCollection(): void {
     if (!this.dailyCollectionForm.date) {
-      this.toast.error('Please select a date');
+      this.toast.error('Please select a date.');
       return;
     }
 
+    const date = this.toLocalDateString(this.dailyCollectionForm.date);
     this.isDailyCollectionLoading = true;
     reportsDailyCollection(this.http, this.config.rootUrl, {
-      date: this.dailyCollectionForm.date.toISOString().split('T')[0],
+      date,
       branchId: this.dailyCollectionForm.branchId
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (res) => {
-        downloadBlob(res.body, `Daily_Collection_${this.dailyCollectionForm.date.toISOString().split('T')[0]}.pdf`);
+      next: res => {
+        if (res.body) downloadBlob(res.body, `Daily_Collection_${date}.pdf`);
+        else this.toast.error('The report returned no file.');
         this.isDailyCollectionLoading = false;
         this.cdr.markForCheck();
       },
-      error: (err) => {
-        console.error(err);
-        this.toast.error('Error generating report');
+      error: () => {
+        this.toast.error('Error generating daily collection report.');
         this.isDailyCollectionLoading = false;
         this.cdr.markForCheck();
       }
     });
   }
 }
-
