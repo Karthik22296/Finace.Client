@@ -16,17 +16,19 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { collectionGetAll } from '../../../../api/fn/collection/collection-get-all';
+import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { collectionVerify } from '../../../../api/fn/collection/collection-verify';
 import { collectionApprove } from '../../../../api/fn/collection/collection-approve';
 import { collectionReject } from '../../../../api/fn/collection/collection-reject';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Collection } from '../../../../api/models/collection';
+import { Customer } from '../../../../api/models/customer';
 import { BaseTableComponent } from '../../../shared/components/base-table.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { RejectCollectionDialogComponent } from './reject-collection-dialog.component';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
 @Component({
@@ -109,11 +111,24 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
 
   loadCollections() {
     this.startLoading();
-    collectionGetAll(this.http, this.config.rootUrl, { branchId: this.authService.currentUser()?.branchId ?? undefined })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    const branchId = this.authService.currentUser()?.branchId ?? undefined;
+    forkJoin({
+      collections: collectionGetAll(this.http, this.config.rootUrl, { branchId }),
+      customers: customerGetAll(this.http, this.config.rootUrl, { branchId })
+    }).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: async (response) => {
-          this.dataSource.data = await parseBlobJson<Collection[]>(response.body, []);
+        next: async ({ collections, customers }) => {
+          const [collectionRecords, customerRecords] = await Promise.all([
+            parseBlobJson<Collection[]>(collections.body, []),
+            parseBlobJson<Customer[]>(customers.body, [])
+          ]);
+          const customersById = new Map(customerRecords
+            .filter(customer => customer.customerId !== undefined)
+            .map(customer => [customer.customerId!, customer]));
+          this.dataSource.data = collectionRecords.map(collection => ({
+            ...collection,
+            customer: collection.customer ?? customersById.get(collection.customerId ?? -1) ?? null
+          }));
           this.updateTotalAmount();
           this.isLoading = false;
           this.clearError();
