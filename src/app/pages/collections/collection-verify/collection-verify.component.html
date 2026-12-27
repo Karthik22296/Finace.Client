@@ -12,8 +12,33 @@
   <mat-card class="table-card">
     <div class="table-header-bar">
       <div class="record-count"><strong>{{ filteredRecordCount | number }}</strong> collections to review <span class="record-count-total">of {{ dataSource.data.length | number }} loaded</span></div>
+      <div class="verification-date">
+        <label for="verification-date">Collection date</label>
+        <input id="verification-date" type="date" [value]="selectedDate" (change)="onDateChange($event)">
+      </div>
       <div class="table-help">Tip: select any amount to correct it before approval.</div>
     </div>
+
+    <section class="cash-reconciliation" aria-label="Daily cash reconciliation">
+      <div class="reconciliation-metric collected-metric">
+        <span class="metric-label">Total collected</span>
+        <strong>₹{{ totalAmount | number:'1.2-2' }}</strong>
+        <span class="metric-caption">{{ filteredRecordCount | number }} matching collection records</span>
+      </div>
+      <div class="reconciliation-metric cash-metric">
+        <label class="metric-label" for="cash-in-hand">Cash counted at hand</label>
+        <div class="cash-input-wrap">
+          <span>₹</span>
+          <input id="cash-in-hand" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter counted cash" [value]="cashInHand ?? ''" (input)="onCashInHandChange($event)">
+        </div>
+        <span class="metric-caption">Enter the physical cash received from the collector.</span>
+      </div>
+      <div class="reconciliation-metric difference-metric" [class.difference-short]="cashDifference !== null && cashDifference < 0" [class.difference-surplus]="cashDifference !== null && cashDifference > 0" [class.difference-balanced]="cashDifference === 0">
+        <span class="metric-label">Difference</span>
+        <strong>{{ cashDifference === null ? '—' : ((cashDifference < 0 ? -cashDifference : cashDifference) | currency:'INR':'symbol':'1.2-2') }}</strong>
+        <span class="metric-caption">{{ cashDifference === null ? 'Enter cash counted to reconcile' : cashDifference < 0 ? 'Short cash' : cashDifference > 0 ? 'Cash surplus' : 'Amounts match' }}</span>
+      </div>
+    </section>
 
     @if (isLoading) {
       <output class="verification-loading" aria-live="polite">
