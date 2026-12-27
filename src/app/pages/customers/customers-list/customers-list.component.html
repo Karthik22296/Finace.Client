@@ -11,21 +11,17 @@
         <mat-icon>add</mat-icon>
         Add Customer
       </button>
-      <button mat-stroked-button class="btn-import" (click)="openImportDialog()">
-        <mat-icon>file_upload</mat-icon>
-        Import
-      </button>
       <button mat-icon-button [matMenuTriggerFor]="headerMoreMenu" aria-label="More options">
         <mat-icon>more_horiz</mat-icon>
       </button>
       <mat-menu #headerMoreMenu="matMenu">
-        <button mat-menu-item (click)="openImportDialog()">
-          <mat-icon>download</mat-icon>
-          <span>Export All Customers</span>
-        </button>
-        <button mat-menu-item (click)="resetFilters()">
+        <button mat-menu-item (click)="loadCustomers()">
           <mat-icon>refresh</mat-icon>
           <span>Refresh List</span>
+        </button>
+        <button mat-menu-item (click)="resetFilters()">
+          <mat-icon>filter_alt_off</mat-icon>
+          <span>Reset Filters</span>
         </button>
       </mat-menu>
     </div>
@@ -133,7 +129,6 @@
           <mat-option value="">All Status</mat-option>
           <mat-option value="Active">Active</mat-option>
           <mat-option value="Pending KYC">Pending KYC</mat-option>
-          <mat-option value="Active">Active</mat-option>
           <mat-option value="Closed">Closed</mat-option>
           <mat-option value="Inactive">Inactive</mat-option>
           <mat-option value="No Loan">No Loan</mat-option>
