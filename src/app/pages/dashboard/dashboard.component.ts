@@ -147,6 +147,13 @@ export class DashboardComponent implements OnInit {
       });
   }
 
+  get canManageCollectionsAndReports(): boolean {
+    const user = this.authService.currentUser();
+    const roles = user?.roles ?? [];
+    return [...roles, ...(user?.role ? [user.role] : [])]
+      .some(role => ['Admin', 'Manager'].includes(role));
+  }
+
   // ── Action Handlers ──
 
   onKpiClick(type: 'customers' | 'loans' | 'collections' | 'portfolio'): void {
@@ -154,7 +161,7 @@ export class DashboardComponent implements OnInit {
       customers: '/customers',
       loans: '/loans',
       collections: '/collections/route',
-      portfolio: '/reports'
+      portfolio: '/loans'
     };
     if (routes[type]) {
       this.router.navigate([routes[type]]);
