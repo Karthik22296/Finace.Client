@@ -111,6 +111,18 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
       return Boolean(matchesSearch && matchesBranch && matchesType && matchesStatus && matchesDate);
     };
 
+    this.dataSource.sortingDataAccessor = (customer, property) => {
+      switch (property) {
+        case 'customerId': return customer.customerId ?? 0;
+        case 'fullName': return customer.fullName?.toLowerCase() ?? '';
+        case 'mobileNumber': return customer.mobileNumber ?? '';
+        case 'customerType': return this.getCustomerType(customer).toLowerCase();
+        case 'status': return this.getCustomerLoanStatus(customer).toLowerCase();
+        case 'outstanding': return this.getCustomerOutstanding(customer);
+        default: return (customer as unknown as Record<string, unknown>)[property] as string | number;
+      }
+    };
+
     // Debounced search handling to avoid recalculating filter predicates on each keystroke
     this.searchSubject.pipe(
       debounceTime(250),
@@ -217,6 +229,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
       date: this.selectedDate ? this.selectedDate.toDateString() : null
     };
     this.dataSource.filter = JSON.stringify(filterObj);
+    this.dataSource.paginator?.firstPage();
     this.cdr.markForCheck();
   }
 
@@ -227,6 +240,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     this.selectedStatus = '';
     this.selectedDate = null;
     this.dataSource.filter = '';
+    this.dataSource.paginator?.firstPage();
     this.cdr.markForCheck();
   }
 
@@ -240,59 +254,7 @@ export class CustomersListComponent extends BaseTableComponent<Customer> impleme
     return count;
   }
 
-  // Pagination & Active Row state
-  pageSize = 10;
-  pageIndex = 0;
-  activeMenuRowId: number | null = null;
-  Math = Math;
-
-  get totalPages(): number {
-    return Math.ceil(this.dataSource.filteredData.length / this.pageSize) || 1;
-  }
-
-  get pagedData(): Customer[] {
-    const start = this.pageIndex * this.pageSize;
-    return this.dataSource.filteredData.slice(start, start + this.pageSize);
-  }
-
-  getDisplayedPages(): (number | string)[] {
-    const total = this.totalPages;
-    if (total <= 5) {
-      return Array.from({ length: total }, (_, i) => i + 1);
-    }
-    const current = this.pageIndex + 1;
-    if (current <= 3) return [1, 2, 3, 4, 5, '...', total];
-    if (current >= total - 2) return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
-    return [1, '...', current - 1, current, current + 1, '...', total];
-  }
-
-  goToPage(page: number | string) {
-    if (typeof page === 'number') {
-      this.pageIndex = page - 1;
-      this.cdr.markForCheck();
-    }
-  }
-
-  prevPage() {
-    if (this.pageIndex > 0) {
-      this.pageIndex--;
-      this.cdr.markForCheck();
-    }
-  }
-
-  nextPage() {
-    if (this.pageIndex < this.totalPages - 1) {
-      this.pageIndex++;
-      this.cdr.markForCheck();
-    }
-  }
-
-  onPageSizeChange(size: number) {
-    this.pageSize = size;
-    this.pageIndex = 0;
-    this.cdr.markForCheck();
-  }
-
+  // Active row state for the action menu
   onMenuOpened(row: Customer) {
     if (row.customerId) this.activeMenuRowId = row.customerId;
   }
