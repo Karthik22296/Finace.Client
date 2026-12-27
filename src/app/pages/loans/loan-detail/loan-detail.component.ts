@@ -22,13 +22,13 @@ import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class LoanDetailComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private http = inject(HttpClient);
-  private config = inject(ApiConfiguration);
-  private location = inject(Location);
-  private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ApiConfiguration);
+  private readonly location = inject(Location);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   loan: Loan | null = null;
   isLoading = true;
