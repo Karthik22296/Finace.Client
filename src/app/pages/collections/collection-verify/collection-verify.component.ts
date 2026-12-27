@@ -143,15 +143,18 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     });
   }
 
-  verifyCollection(id: number): void {
+  verifyCollection(id?: number): void {
+    if (id === undefined) return;
     this.runCollectionAction(id, collectionVerify(this.http, this.config.rootUrl, { id, body: {} }), 'Collection verified', 'Failed to verify collection');
   }
 
-  approveCollection(id: number): void {
+  approveCollection(id?: number): void {
+    if (id === undefined) return;
     this.runCollectionAction(id, collectionApprove(this.http, this.config.rootUrl, { id, body: {} }), 'Collection approved', 'Failed to approve collection');
   }
 
-  rejectCollection(id: number): void {
+  rejectCollection(id?: number): void {
+    if (id === undefined) return;
     const dialogRef = this.dialog.open(RejectCollectionDialogComponent, { width: '480px', disableClose: true });
     dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(reason => {
       if (typeof reason === 'string' && reason.trim()) {
