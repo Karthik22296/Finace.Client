@@ -36,13 +36,30 @@ jobs:
 
       - name: Run Tests
         run: npm run test -- --watch=false --browsers=ChromeHeadless --code-coverage
-        continue-on-error: true # Tests won't fail the build if not fully set up
 
-      - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v6
-        continue-on-error: true # Prevents build failure if Sonar secrets are pending setup
+      # GitHub Actions does not allow secrets.* in an if: expression.
+      # Detect token availability in a step, without printing or exposing its value.
+      - name: Check SonarCloud token availability
+        id: sonar-token
+        shell: bash
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [[ -n "$SONAR_TOKEN" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: SonarCloud Scan
+        if: steps.sonar-token.outputs.available == 'true'
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Report missing SonarCloud token
+        if: steps.sonar-token.outputs.available == 'false'
+        run: echo "::warning::SONAR_TOKEN is not configured; SonarCloud analysis was skipped."
 
       - name: Build Application
         run: npm run build
@@ -57,4 +74,3 @@ jobs:
       checks: read
     uses: Karthik22296/.github/.github/workflows/pr-review.yml@main
     secrets: inherit
-
