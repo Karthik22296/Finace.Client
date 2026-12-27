@@ -11,9 +11,11 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { customerGetById } from '../../../../api/fn/customer/customer-get-by-id';
+import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { ledgerGetByCustomer } from '../../../../api/fn/ledger/ledger-get-by-customer';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Customer } from '../../../../api/models/customer';
+import { Loan } from '../../../../api/models/loan';
 import { CustomerDocumentService, CustomerDocument } from '../../../core/services/customer-document.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
@@ -54,6 +56,8 @@ export class CustomerDetailComponent implements OnInit {
   customerId: number | null = null;
   customer: Customer | null = null;
   documents: CustomerDocument[] = [];
+  customerLoans: Loan[] = [];
+  isLoadingLoans = false;
   isLoading = true;
   isLoadingDocuments = false;
   isLedgerLoading = false;
@@ -96,6 +100,27 @@ export class CustomerDetailComponent implements OnInit {
       });
 
     this.loadDocuments();
+    this.loadLoans();
+  }
+
+  loadLoans(): void {
+    if (!this.customerId) return;
+    this.isLoadingLoans = true;
+    loanGetAll(this.http, this.config.rootUrl, { customerId: this.customerId })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: async response => {
+          this.customerLoans = await parseBlobJson<Loan[]>(response.body, []);
+          this.isLoadingLoans = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.customerLoans = [];
+          this.isLoadingLoans = false;
+          this.snackBar.open('Unable to load this customer’s loan history.', 'Close', { duration: 3000 });
+          this.cdr.markForCheck();
+        }
+      });
   }
 
   loadDocuments(): void {
