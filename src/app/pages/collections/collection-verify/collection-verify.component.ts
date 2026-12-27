@@ -142,6 +142,10 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     this.editingAmount = (event.target as HTMLInputElement).value;
   }
 
+  onAmountReasonInput(event: Event): void {
+    this.editingAmountReason = (event.target as HTMLInputElement).value;
+  }
+
   saveAmount(collection: Collection): void {
     const id = collection.collectionId;
     const amount = Number(this.editingAmount);
