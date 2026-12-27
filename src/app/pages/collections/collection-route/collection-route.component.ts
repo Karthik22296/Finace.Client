@@ -3,11 +3,12 @@ import { CommonModule, Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
 import { HttpClient } from '@angular/common/http';
-import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatCardModule } from '@angular/material/card';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
@@ -23,11 +24,12 @@ import { parseBlobJson } from '../../../shared/utils/api-response.util';
   standalone: true,
   imports: [
     CommonModule,
-    MatCardModule,
+    MatTableModule,
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatDialogModule
+    MatDialogModule,
+    MatCardModule
   ],
   templateUrl: './collection-route.component.html',
   styleUrls: ['./collection-route.component.css'],
@@ -44,6 +46,7 @@ export class CollectionRouteComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   activeLoans: Loan[] = [];
+  displayedColumns: string[] = ['loanNumber', 'customer', 'principal', 'balance', 'expectedDue', 'status', 'actions'];
   isLoading = true;
   hasError = false;
   errorMessage = '';
@@ -122,4 +125,3 @@ export class CollectionRouteComponent implements OnInit {
     });
   }
 }
-
