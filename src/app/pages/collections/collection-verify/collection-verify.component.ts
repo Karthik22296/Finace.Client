@@ -384,6 +384,14 @@ export class CollectionVerifyComponent implements OnInit {
       return;
     }
 
+    // Do not replace another row's active edit session. Its amount/reason may
+    // still be invalid or unsaved after the editor loses focus.
+    if (this.editingAmountId !== null && this.editingAmountId !== id) {
+      this.amountEditError = 'Finish or cancel the current amount edit before editing another row.';
+      this.cdr.markForCheck();
+      return;
+    }
+
     this.editingAmountId = id;
     this.editingAmount = String(collection.amountPaid ?? '');
     this.editingAmountReason = '';
