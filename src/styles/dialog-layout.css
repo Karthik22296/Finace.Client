@@ -97,7 +97,7 @@ body .mat-mdc-dialog-container .mdc-dialog__surface {
 
 /* Consistent form density and mobile-safe dialog sizing. */
 :is(body .mat-mdc-dialog-container .mdc-dialog__surface) { max-height: min(90vh, 900px); }
-body .mat-mdc-dialog-title { font-size: 20px; }
+:is(body .mat-mdc-dialog-title) { font-size: 20px; }
 :is(.form-row) { margin-bottom: 12px; }
 @media (max-width: 599px) {
   body .mat-mdc-dialog-container { max-width: calc(100vw - 24px); }
