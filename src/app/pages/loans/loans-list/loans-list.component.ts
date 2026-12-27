@@ -67,9 +67,6 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
   };
 
   ngOnInit(): void {
-    const customerId = Number(this.route.snapshot.queryParamMap.get('customerId'));
-    this.customerIdFilter = Number.isInteger(customerId) && customerId > 0 ? customerId : null;
-
     // Custom filter predicate for multi-column search
     this.dataSource.filterPredicate = (data: Loan, filter: string) => {
       const searchTerms = JSON.parse(filter);
@@ -85,7 +82,15 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
         default: return (item as unknown as Record<string, unknown>)[property] as string | number;
       }
     };
-    this.loadLoans();
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const customerId = Number(params.get('customerId'));
+      const nextFilter = Number.isInteger(customerId) && customerId > 0 ? customerId : null;
+      if (nextFilter !== this.customerIdFilter) {
+        this.customerIdFilter = nextFilter;
+        this.loadLoans();
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   loadLoans() {
