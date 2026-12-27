@@ -3,7 +3,6 @@ const path = require('node:path');
 
 module.exports = function (config) {
   config.set({
-    basePath: '',
     frameworks: ['jasmine'],
     plugins: [
       require('karma-jasmine'),
