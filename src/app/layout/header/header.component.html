@@ -150,10 +150,6 @@
         <mat-icon>person</mat-icon>
         <span>My Profile</span>
       </button>
-      <button mat-menu-item (click)="onOpenSettings()">
-        <mat-icon>settings</mat-icon>
-        <span>Settings</span>
-      </button>
       <mat-divider></mat-divider>
       <button mat-menu-item (click)="logout()">
         <mat-icon>logout</mat-icon>
@@ -189,15 +185,15 @@
     <div class="profile-card-body">
       <div class="profile-row">
         <span class="p-label">User ID:</span>
-        <span class="p-val">{{ userProfile?.id || 'USR-001' }}</span>
+        <span class="p-val">{{ userProfile?.id || 'Not available' }}</span>
       </div>
       <div class="profile-row">
         <span class="p-label">Email Address:</span>
-        <span class="p-val">{{ userProfile?.email || 'admin@finance.client' }}</span>
+        <span class="p-val">{{ userProfile?.email || 'Not available' }}</span>
       </div>
       <div class="profile-row">
         <span class="p-label">Branch:</span>
-        <span class="p-val">{{ userProfile?.branchName || 'Main Branch' }}</span>
+        <span class="p-val">{{ userProfile?.branchName || 'Not assigned' }}</span>
       </div>
       <div class="profile-row">
         <span class="p-label">Account Status:</span>
