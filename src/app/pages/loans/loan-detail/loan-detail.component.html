@@ -24,16 +24,16 @@
         <mat-card-header><mat-card-title>Loan Summary</mat-card-title></mat-card-header>
         <mat-card-content>
           <div class="detail-grid">
-            <div><label>Loan Number</label><strong>{{ loan.loanNumber }}</strong></div>
-            <div><label>Status</label><strong>{{ loan.isClosed ? 'Closed' : 'Active' }}</strong></div>
-            <div><label>Customer</label><strong>{{ loan.customer?.fullName || 'N/A' }}</strong></div>
-            <div><label>Customer ID</label><strong>{{ loan.customerId || 'N/A' }}</strong></div>
-            <div><label>Principal</label><strong>{{ loan.loanAmount | currency:'INR' }}</strong></div>
-            <div><label>Total Collected</label><strong>{{ loan.totalCollected | currency:'INR' }}</strong></div>
-            <div><label>Outstanding Balance</label><strong>{{ loan.balanceAmount | currency:'INR' }}</strong></div>
-            <div><label>Daily Due</label><strong>{{ loan.dailyDueAmount | currency:'INR' }}</strong></div>
-            <div><label>Start Date</label><strong>{{ loan.startDate | date:'mediumDate' }}</strong></div>
-            <div><label>Expected End Date</label><strong>{{ loan.expectedEndDate ? (loan.expectedEndDate | date:'mediumDate') : 'N/A' }}</strong></div>
+            <div><span class="info-label">Loan Number</span><strong>{{ loan.loanNumber }}</strong></div>
+            <div><span class="info-label">Status</span><strong>{{ loan.isClosed ? 'Closed' : 'Active' }}</strong></div>
+            <div><span class="info-label">Customer</span><strong>{{ loan.customer?.fullName || 'N/A' }}</strong></div>
+            <div><span class="info-label">Customer ID</span><strong>{{ loan.customerId || 'N/A' }}</strong></div>
+            <div><span class="info-label">Principal</span><strong>{{ loan.loanAmount | currency:'INR' }}</strong></div>
+            <div><span class="info-label">Total Collected</span><strong>{{ loan.totalCollected | currency:'INR' }}</strong></div>
+            <div><span class="info-label">Outstanding Balance</span><strong>{{ loan.balanceAmount | currency:'INR' }}</strong></div>
+            <div><span class="info-label">Daily Due</span><strong>{{ loan.dailyDueAmount | currency:'INR' }}</strong></div>
+            <div><span class="info-label">Start Date</span><strong>{{ loan.startDate | date:'mediumDate' }}</strong></div>
+            <div><span class="info-label">Expected End Date</span><strong>{{ loan.expectedEndDate ? (loan.expectedEndDate | date:'mediumDate') : 'N/A' }}</strong></div>
           </div>
           @if (loan.customerId) {
             <div class="detail-actions"><button mat-stroked-button [routerLink]="['/customers', loan.customerId]">View Customer</button></div>
