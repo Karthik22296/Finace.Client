@@ -99,8 +99,13 @@
               <td class="mat-cell no-data-cell" colspan="7">
                 <div class="no-data">
                   <mat-icon class="no-data-icon">done_all</mat-icon>
-                  <h3>All caught up!</h3>
-                  <p>No active loans are currently available for collection.</p>
+                  {@if (activeLoans.length === 0) {
+                    <h3>All caught up!</h3>
+                    <p>No active loans are currently available for collection.</p>
+                  } @else {
+                    <h3>No matching loans</h3>
+                    <p>Try another customer ID, customer name or loan number.</p>
+                  }}
                 </div>
               </td>
             </tr>
