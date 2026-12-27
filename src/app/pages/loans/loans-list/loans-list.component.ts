@@ -52,7 +52,7 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
-  customerIdFilter: number | null = null;
+  customerIdFilter: number | null | undefined = undefined;
 
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
