@@ -141,7 +141,7 @@ export class CustomerCreateComponent implements OnInit {
   customerForm = this.fb.group({
     customerType: ['Individual', Validators.required],
     title: ['Mr.', Validators.required],
-    fullName: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[\\p{L}\\p{M}][\\p{L}\\p{M}\\s.'’-]*$/u)]],
+    fullName: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]*$/u)]],
     dateOfBirth: [null as Date | null, Validators.required],
     gender: ['Male', Validators.required],
     mobilePrefix: ['+91'],
@@ -152,7 +152,7 @@ export class CustomerCreateComponent implements OnInit {
     city: ['', Validators.required],
     state: ['Tamil Nadu', Validators.required],
     pincode: ['', [Validators.required, Validators.pattern('^[0-9]{6}$')]],
-    branchId: [null as number | null, Validators.required],
+    branchId: [null as number | null, Validators.required],
     idType: ['', Validators.required],
     idNumber: ['', Validators.required]
   });
