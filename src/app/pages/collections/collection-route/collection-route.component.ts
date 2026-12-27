@@ -13,8 +13,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { collectionGetAll } from '../../../../api/fn/collection/collection-get-all';
+import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Loan } from '../../../../api/models/loan';
+import { Customer } from '../../../../api/models/customer';
 import { Collection } from '../../../../api/models/collection';
 import { AuthService } from '../../../core/services/auth.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
@@ -83,20 +85,30 @@ export class CollectionRouteComponent implements OnInit {
 
     forkJoin({
       loans: loanGetAll(this.http, this.config.rootUrl, { isClosed: false }),
-      collections: collectionGetAll(this.http, this.config.rootUrl, collectionParams)
+      collections: collectionGetAll(this.http, this.config.rootUrl, collectionParams),
+      customers: customerGetAll(this.http, this.config.rootUrl, { branchId: user?.branchId ?? undefined })
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: async response => {
-        const loans = await parseBlobJson<Loan[]>(response.loans.body, []);
-        const collections = await parseBlobJson<Collection[]>(response.collections.body, []);
+        const [loans, collections, customers] = await Promise.all([
+          parseBlobJson<Loan[]>(response.loans.body, []),
+          parseBlobJson<Collection[]>(response.collections.body, []),
+          parseBlobJson<Customer[]>(response.customers.body, [])
+        ]);
+        const customersById = new Map(customers
+          .filter(customer => customer.customerId !== undefined)
+          .map(customer => [customer.customerId!, customer]));
         const collectedLoanIds = new Set(
           collections
             .filter(collection => collection.verificationStatus !== 3)
             .map(collection => collection.loanId)
             .filter((id): id is number => id !== undefined)
         );
-        this.activeLoans = loans.filter(loan =>
-          loan.isClosed === false && loan.loanId !== undefined && !collectedLoanIds.has(loan.loanId)
-        );
+        this.activeLoans = loans
+          .filter(loan => loan.isClosed === false && loan.loanId !== undefined && !collectedLoanIds.has(loan.loanId))
+          .map(loan => ({
+            ...loan,
+            customer: loan.customer ?? customersById.get(loan.customerId ?? -1) ?? null
+          }));
         this.isLoading = false;
         this.cdr.markForCheck();
       },
