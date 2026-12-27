@@ -136,7 +136,7 @@
 }
 
 @media (max-width: 599px) {
-  .table-header-bar {
+  :is(.table-header-bar) {
     min-height: 60px;
     padding: 0 16px;
   }
@@ -148,10 +148,10 @@
 
 
 /* Collection route prioritizes quick scan and large touch targets. */
-.table-card { border-radius: 8px; }
+:is(.table-card) { border-radius: 8px; }
 .table-header-bar { min-height: 56px; padding: 12px 16px; }
-.full-width-table th { height: 44px; font-size: 12px; }
-.full-width-table td { height: 56px; font-size: 13px; }
+:is(.full-width-table th) { height: 44px; font-size: 12px; }
+:is(.full-width-table td) { height: 56px; font-size: 13px; }
 .action-cell button { min-height: 40px; }
 @media (max-width: 599px) { .table-header-bar { padding: 12px; } .record-count { font-size: 14px; } }
 
