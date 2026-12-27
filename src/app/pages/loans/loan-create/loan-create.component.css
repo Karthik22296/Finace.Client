@@ -31,3 +31,10 @@
   color: #111111; /* Changed from blue to match monochrome theme */
   font-size: 20px;
 }
+
+
+/* Loan creation calculation emphasis and mobile dialog ergonomics. */
+.calculation-panel { background: #f7f7f7; border-color: var(--color-border, #e2e2e2); }
+.calc-row { font-size: 13px; }
+.calc-row.highlight { font-size: 15px; }
+.daily-due { font-size: 20px; font-variant-numeric: tabular-nums; }
