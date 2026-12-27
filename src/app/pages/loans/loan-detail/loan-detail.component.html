@@ -46,7 +46,7 @@
         <mat-card-content>
           @if (loan.collections?.length) {
             <div class="collection-list">
-              @for (collection of loan.collections; track collection.id) {
+              @for (collection of loan.collections; track collection.collectionId) {
                 <div class="collection-row">
                   <div><strong>{{ collection.collectionCode || 'Collection' }}</strong><small>{{ collection.collectionDate | date:'mediumDate' }}</small></div>
                   <strong>{{ collection.amountPaid | currency:'INR' }}</strong>
