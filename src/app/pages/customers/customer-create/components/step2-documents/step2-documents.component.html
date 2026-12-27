@@ -47,7 +47,7 @@
                 <div class="kyc-upload-container">
 
                   <!-- Drag & Drop Upload Box -->
-                  <div class="dropzone-box" (click)="triggerUpload(idFileInput)">
+                  <div class="dropzone-box" role="button" tabindex="0" aria-label="Upload ID proof" (click)="triggerUpload(idFileInput)" (keydown.enter)="triggerUpload(idFileInput)" (keydown.space)="$event.preventDefault(); triggerUpload(idFileInput)">
                     <input type="file" #idFileInput (change)="idProofSelected.emit($event)" accept="image/*,application/pdf" class="hidden-file-input">
                     <div class="dropzone-icon-circle">
                       <mat-icon class="cloud-upload-icon">cloud_upload</mat-icon>
@@ -60,7 +60,7 @@
                   @if (idProofFile) {
                   <div class="uploaded-doc-preview-card">
                     <div class="preview-card-body">
-                      <!-- Mock Aadhaar Card Thumbnail Graphic -->
+                      <!-- Generic document preview; the actual file is uploaded separately. -->
                       <div class="doc-thumbnail-wrap" aria-label="Document preview"><mat-icon>description</mat-icon><span>Document preview</span></div>
 
                       <div class="uploaded-doc-info">
@@ -117,7 +117,7 @@
 
                 <div class="field-col flex-fill">
                   <label class="field-label">&nbsp;</label>
-                  <div class="dropzone-box inline-dropzone" (click)="triggerUpload(addFileInput)">
+                  <div class="dropzone-box inline-dropzone" role="button" tabindex="0" aria-label="Upload additional document" (click)="triggerUpload(addFileInput)" (keydown.enter)="triggerUpload(addFileInput)" (keydown.space)="$event.preventDefault(); triggerUpload(addFileInput)">
                     <input type="file" #addFileInput (change)="onAdditionalDocSelectedInternal($event, i)" accept="image/*,application/pdf" class="hidden-file-input">
                     @if (!doc.file) {
                       <mat-icon class="cloud-upload-icon-sm">cloud_upload</mat-icon>
@@ -185,7 +185,7 @@
               </div>
 
               <button mat-stroked-button type="button" class="btn-upload-photo" (click)="triggerUpload(fileInputStep2)">
-                Change Photo
+                {{ profilePhotoUrl ? 'Change Photo' : 'Upload Photo' }}
               </button>
               <input type="file" #fileInputStep2 (change)="photoSelected.emit($event)" accept="image/*" class="hidden-file-input">
             </mat-card-content>
