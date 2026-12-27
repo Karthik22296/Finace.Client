@@ -68,13 +68,14 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   editingAmount = '';
   editingAmountReason = '';
   physicalCashCount: number | null = null;
+  selectedDate = this.toLocalDateString(new Date());
   savingAmountIds = new Set<number>();
 
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
   }
 
-  displayedColumns: string[] = ['collectionCode', 'date', 'customer', 'collector', 'amount', 'status', 'actions'];
+  displayedColumns: string[] = ['collectionCode', 'date', 'customer', 'collector', 'paymentMode', 'amount', 'status', 'actions'];
   
   override filterValues = {
     collectionCode: '',
@@ -99,6 +100,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
       switch(property) {
         case 'customer': return item.customer?.fullName?.toLowerCase() || '';
         case 'collector': return item.collector?.userName?.toLowerCase() || item.collectorId || 'admin';
+        case 'paymentMode': return Number(item.paymentMode);
         case 'date': return item.collectionDate || '';
         case 'amount': return item.amountPaid || 0;
         case 'status': return item.verificationStatus || 0;
@@ -124,7 +126,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   }
 
   startAmountEdit(collection: Collection): void {
-    if (collection.collectionId === undefined || !this.canEditAmount(Number(collection.verificationStatus))) return;
+    if (collection.collectionId === undefined || this.isActionPending(collection.collectionId) || !this.canEditAmount(Number(collection.verificationStatus))) return;
     this.editingAmountId = collection.collectionId;
     this.editingAmount = String(collection.amountPaid ?? '');
     this.editingAmountReason = '';
@@ -149,7 +151,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   saveAmount(collection: Collection): void {
     const id = collection.collectionId;
     const amount = Number(this.editingAmount);
-    if (id === undefined || this.savingAmountIds.has(id)) return;
+    if (id === undefined || this.savingAmountIds.has(id) || this.pendingActionIds.has(id)) return;
     if (!Number.isFinite(amount) || amount <= 0 || !/^\d+(\.\d{1,2})?$/.test(this.editingAmount.trim())) {
       this.toast.error('Enter a valid amount greater than zero (up to 2 decimals).');
       return;
@@ -173,7 +175,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
         next: () => {
           collection.amountPaid = amount;
           collection.remarks = updatedRemarks;
-          this.cancelAmountEdit();
+          if (this.editingAmountId === id) this.cancelAmountEdit();
           this.updateTotalAmount();
           this.toast.success('Collection amount updated.');
           this.dataSource.data = [...this.dataSource.data];
@@ -211,6 +213,20 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     return this.dataSource.filteredData.filter(row => Number(row.verificationStatus) === 0).length;
   }
 
+  private toLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  onVerificationDateChange(value: string): void {
+    if (!value || value === this.selectedDate) return;
+    this.selectedDate = value;
+    this.physicalCashCount = null;
+    this.loadCollections();
+  }
+
   onPhysicalCashCount(value: string): void {
     const trimmed = value.trim();
     const parsed = trimmed === '' ? null : Number(trimmed);
@@ -224,7 +240,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     this.startLoading();
     const branchId = this.authService.currentUser()?.branchId ?? undefined;
     forkJoin({
-      collections: collectionGetAll(this.http, this.config.rootUrl, { branchId }),
+      collections: collectionGetAll(this.http, this.config.rootUrl, { date: this.selectedDate, branchId }),
       customers: customerGetAll(this.http, this.config.rootUrl, { branchId })
     }).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -258,11 +274,11 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   }
 
   isActionPending(id?: number): boolean {
-    return id !== undefined && this.pendingActionIds.has(id);
+    return id !== undefined && (this.pendingActionIds.has(id) || this.savingAmountIds.has(id));
   }
 
   private runCollectionAction(id: number, request: Observable<unknown>, successMessage: string, errorMessage: string): void {
-    if (this.pendingActionIds.has(id)) return;
+    if (this.pendingActionIds.has(id) || this.savingAmountIds.has(id)) return;
     this.pendingActionIds.add(id);
     this.cdr.markForCheck();
     request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
@@ -292,6 +308,16 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
         this.runCollectionAction(id, collectionReject(this.http, this.config.rootUrl, { id, body: { reason: reason.trim() } }), 'Collection rejected', 'Failed to reject collection');
       }
     });
+  }
+
+  getPaymentModeName(paymentMode: number | undefined): string {
+    switch (Number(paymentMode)) {
+      case 0: return 'Cash';
+      case 1: return 'UPI';
+      case 2: return 'Bank Transfer';
+      case 3: return 'Cheque';
+      default: return 'Unknown';
+    }
   }
 
   getStatusName(status: number | undefined): string {
