@@ -141,7 +141,7 @@ export class CustomerCreateComponent implements OnInit {
   customerForm = this.fb.group({
     customerType: ['Individual', Validators.required],
     title: ['Mr.', Validators.required],
-    fullName: ['', [Validators.required, Validators.minLength(3), Validators.pattern('^[a-zA-Z\\s]+$')]],
+    fullName: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[\\p{L}\\p{M}][\\p{L}\\p{M}\\s.'’-]*$/u)]],
     dateOfBirth: [null as Date | null, Validators.required],
     gender: ['Male', Validators.required],
     mobilePrefix: ['+91'],
@@ -196,6 +196,13 @@ export class CustomerCreateComponent implements OnInit {
       },
       error: () => this.toastService.error('Unable to load branches. Please try again.')
     });
+  }
+
+  private toLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   get selectedBranchName(): string {
@@ -369,7 +376,7 @@ export class CustomerCreateComponent implements OnInit {
         fullName: formValue.fullName ? `${formValue.title || ''} ${formValue.fullName}`.trim() : '',
         mobileNumber: formValue.mobileNumber!,
         address: fullAddress,
-        dateOfBirth: formValue.dateOfBirth ? new Date(formValue.dateOfBirth).toISOString() : undefined,
+        dateOfBirth: formValue.dateOfBirth ? this.toLocalDateString(formValue.dateOfBirth) : undefined,
         gender: formValue.gender,
         alternateNumber: formValue.alternateNumber || null,
         occupationType: formValue.customerType || 'Individual',
