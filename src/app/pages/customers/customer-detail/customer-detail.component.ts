@@ -68,21 +68,28 @@ export class CustomerDetailComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    const parsedId = idParam ? Number(idParam) : NaN;
-    if (Number.isInteger(parsedId) && parsedId > 0) {
-      this.customerId = parsedId;
-      this.loadCustomer();
-    } else {
-      this.error = 'Invalid customer ID';
-      this.isLoading = false;
-    }
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const parsedId = Number(params.get('id'));
+      if (Number.isInteger(parsedId) && parsedId > 0) {
+        this.customerId = parsedId;
+        this.customer = null;
+        this.customerLoans = [];
+        this.documents = [];
+        this.error = null;
+        this.loadCustomer();
+      } else {
+        this.error = 'Invalid customer ID';
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   loadCustomer(): void {
     if (!this.customerId) return;
 
     this.isLoading = true;
+    this.error = null;
     customerGetById(this.http, this.config.rootUrl, { id: this.customerId })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
