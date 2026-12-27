@@ -76,15 +76,21 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   
   override filterValues = {
     collectionCode: '',
-    customer: ''
+    customer: '',
+    collector: '',
+    status: ''
   };
 
   ngOnInit(): void {
     this.dataSource.filterPredicate = (data: Collection, filter: string) => {
       const searchTerms = JSON.parse(filter);
       const customerName = data.customer?.fullName || '';
+      const collectorName = data.collector?.userName || data.collectorId || 'admin';
+      const statusName = this.getStatusName(Number(data.verificationStatus));
       return (data.collectionCode || '').toLowerCase().includes(searchTerms.collectionCode)
-          && customerName.toLowerCase().includes(searchTerms.customer);
+          && customerName.toLowerCase().includes(searchTerms.customer)
+          && collectorName.toLowerCase().includes(searchTerms.collector)
+          && statusName.toLowerCase().includes(searchTerms.status);
     };
     
     this.dataSource.sortingDataAccessor = (item, property) => {
@@ -132,7 +138,7 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     const id = collection.collectionId;
     const amount = Number(this.editingAmount);
     if (id === undefined || this.savingAmountIds.has(id)) return;
-    if (!Number.isFinite(amount) || amount <= 0 || !/^\\d+(\\.\\d{1,2})?$/.test(this.editingAmount.trim())) {
+    if (!Number.isFinite(amount) || amount <= 0 || !/^\d+(\.\d{1,2})?$/.test(this.editingAmount.trim())) {
       this.toast.error('Enter a valid amount greater than zero (up to 2 decimals).');
       return;
     }
