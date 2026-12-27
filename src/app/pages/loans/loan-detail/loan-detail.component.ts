@@ -35,13 +35,18 @@ export class LoanDetailComponent implements OnInit {
   error = '';
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!Number.isInteger(id) || id <= 0) {
-      this.error = 'Invalid loan ID.';
-      this.isLoading = false;
-      return;
-    }
-    this.loadLoan(id);
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = Number(params.get('id'));
+      if (!Number.isInteger(id) || id <= 0) {
+        this.loan = null;
+        this.error = 'Invalid loan ID.';
+        this.isLoading = false;
+        this.cdr.markForCheck();
+        return;
+      }
+      this.loan = null;
+      this.loadLoan(id);
+    });
   }
 
   loadLoan(id = Number(this.route.snapshot.paramMap.get('id'))): void {
