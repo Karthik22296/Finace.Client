@@ -53,7 +53,7 @@
 }
 
 html, body { height: 100%; }
-body { 
+:is(body) { 
     margin: 0; 
     font-family: Roboto, "Helvetica Neue", sans-serif; 
     /* White base — main-layout applies --color-page to its own content area */
@@ -179,7 +179,7 @@ body .mat-mdc-tab .mdc-tab-indicator__content--underline {
 
 
 /* Consolidated microfinance design tokens and responsive defaults. */
-:root {
+:is(:root) {
   color-scheme: light;
   --color-page: #f7f7f7;
   --color-surface: #fff;
@@ -193,7 +193,7 @@ body .mat-mdc-tab .mdc-tab-indicator__content--underline {
   --radius-xl: 10px;
   --space-page: 32px;
 }
-html, body { min-height: 100%; }
+:is(html, body) { min-height: 100%; }
 body { background: var(--color-page); color: var(--color-text); }
 button, input, select, textarea { font: inherit; }
 :focus-visible { outline: 2px solid #333; outline-offset: 2px; }
