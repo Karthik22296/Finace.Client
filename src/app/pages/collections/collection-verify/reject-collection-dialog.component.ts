@@ -40,7 +40,7 @@ export class RejectCollectionDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<RejectCollectionDialogComponent>);
 
   form = this.fb.group({
-    reason: ['', [Validators.required, Validators.pattern(/\\S/), Validators.maxLength(500)]]
+    reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]]
   });
 
   submit(): void {
