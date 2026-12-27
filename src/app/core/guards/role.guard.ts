@@ -9,7 +9,14 @@ function hasRequiredRole(authService: AuthService, expectedRoles: string[]): boo
 
   const currentRole = authService.getRole();
   const currentUser = authService.currentUser();
-  const userRoles = currentUser?.roles?.length ? currentUser.roles : (currentRole ? [currentRole] : []);
+  let userRoles: string[];
+  if (currentUser?.roles?.length) {
+    userRoles = currentUser.roles;
+  } else if (currentRole) {
+    userRoles = [currentRole];
+  } else {
+    userRoles = [];
+  }
 
   return expectedRoles.some(expected =>
     userRoles.some(r => r.toLowerCase() === expected.toLowerCase())
@@ -20,8 +27,8 @@ function hasRequiredRole(authService: AuthService, expectedRoles: string[]): boo
   providedIn: 'root'
 })
 export class RoleGuard implements CanActivate {
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   canActivate(route: ActivatedRouteSnapshot): boolean | UrlTree {
     const expectedRoles = (route.data?.['roles'] as string[]) || [];

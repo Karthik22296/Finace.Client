@@ -127,7 +127,7 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
   }
 
   clearCustomerFilter(): void {
-    this.router.navigate(['/loans']);
+    void this.router.navigate(['/loans']);
   }
 
   async openCreateLoanDialog() {

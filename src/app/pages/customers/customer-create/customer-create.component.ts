@@ -355,7 +355,7 @@ export class CustomerCreateComponent implements OnInit {
   private finishCustomerCreation(): void {
     this.isLoading = false;
     if (this.dialogRef) this.dialogRef.close(true);
-    else this.router.navigate(['/customers']);
+    else void this.router.navigate(['/customers']);
   }
 
   onCancel(): void {

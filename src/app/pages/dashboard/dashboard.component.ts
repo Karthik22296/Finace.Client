@@ -76,7 +76,13 @@ export class DashboardComponent implements OnInit {
   // ── Lifecycle ──────────────────────────────────────────────
   ngOnInit(): void {
     const h = new Date().getHours();
-    this.greeting = h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening';
+    if (h < 12) {
+      this.greeting = 'Good Morning';
+    } else if (h < 17) {
+      this.greeting = 'Good Afternoon';
+    } else {
+      this.greeting = 'Good Evening';
+    }
     const role = this.authService.getRole();
     const sessionUser = this.authService.currentUser();
     this.userName = sessionUser?.fullName || (role === 'Admin' ? 'Administrator' : 'Collector');
@@ -171,12 +177,12 @@ export class DashboardComponent implements OnInit {
       portfolio: '/loans'
     };
     if (routes[type]) {
-      this.router.navigate([routes[type]]);
+      void this.router.navigate([routes[type]]);
     }
   }
 
   openNewCustomerDialog(): void {
-    this.router.navigate(['/customers/new']);
+    void this.router.navigate(['/customers/new']);
   }
 
   async openNewLoanDialog(): Promise<void> {

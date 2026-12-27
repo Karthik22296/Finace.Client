@@ -160,8 +160,8 @@
 
 <!-- Profile Modal Backdrop & Card -->
 @if (showProfileModal) {
-<div class="profile-backdrop" (click)="closeProfileModal()">
-  <div class="profile-card" (click)="$event.stopPropagation()">
+<div class="profile-backdrop" role="presentation" (click)="closeProfileModal()" (keydown)="onProfileBackdropKeydown($event)">
+  <div class="profile-card" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title" tabindex="-1" (click)="$event.stopPropagation()">
     <div class="profile-card-header">
       <div class="profile-avatar-lg">
         @if (userAvatarUrl) {
@@ -176,7 +176,7 @@
         <input type="file" #fileInput hidden accept="image/*" (change)="onUploadPhoto($event)" />
       </div>
       <div class="profile-user-details">
-        <h2>{{ userName }}</h2>
+        <h2 id="profile-dialog-title">{{ userName }}</h2>
         <span class="profile-role-badge">{{ userRole }}</span>
       </div>
       <button mat-icon-button class="close-btn" (click)="closeProfileModal()"><mat-icon>close</mat-icon></button>

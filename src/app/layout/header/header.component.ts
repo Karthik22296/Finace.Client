@@ -225,14 +225,14 @@ export class HeaderComponent implements OnInit {
     if (!id) return;
     this.showSearchOverlay = false;
     this.searchQuery = '';
-    this.router.navigate(['/customers', id]);
+    void this.router.navigate(['/customers', id]);
   }
 
   navigateToLoan(id: number | undefined): void {
     if (!id) return;
     this.showSearchOverlay = false;
     this.searchQuery = '';
-    this.router.navigate(['/loans', id]);
+    void this.router.navigate(['/loans', id]);
   }
 
   // ── Dialogs ────────────────────────────────────────────────
@@ -242,6 +242,12 @@ export class HeaderComponent implements OnInit {
 
   closeProfileModal(): void {
     this.showProfileModal = false;
+  }
+
+  onProfileBackdropKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.closeProfileModal();
+    }
   }
 
   onUploadPhoto(event: Event): void {
