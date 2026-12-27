@@ -73,7 +73,7 @@
                 <button mat-icon-button type="button" aria-label="Cancel amount edit" (click)="cancelAmountEdit()" [disabled]="isAmountSaving(element.collectionId)"><mat-icon>close</mat-icon></button>
               </div>
             } @else {
-              <button type="button" class="amount-display" (click)="startAmountEdit(element)" [disabled]="![0, 1].includes(element.verificationStatus ?? -1)" [attr.aria-label]="'Edit amount ' + (element.amountPaid | number:'1.2-2') + ' for ' + element.collectionCode" title="Click to edit amount">
+              <button type="button" class="amount-display" (click)="startAmountEdit(element)" [disabled]="!canEditAmount(element.verificationStatus)" [attr.aria-label]="'Edit amount ' + (element.amountPaid | number:'1.2-2') + ' for ' + element.collectionCode" title="Click to edit amount">
                 ₹{{element.amountPaid | number:'1.2-2'}}
                 @if (element.verificationStatus === 0 || element.verificationStatus === 1) { <mat-icon>edit</mat-icon> }
               </button>
