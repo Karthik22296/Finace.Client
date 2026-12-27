@@ -147,17 +147,12 @@ export class CustomerCreateComponent implements OnInit {
     mobilePrefix: ['+91'],
     mobileNumber: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
     alternatePrefix: ['+91'],
-    alternateNumber: ['', [Validators.pattern('^[0-9]{10}$')]],
-    email: ['', [Validators.email]],
-    maritalStatus: [''],
-    addressLine1: ['', Validators.required],
+    alternateNumber: ['', [Validators.pattern('^[0-9]{10}$')]],    addressLine1: ['', Validators.required],
     addressLine2: [''],
     city: ['', Validators.required],
     state: ['Tamil Nadu', Validators.required],
     pincode: ['', [Validators.required, Validators.pattern('^[0-9]{6}$')]],
-    branchId: [null as number | null, Validators.required],
-    notes: [''],
-
+    branchId: [null as number | null, Validators.required],
     idType: ['', Validators.required],
     idNumber: ['', Validators.required]
   });
