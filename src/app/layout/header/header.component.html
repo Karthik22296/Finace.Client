@@ -14,14 +14,14 @@
   </div>
 
   <!-- Center: Search Bar + Live Result Overlay -->
-  <div class="toolbar-search">
+  <div class="toolbar-search" (focusout)="onSearchContainerFocusOut($event)">
     <div class="search-bar">
       <mat-icon class="search-icon">search</mat-icon>
       <input class="search-input"
              [(ngModel)]="searchQuery"
              (input)="onSearchInput()"
              (focus)="onSearchFocus()"
-             (blur)="closeSearchOverlay()"
+             (focusout)="onSearchContainerFocusOut($event)"
              placeholder="Search customer, loan, or receipt..." />
       <span class="search-shortcut">Ctrl + K</span>
     </div>
