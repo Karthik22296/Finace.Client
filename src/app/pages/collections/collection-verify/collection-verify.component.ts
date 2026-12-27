@@ -66,6 +66,8 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
   private pendingActionIds = new Set<number>();
   editingAmountId: number | null = null;
   editingAmount = '';
+  editingAmountReason = '';
+  physicalCashCount: number | null = null;
   savingAmountIds = new Set<number>();
 
   goBack(): void {
@@ -125,12 +127,14 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     if (collection.collectionId === undefined || !this.canEditAmount(Number(collection.verificationStatus))) return;
     this.editingAmountId = collection.collectionId;
     this.editingAmount = String(collection.amountPaid ?? '');
+    this.editingAmountReason = '';
     this.cdr.markForCheck();
   }
 
   cancelAmountEdit(): void {
     this.editingAmountId = null;
     this.editingAmount = '';
+    this.editingAmountReason = '';
     this.cdr.markForCheck();
   }
 
@@ -146,9 +150,13 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
       this.toast.error('Enter a valid amount greater than zero (up to 2 decimals).');
       return;
     }
+    if (amount !== Number(collection.amountPaid ?? 0) && !this.editingAmountReason.trim()) {
+      this.toast.error('Enter a reason when changing the agent-entered amount.');
+      return;
+    }
     this.savingAmountIds.add(id);
     this.cdr.markForCheck();
-    collectionUpdate(this.http, this.config.rootUrl, { id, body: { amountPaid: amount } })
+    collectionUpdate(this.http, this.config.rootUrl, { id, body: { amountPaid: amount, remarks: this.editingAmountReason.trim() || collection.remarks || undefined } })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
         this.savingAmountIds.delete(id);
         this.cdr.markForCheck();
@@ -172,8 +180,29 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
 
   updateTotalAmount(): void {
     this.totalAmount = this.dataSource.filteredData
-      .map(t => t.amountPaid || 0)
-      .reduce((acc, value) => acc + value, 0);
+      .filter(row => Number(row.verificationStatus) !== 3)
+      .reduce((sum, row) => sum + Number(row.amountPaid ?? 0), 0);
+  }
+
+  get verifiedTotal(): number {
+    return this.dataSource.filteredData
+      .filter(row => Number(row.verificationStatus) === 1 || Number(row.verificationStatus) === 2)
+      .reduce((sum, row) => sum + Number(row.amountPaid ?? 0), 0);
+  }
+
+  get variance(): number | null {
+    return this.physicalCashCount === null || !Number.isFinite(this.physicalCashCount)
+      ? null
+      : this.physicalCashCount - this.totalAmount;
+  }
+
+  get unresolvedCount(): number {
+    return this.dataSource.filteredData.filter(row => Number(row.verificationStatus) === 0).length;
+  }
+
+  onPhysicalCashCount(value: string): void {
+    this.physicalCashCount = value.trim() === '' ? null : Number(value);
+    this.cdr.markForCheck();
   }
 
   loadCollections() {
@@ -265,8 +294,6 @@ export class CollectionVerifyComponent extends BaseTableComponent<Collection> im
     }
   }
 
-  getTotalAmount() {
-    return this.dataSource.filteredData.map(t => t.amountPaid || 0).reduce((acc, value) => acc + value, 0);
-  }
+  getTotalAmount() { return this.totalAmount; }
 }
 
