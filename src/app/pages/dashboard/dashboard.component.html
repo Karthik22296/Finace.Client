@@ -225,7 +225,9 @@
             </tr>
           </thead>
           <tbody>
-            @if (hasDashboardError) {
+            @if (isLoading) {
+              <tr><td colspan="5" class="activity-empty">Loading recent activity…</td></tr>
+            } @else if (hasDashboardError) {
               <tr><td colspan="5" class="activity-empty">Activity data is unavailable.</td></tr>
             } @else if (recentActivities.length === 0) {
               <tr><td colspan="5" class="activity-empty">No recent activity to display.</td></tr>
@@ -266,7 +268,9 @@
           <span class="view-all-link">Today</span>
         </div>
         <div class="reminder-list">
-          @if (remindersError) {
+          @if (isRemindersLoading) {
+            <div class="empty-state" role="status"><mat-spinner diameter="24"></mat-spinner><p>Loading reminders…</p></div>
+          } @else if (remindersError) {
             <div class="empty-state"><mat-icon>error_outline</mat-icon><p>Reminders are unavailable. Please try again later.</p></div>
           } @else if (reminders.length === 0) {
             <div class="empty-state"><mat-icon>event_available</mat-icon><p>No reminders scheduled.</p></div>
