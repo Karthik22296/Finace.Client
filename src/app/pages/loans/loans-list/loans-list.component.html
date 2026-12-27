@@ -5,9 +5,12 @@
     </button>
     <div class="header-titles">
       <h1>Loans</h1>
-      <p>Manage and view all active and closed loans</p>
+      <p>{{ customerIdFilter ? 'Loan history for customer #' + customerIdFilter : 'Manage and view all active and closed loans' }}</p>
     </div>
     <div class="header-actions">
+      @if (customerIdFilter) {
+        <button mat-stroked-button (click)="clearCustomerFilter()">Clear customer filter</button>
+      }
       <button mat-flat-button color="primary" (click)="openCreateLoanDialog()">
         <mat-icon>add</mat-icon>
         New Loan
