@@ -9,135 +9,127 @@
         <p>ID: {{ customer.customerId | customerCode }} • {{ customer.isActive ? 'Active' : 'Inactive' }}</p>
       </div>
     } @else {
-      <div class="header-titles">
-        <h1>Loading...</h1>
-      </div>
+      <div class="header-titles"><h1>{{ isLoading ? 'Loading customer...' : 'Customer details' }}</h1></div>
     }
     @if (customer) {
       <div class="header-actions">
         <button mat-flat-button color="primary" (click)="openCreateLoan()">
-          <mat-icon>add</mat-icon>
-          New Loan
+          <mat-icon>add</mat-icon> New Loan
         </button>
       </div>
     }
   </div>
 
   @if (isLoading) {
-    <div class="loading-shade">
-      <mat-spinner diameter="40"></mat-spinner>
-    </div>
+    <div class="loading-shade"><mat-spinner diameter="40"></mat-spinner></div>
   }
 
   @if (error) {
-    <div class="error-shade">
+    <div class="error-shade" role="alert">
       <mat-icon color="warn">error_outline</mat-icon>
       <p>{{ error }}</p>
       <button mat-button routerLink="/customers">Go Back</button>
+      <button mat-stroked-button (click)="loadCustomer()">Retry</button>
     </div>
   }
 
   @if (!isLoading && customer) {
-  <div class="detail-content">
-    
-    <!-- Customer Info Card -->
-    <mat-card class="profile-card mat-elevation-z1">
-      <mat-card-content>
-        <div class="profile-grid">
-          <div class="info-group">
-            <label>Mobile Number</label>
-            <p>{{ customer.mobileNumber | phoneFormat }}</p>
+    <div class="detail-content">
+      <mat-card class="profile-card mat-elevation-z1">
+        <mat-card-content>
+          <div class="profile-grid">
+            <div class="info-group"><label>Mobile Number</label><p>{{ customer.mobileNumber | phoneFormat }}</p></div>
+            <div class="info-group"><label>Alternate Number</label><p>{{ customer.alternateNumber ? (customer.alternateNumber | phoneFormat) : 'N/A' }}</p></div>
+            <div class="info-group"><label>Date of Birth</label><p>{{ customer.dateOfBirth ? (customer.dateOfBirth | date:'mediumDate') : 'N/A' }}</p></div>
+            <div class="info-group"><label>Gender</label><p>{{ customer.gender || 'N/A' }}</p></div>
+            <div class="info-group"><label>Occupation</label><p>{{ customer.occupationType || 'N/A' }}</p></div>
+            <div class="info-group">
+              <label>ID Proof</label>
+              <p>{{ customer.idProofType ? customer.idProofType + ' (•••• •••• ' + ((customer.idProofNumber || '') | slice:-4) + ')' : 'N/A' }}</p>
+            </div>
+            <div class="info-group"><label>Registered Date</label><p>{{ customer.createdAt | date:'mediumDate' }}</p></div>
+            <div class="info-group full-width"><label>Address</label><p>{{ customer.address || 'No address provided' }}</p></div>
           </div>
-          <div class="info-group">
-            <label>Alternate Number</label>
-            <p>{{ customer.alternateNumber ? (customer.alternateNumber | phoneFormat) : 'N/A' }}</p>
-          </div>
-          <div class="info-group">
-            <label>Date of Birth</label>
-            <p>{{ customer.dateOfBirth ? (customer.dateOfBirth | date:'mediumDate') : 'N/A' }}</p>
-          </div>
-          <div class="info-group">
-            <label>Gender</label>
-            <p>{{ customer.gender || 'N/A' }}</p>
-          </div>
-          <div class="info-group">
-            <label>Occupation</label>
-            <p>{{ customer.occupationType || 'N/A' }}</p>
-          </div>
-          <div class="info-group">
-            <label>ID Proof</label>
-            <p>{{ customer.idProofType ? customer.idProofType + ' (' + customer.idProofNumber + ')' : 'N/A' }}</p>
-          </div>
-          <div class="info-group">
-            <label>Registered Date</label>
-            <p>{{ customer.createdAt | date:'mediumDate' }}</p>
-          </div>
-          <div class="info-group full-width">
-            <label>Address</label>
-            <p>{{ customer.address || 'No address provided' }}</p>
-          </div>
-        </div>
-      </mat-card-content>
-    </mat-card>
+        </mat-card-content>
+      </mat-card>
 
-    <!-- Tabs for Loans and Ledger -->
-    <mat-card class="tabs-card mat-elevation-z1">
-      <mat-tab-group animationDuration="0ms">
-        <mat-tab label="Active Loans">
-          <div class="tab-content placeholder-content">
-            <mat-icon class="placeholder-icon">monetization_on</mat-icon>
-            <h3>Loan Management</h3>
-            <p>Loan origination and status tracking will be implemented in Phase 4.</p>
-          </div>
-        </mat-tab>
-        <mat-tab label="Ledger & Statements">
-          <div class="tab-content placeholder-content">
-            <mat-icon class="placeholder-icon">receipt</mat-icon>
-            <h3>Ledger Statements</h3>
-            <p>Detailed day-by-day ledgers will be available in Phase 6.</p>
-          </div>
-        </mat-tab>
-        <mat-tab label="KYC Documents">
-          <div class="tab-content" style="padding: 16px;">
-            @if (isLoadingDocuments) {
-              <div style="display: flex; justify-content: center; padding: 20px;">
-                <mat-spinner diameter="30"></mat-spinner>
-              </div>
-            }
-            
-            @if (!isLoadingDocuments && documents.length === 0) {
-              <div class="placeholder-content">
-                <mat-icon class="placeholder-icon">folder_open</mat-icon>
-                <h3>No Documents</h3>
-                <p>No KYC or additional documents have been uploaded for this customer.</p>
-              </div>
-            }
-
-            @if (!isLoadingDocuments && documents.length > 0) {
-            <div class="docs-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px;">
-              @for (doc of documents; track doc.id) {
-              <mat-card class="doc-card" style="box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid var(--color-border-light);">
-                <mat-card-header style="padding: 12px; border-bottom: 1px solid var(--color-border-light);">
-                  <div mat-card-avatar style="background-color: #f0f7ff; color: var(--color-primary); display: flex; justify-content: center; align-items: center; border-radius: 4px;">
-                    <mat-icon>insert_drive_file</mat-icon>
-                  </div>
-                  <mat-card-title style="font-size: 14px; margin-bottom: 4px; word-break: break-all;">{{ doc.originalFileName }}</mat-card-title>
-                  <mat-card-subtitle style="font-size: 12px;">{{ doc.documentType }}</mat-card-subtitle>
-                </mat-card-header>
-                <mat-card-actions style="padding: 8px 12px; display: flex; justify-content: flex-end;">
-                  <button mat-button color="primary" (click)="downloadDocument(doc)">
-                    <mat-icon>download</mat-icon> Download
-                  </button>
-                </mat-card-actions>
-              </mat-card>
+      <mat-card class="tabs-card mat-elevation-z1">
+        <mat-tab-group animationDuration="0ms">
+          <mat-tab label="Loans">
+            <div class="tab-content">
+              @if (customer.loans?.length) {
+                <div class="customer-loans-list">
+                  @for (loan of customer.loans; track loan.loanId) {
+                    <mat-card class="doc-card">
+                      <mat-card-content>
+                        <div class="review-grid-2col">
+                          <div class="info-group"><label>Loan Number</label><p>{{ loan.loanNumber }}</p></div>
+                          <div class="info-group"><label>Status</label><p>{{ loan.isClosed ? 'Closed' : 'Active' }}</p></div>
+                          <div class="info-group"><label>Principal</label><p>{{ loan.loanAmount | currency:'INR' }}</p></div>
+                          <div class="info-group"><label>Outstanding</label><p>{{ loan.balanceAmount | currency:'INR' }}</p></div>
+                          <div class="info-group"><label>Daily Due</label><p>{{ loan.dailyDueAmount | currency:'INR' }}</p></div>
+                          <div class="info-group"><label>Start Date</label><p>{{ loan.startDate | date:'mediumDate' }}</p></div>
+                        </div>
+                        @if (loan.loanId) {
+                          <div class="loan-card-actions">
+                            <button mat-stroked-button [routerLink]="['/loans', loan.loanId]">View loan details</button>
+                          </div>
+                        }
+                      </mat-card-content>
+                    </mat-card>
+                  }
+                </div>
+              } @else {
+                <div class="placeholder-content">
+                  <mat-icon class="placeholder-icon">account_balance_wallet</mat-icon>
+                  <h3>No Loans Found</h3>
+                  <p>This customer does not have any loan records yet.</p>
+                  <button mat-flat-button color="primary" (click)="openCreateLoan()">Create Loan</button>
+                </div>
               }
             </div>
-            }
-          </div>
-        </mat-tab>
-      </mat-tab-group>
-    </mat-card>
-
-  </div>
+          </mat-tab>
+          <mat-tab label="Ledger & Statements">
+            <div class="tab-content placeholder-content">
+              <mat-icon class="placeholder-icon">receipt_long</mat-icon>
+              <h3>Customer Ledger</h3>
+              <p>Download the customer's ledger statement for recorded transactions.</p>
+              <button mat-flat-button color="primary" (click)="downloadLedgerStatement()" [disabled]="isLedgerLoading">
+                @if (isLedgerLoading) { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>download</mat-icon> }
+                {{ isLedgerLoading ? 'Generating...' : 'Download Ledger PDF' }}
+              </button>
+            </div>
+          </mat-tab>
+          <mat-tab label="KYC Documents">
+            <div class="tab-content">
+              @if (isLoadingDocuments) {
+                <div class="loading-shade"><mat-spinner diameter="30"></mat-spinner></div>
+              } @else if (documents.length === 0) {
+                <div class="placeholder-content">
+                  <mat-icon class="placeholder-icon">folder_open</mat-icon>
+                  <h3>No Documents</h3>
+                  <p>No KYC or additional documents have been uploaded for this customer.</p>
+                </div>
+              } @else {
+                <div class="docs-grid">
+                  @for (doc of documents; track doc.id) {
+                    <mat-card class="doc-card">
+                      <mat-card-header>
+                        <div mat-card-avatar><mat-icon>insert_drive_file</mat-icon></div>
+                        <mat-card-title>{{ doc.originalFileName }}</mat-card-title>
+                        <mat-card-subtitle>{{ doc.documentType }}</mat-card-subtitle>
+                      </mat-card-header>
+                      <mat-card-actions align="end">
+                        <button mat-button (click)="downloadDocument(doc)"><mat-icon>download</mat-icon> Download</button>
+                      </mat-card-actions>
+                    </mat-card>
+                  }
+                </div>
+              }
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+      </mat-card>
+    </div>
   }
 </div>
