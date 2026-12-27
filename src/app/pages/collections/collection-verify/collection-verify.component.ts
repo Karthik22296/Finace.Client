@@ -9,6 +9,7 @@ import {
   inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -40,6 +41,7 @@ import { RejectCollectionDialogComponent } from './reject-collection-dialog.comp
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     MatTableModule,
     MatButtonModule,
     MatIconModule,
@@ -307,6 +309,36 @@ export class CollectionVerifyComponent implements OnInit {
       case 3: return 'Cheque';
       default: return 'Unknown';
     }
+  }
+
+  isUpiPayment(paymentMode: number | undefined): boolean {
+    return Number(paymentMode) === 1;
+  }
+
+  getPaymentModeIcon(paymentMode: number | undefined): string {
+    switch (Number(paymentMode)) {
+      case 0: return 'payments';
+      case 1: return 'phone_android';
+      default: return 'account_balance';
+    }
+  }
+
+  isPendingStatus(status: number | undefined): boolean {
+    return Number(status) === 0;
+  }
+
+  isVerifiedStatus(status: number | undefined): boolean {
+    return Number(status) === 1;
+  }
+
+  isRejectedStatus(status: number | undefined): boolean {
+    return Number(status) === 3;
+  }
+
+  getStatusIcon(status: number | undefined): string {
+    if (this.isPendingStatus(status)) return 'schedule';
+    if (this.isRejectedStatus(status)) return 'cancel';
+    return 'check_circle';
   }
 
   getStatusName(status: number | undefined): string {
