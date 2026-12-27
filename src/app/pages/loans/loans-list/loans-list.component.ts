@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { RouterModule, Router } from '@angular/router';
 import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
 import { HttpClient } from '@angular/common/http';
@@ -47,8 +48,11 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
   private dialog = inject(MatDialog);
   private location = inject(Location);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
+
+  customerIdFilter: number | null = null;
 
   goBack(): void {
     navigateBack(this.location, this.router, '/dashboard');
@@ -63,6 +67,9 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
   };
 
   ngOnInit(): void {
+    const customerId = Number(this.route.snapshot.queryParamMap.get('customerId'));
+    this.customerIdFilter = Number.isInteger(customerId) && customerId > 0 ? customerId : null;
+
     // Custom filter predicate for multi-column search
     this.dataSource.filterPredicate = (data: Loan, filter: string) => {
       const searchTerms = JSON.parse(filter);
@@ -83,7 +90,7 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
 
   loadLoans() {
     this.startLoading();
-    loanGetAll(this.http, this.config.rootUrl)
+    loanGetAll(this.http, this.config.rootUrl, this.customerIdFilter ? { customerId: this.customerIdFilter } : undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async (response) => {
@@ -97,6 +104,10 @@ export class LoansListComponent extends BaseTableComponent<Loan> implements OnIn
           this.cdr.markForCheck();
         }
       });
+  }
+
+  clearCustomerFilter(): void {
+    this.router.navigate(['/loans']);
   }
 
   async openCreateLoanDialog() {
