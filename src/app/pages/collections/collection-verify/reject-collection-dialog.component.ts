@@ -20,6 +20,9 @@ import { MatButtonModule } from '@angular/material/button';
           @if (form.controls.reason.hasError('required')) {
             <mat-error>A rejection reason is required.</mat-error>
           }
+          @if (form.controls.reason.hasError('pattern')) {
+            <mat-error>Enter a reason containing at least one non-space character.</mat-error>
+          }
           @if (form.controls.reason.hasError('maxlength')) {
             <mat-error>Reason must be 500 characters or fewer.</mat-error>
           }
@@ -37,7 +40,7 @@ export class RejectCollectionDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<RejectCollectionDialogComponent>);
 
   form = this.fb.group({
-    reason: ['', [Validators.required, Validators.maxLength(500)]]
+    reason: ['', [Validators.required, Validators.pattern(/\\S/), Validators.maxLength(500)]]
   });
 
   submit(): void {
