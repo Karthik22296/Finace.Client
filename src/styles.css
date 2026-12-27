@@ -2,6 +2,7 @@
 @import url('./styles/table-layout.css');
 @import url('./styles/page-layout.css');
 @import url('./styles/dialog-layout.css');
+@import url('./styles/customer-create.css');
 
 :root {
   --color-page: #f7f7f7;
