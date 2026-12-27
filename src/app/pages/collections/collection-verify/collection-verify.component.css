@@ -559,7 +559,7 @@
   box-shadow: 0 0 0 2px rgba(17, 17, 17, .08);
 }
 
-.difference-metric > strong {
+.difference-metric.difference-short > strong {
   color: #b3261e;
 }
 
