@@ -542,7 +542,7 @@ describe('AuthService', () => {
     expect(service.isTokenExpired()).toBeTrue();
   });
 
-  it('keeps the user null when refresh succeeds with an unreadable JWT payload', (done) => {
+  it('builds a safe empty-role user when refresh succeeds with an unreadable JWT payload', (done) => {
     const unreadableToken = 'header.!!!.signature';
     localStorage.setItem('auth_token', unreadableToken);
     localStorage.setItem('refresh_token', 'refresh-original');
@@ -551,7 +551,7 @@ describe('AuthService', () => {
     service.refreshToken().subscribe({
       next: token => {
         expect(token).toBe(unreadableToken);
-        expect(service.currentUser()).toBeNull();
+        expect(service.currentUser()).toEqual(jasmine.objectContaining({ role: '', roles: [], branchId: null }));
         done();
       },
       error: done.fail
