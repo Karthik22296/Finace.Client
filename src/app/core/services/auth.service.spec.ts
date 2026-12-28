@@ -633,4 +633,48 @@ describe('AuthService', () => {
     expect(service.hasValidToken()).toBeFalse();
   });
 
+  it('registers a user through the authenticated registration endpoint', (done) => {
+    const requestBody = {
+      email: 'manager@example.test',
+      fullName: 'Branch Manager',
+      password: 'password123',
+      role: 'Manager',
+      branchId: 4
+    };
+
+    createService().register(requestBody).subscribe({
+      next: result => {
+        expect(result).toBeTrue();
+        done();
+      },
+      error: done.fail
+    });
+
+    const request = http.expectOne(`${rootUrl}/api/auth/register`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(requestBody);
+    request.flush(new Blob([JSON.stringify({ message: 'User registered successfully.' })]));
+  });
+
+  it('returns a readable error when registration is rejected by the API', (done) => {
+    createService().register({
+      email: 'agent@example.test',
+      fullName: 'Field Agent',
+      password: 'password123',
+      role: 'Agent',
+      branchId: 4
+    }).subscribe({
+      next: () => done.fail('Expected registration to be rejected'),
+      error: error => {
+        expect(error.message).toContain('Unable to register');
+        done();
+      }
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/register`).flush(new Blob(['Forbidden']), {
+      status: 403,
+      statusText: 'Forbidden'
+    });
+  });
+
 });
