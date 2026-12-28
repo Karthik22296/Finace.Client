@@ -21,7 +21,7 @@ describe('RoleGuard', () => {
   });
 
   it('allows routes without a role restriction', () => {
-    expect(guard.canActivate({ data: {} } as ActivatedRouteSnapshot)).toBeTrue();
+    expect(guard.canActivate({ data: {} } as unknown as ActivatedRouteSnapshot)).toBeTrue();
     expect(auth.getRole).not.toHaveBeenCalled();
   });
 

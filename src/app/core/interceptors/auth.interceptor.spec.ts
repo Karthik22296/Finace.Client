@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHandlerFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { AuthService } from '../services/auth.service';
 import { authInterceptor } from './auth.interceptor';
 import { of, throwError } from 'rxjs';
@@ -12,8 +12,8 @@ describe('authInterceptor', () => {
     TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: auth }] });
   });
 
-  function run(request: HttpRequest<unknown>, next: (request: HttpRequest<unknown>) => ReturnType<typeof of>) {
-    return TestBed.runInInjectionContext(() => authInterceptor(request, next as never));
+  function run(request: HttpRequest<unknown>, next: HttpHandlerFn) {
+    return TestBed.runInInjectionContext(() => authInterceptor(request, next));
   }
 
   it('adds the bearer token to non-auth requests', (done) => {
@@ -30,7 +30,7 @@ describe('authInterceptor', () => {
     const endpoints = ['/api/auth/login', '/api/auth/refresh-token', '/api/auth/register'];
     let completed = 0;
     endpoints.forEach(url => {
-      run(new HttpRequest('POST', url), req => {
+      run(new HttpRequest('POST', url, null), req => {
         expect(req.headers.has('Authorization')).toBeFalse();
         return of(new HttpResponse({ status: 200 }));
       }).subscribe(() => {
@@ -60,7 +60,7 @@ describe('authInterceptor', () => {
 
   it('does not start a refresh loop for auth logout 401 responses', (done) => {
     auth.getToken.and.returnValue('access-token');
-    run(new HttpRequest('POST', '/api/auth/logout'), () =>
+    run(new HttpRequest('POST', '/api/auth/logout', null), () =>
       throwError(() => new HttpErrorResponse({ status: 401 }))
     ).subscribe({
       error: error => {
