@@ -45,8 +45,8 @@ export class RejectCollectionDialogComponent {
 
   submit(): void {
     const reason = this.form.controls.reason.value?.trim();
-    if (!reason) {
-      this.form.controls.reason.markAsTouched();
+    if (this.form.invalid || !reason) {
+      this.form.markAllAsTouched();
       return;
     }
     this.dialogRef.close(reason);

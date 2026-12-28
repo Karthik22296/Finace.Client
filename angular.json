@@ -104,7 +104,16 @@
             "styles": [
               "src/styles.css"
             ],
-            "scripts": []
+            "scripts": [],
+            "karmaConfig": "karma.conf.js",
+            "include": [
+              "**/*.spec.ts"
+            ],
+            "builderMode": "application",
+            "codeCoverageExclude": [
+              "src/api/**",
+              "src/main.ts"
+            ]
           }
         }
       }
