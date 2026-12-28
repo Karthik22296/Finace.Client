@@ -69,7 +69,7 @@ describe('UserRegistrationComponent', () => {
     expect(fixture.componentInstance.form.invalid).toBeTrue();
     http.expectNone(`${rootUrl}/api/branches`);
   });
-  it('creates an Agent in the Manager's assigned branch', () => {
+  it('creates an Agent in the Manager assigned branch', () => {
     render(['Manager'], 7);
     const component = fixture.componentInstance;
     component.form.controls.fullName.setValue('Field Agent');
