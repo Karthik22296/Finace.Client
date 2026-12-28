@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -15,7 +16,7 @@ describe('UserRegistrationComponent', () => {
 
   function render(roles: string[], branchId: number | null = null): void {
     auth = jasmine.createSpyObj<AuthService>('AuthService', ['getRole', 'register'], {
-      currentUser: () => ({ role: roles[0] ?? '', roles, branchId })
+      currentUser: signal({ role: roles[0] ?? '', roles, branchId })
     });
     auth.getRole.and.returnValue(roles[0] ?? null);
     auth.register.and.returnValue(of(true));
@@ -69,6 +70,7 @@ describe('UserRegistrationComponent', () => {
     expect(fixture.componentInstance.form.invalid).toBeTrue();
     http.expectNone(`${rootUrl}/api/branches`);
   });
+
   it('creates an Agent in the Manager assigned branch', () => {
     render(['Manager'], 7);
     const component = fixture.componentInstance;
@@ -120,5 +122,4 @@ describe('UserRegistrationComponent', () => {
       branchId: 3
     }));
   });
-
 });
