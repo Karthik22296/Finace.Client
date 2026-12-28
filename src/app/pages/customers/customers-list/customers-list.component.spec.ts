@@ -399,4 +399,14 @@ describe('CustomersListComponent', () => {
     expect(component.noActiveLoanCount).toBe(1);
   });
 
+
+  it('treats a loan with a missing balance as zero outstanding', () => {
+    const customer = {
+      customerId: 201,
+      loans: [{ balanceAmount: undefined }, { balanceAmount: 25 }]
+    } as unknown as Customer;
+
+    expect(component.getCustomerOutstanding(customer)).toBe(25);
+  });
+
 });

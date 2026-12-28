@@ -304,15 +304,15 @@ export class CustomerCreateComponent implements OnInit {
 
     customerCreate(this.http, this.config.rootUrl, {
       body: {
-        fullName: formValue.fullName ? `${formValue.title || ''} ${formValue.fullName}`.trim() : '',
+        fullName: `${formValue.title!} ${formValue.fullName!}`.trim(),
         mobileNumber: formValue.mobileNumber!,
         address: fullAddress,
-        dateOfBirth: formValue.dateOfBirth ? this.toLocalDateString(formValue.dateOfBirth) : undefined,
+        dateOfBirth: this.toLocalDateString(formValue.dateOfBirth!),
         gender: formValue.gender,
         alternateNumber: formValue.alternateNumber || null,
-        occupationType: formValue.customerType || 'Individual',
-        idProofType: formValue.idType || 'Aadhaar Card',
-        idProofNumber: formValue.idNumber || '',
+        occupationType: formValue.customerType!,
+        idProofType: formValue.idType!,
+        idProofNumber: formValue.idNumber!,
         branchId: formValue.branchId!
       }
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

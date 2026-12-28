@@ -314,4 +314,14 @@ describe('HeaderComponent', () => {
     expect(component.userName).toBe('User');
   });
 
+
+  it('closes the profile modal on Escape and ignores other keys', () => {
+    component.showProfileModal = true;
+    component.onProfileBackdropKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(component.showProfileModal).toBeTrue();
+
+    component.onProfileBackdropKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.showProfileModal).toBeFalse();
+  });
+
 });

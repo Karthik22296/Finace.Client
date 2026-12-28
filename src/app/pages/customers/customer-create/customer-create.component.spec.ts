@@ -332,4 +332,55 @@ describe('CustomerCreateComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/customers']);
   });
 
+
+  it('ignores a duplicate submit while a customer creation request is active', () => {
+    fillForm();
+    component.isLoading = true;
+
+    component.onSubmit();
+
+    expect(component.isLoading).toBeTrue();
+    expect(toast.error).not.toHaveBeenCalled();
+    http.expectNone(`${rootUrl}/api/customers`);
+  });
+
+  it('sends a null alternate number when the optional field is empty', async () => {
+    fillForm();
+    component.customerForm.patchValue({ alternateNumber: '' });
+
+    component.onSubmit();
+
+    const request = http.expectOne(`${rootUrl}/api/customers`);
+    expect(request.request.body.alternateNumber).toBeNull();
+    request.flush(new Blob([JSON.stringify({ customerId: 46 })]));
+    await waitForCustomerState(() => !component.isLoading);
+  });
+
+  it('accepts PDF only for ID proof and rejects it for a profile photo', () => {
+    const pdf = new File(['proof'], 'proof.pdf', { type: 'application/pdf' });
+    expect((component as any).isAllowedUpload(pdf, true)).toBeTrue();
+    expect((component as any).isAllowedUpload(pdf, false)).toBeFalse();
+
+    const jpeg = new File(['image'], 'image.jpeg', { type: 'image/jpeg' });
+    expect((component as any).isAllowedUpload(jpeg, false)).toBeTrue();
+
+    const noExtension = new File(['x'], 'identity');
+    expect((component as any).isAllowedUpload(noExtension, true)).toBeFalse();
+  });
+
+  it('skips additional document entries whose files do not have a raw file', async () => {
+    fillForm();
+    component.additionalDocs = [
+      { id: 1, docType: 'Income Proof', file: null },
+      { id: 2, docType: 'Bank Statement', file: { name: 'empty.pdf', size: '0 KB' } }
+    ];
+
+    component.onSubmit();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify({ customerId: 47 })]));
+    await waitForCustomerState(() => !component.isLoading);
+
+    expect(docs.uploadDocument).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/customers']);
+  });
+
 });

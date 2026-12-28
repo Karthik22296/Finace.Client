@@ -254,4 +254,10 @@ describe('DashboardComponent', () => {
     expect(component.userName).toBe('Administrator');
   });
 
+
+  it('returns false for a session that has no role list or primary role', () => {
+    auth.currentUser.and.returnValue({ roles: null, role: null } as never);
+    expect(component.canManageCollectionsAndReports).toBeFalse();
+  });
+
 });

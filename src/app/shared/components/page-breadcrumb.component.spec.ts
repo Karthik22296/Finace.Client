@@ -60,4 +60,18 @@ describe('PageBreadcrumbComponent', () => {
     ]);
   });
 
+
+  it('leaves parent labels unchanged when overriding the final breadcrumb', () => {
+    const router = TestBed.inject(Router);
+    (router.events as unknown as { next: (event: unknown) => void }).next(
+      new NavigationEnd(2, '/customers/new', '/customers/new')
+    );
+    fixture.componentRef.setInput('currentLabel', 'Create Profile');
+
+    expect(component.items()).toEqual([
+      { label: 'Customers', link: '/customers' },
+      { label: 'Create Profile' }
+    ]);
+  });
+
 });
