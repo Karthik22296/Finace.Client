@@ -7,6 +7,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiConfiguration } from '../../../../api/api-configuration';
+import { Customer } from '../../../../api/models/customer';
 import { CustomerDocument, CustomerDocumentService } from '../../../core/services/customer-document.service';
 import { CustomerDetailComponent } from './customer-detail.component';
 

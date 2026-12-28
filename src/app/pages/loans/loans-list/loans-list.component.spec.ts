@@ -221,7 +221,7 @@ describe('LoansListComponent', () => {
 
   it('handles absent loan numbers and customer objects in its search predicate', () => {
     const predicate = component.dataSource.filterPredicate;
-    const loan = { loanId: 90, loanNumber: undefined, customer: null } as Loan;
+    const loan = { loanId: 90, loanNumber: undefined, customer: null } as unknown as Loan;
 
     expect(predicate(loan, JSON.stringify({ loanNumber: '', customerName: '' }))).toBeTrue();
     expect(predicate(loan, JSON.stringify({ loanNumber: 'LN-', customerName: '' }))).toBeFalse();
