@@ -385,4 +385,286 @@ describe('CollectionVerifyComponent', () => {
     component.rejectCollection(22);
     http.expectNone(request => request.url.includes('/api/collections/22/reject'));
   });
+
+  it('ignores stale collection and customer responses when a newer load has started', async () => {
+    component.ngOnInit();
+    component.loadCollections();
+
+    const collectionRequests = http.match(req => req.url === `${rootUrl}/api/collections`);
+    const customerRequests = http.match(req => req.url === `${rootUrl}/api/customers`);
+    expect(collectionRequests.length).toBe(2);
+    expect(customerRequests.length).toBe(2);
+
+    collectionRequests[1].flush(new Blob([JSON.stringify([
+      item({ collectionId: 61, collectionCode: 'CURRENT', amountPaid: 125 })
+    ])]));
+    customerRequests[1].flush(new Blob(['[]']));
+    await waitForVerification(() => !component.isLoading);
+
+    expect(component.allCollections.map(row => row.collectionCode)).toEqual(['CURRENT']);
+    expect(component.totalAmount).toBe(125);
+
+    collectionRequests[0].flush(new Blob([JSON.stringify([
+      item({ collectionId: 62, collectionCode: 'STALE', amountPaid: 999 })
+    ])]));
+    customerRequests[0].flush(new Blob(['[]']));
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(component.allCollections.map(row => row.collectionCode)).toEqual(['CURRENT']);
+    expect(component.totalAmount).toBe(125);
+  });
+
+  it('loads the verification queue without a branch filter for an unassigned user', async () => {
+    auth.currentUser.and.returnValue(null);
+    component.ngOnInit();
+
+    const collections = http.expectOne(req => req.url === `${rootUrl}/api/collections`);
+    const customers = http.expectOne(req => req.url === `${rootUrl}/api/customers`);
+    expect(collections.request.params.has('branchId')).toBeFalse();
+    expect(customers.request.params.has('branchId')).toBeFalse();
+
+    collections.flush(new Blob(['[]']));
+    customers.flush(new Blob(['[]']));
+    await waitForVerification(() => !component.isLoading);
+    expect(component.hasError).toBeFalse();
+  });
+
+  it('uses a server-provided message when collection processing fails and a fallback otherwise', () => {
+    (component as any).setError({ error: { message: 'Branch is inactive' } }, 'fallback');
+    expect(component.errorMessage).toBe('Branch is inactive');
+    expect(component.hasError).toBeTrue();
+    expect(component.isLoading).toBeFalse();
+
+    (component as any).setError({ error: { message: '' } }, 'Fallback message');
+    expect(component.errorMessage).toBe('Fallback message');
+  });
+
+  it('ignores blank and unchanged date-filter values', () => {
+    component.selectedDate = '2026-12-28';
+    component.physicalCashCount = 75;
+
+    component.onVerificationDateChange('');
+    component.onVerificationDateChange('2026-12-28');
+
+    expect(component.selectedDate).toBe('2026-12-28');
+    expect(component.physicalCashCount).toBe(75);
+    http.expectNone(req => req.url === `${rootUrl}/api/collections`);
+  });
+
+  it('covers unfiltered and fallback collection filter matches', () => {
+    component.allCollections = [
+      item({ collectionId: 70, customer: null, collectionCode: '', customerId: 700, loan: null, loanId: 70, paymentMode: undefined, verificationStatus: undefined }),
+      item({ collectionId: 71, customer: { fullName: 'Asha' }, collectionCode: 'COL-71', customerId: 701, loan: { loanNumber: 'LN-71' }, loanId: 71, paymentMode: 0, verificationStatus: 1 })
+    ];
+
+    component.applyFilters();
+    expect(component.filteredCollections.length).toBe(2);
+
+    component.customerFilter = '700';
+    component.applyFilters();
+    expect(component.filteredCollections.map(row => row.collectionId)).toEqual([70]);
+
+    component.customerFilter = '';
+    component.loanFilter = '70';
+    component.applyFilters();
+    expect(component.filteredCollections.map(row => row.collectionId)).toEqual([70]);
+
+    component.loanFilter = '';
+    component.paymentModeFilter = 'cash';
+    component.statusFilter = 'pending';
+    component.applyFilters();
+    expect(component.filteredCollections).toEqual([]);
+
+    component.paymentModeFilter = 'all';
+    component.statusFilter = 'all';
+    component.customerFilter = 'no-match';
+    component.applyFilters();
+    expect(component.filteredCollections).toEqual([]);
+  });
+
+  it('ignores empty list scrolling and scrolls to the top when the table element exists', () => {
+    const scrollTo = jasmine.createSpy('scrollTo');
+    (component as any).tableScroll = { nativeElement: { scrollTo } };
+    component.allCollections = [item({ collectionId: 72 })];
+
+    component.applyFilters();
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+    expect(component.visibleCollections.length).toBe(1);
+  });
+
+  it('cancels a focus-out edit when the amount is unchanged and valid', () => {
+    const row = item({ collectionId: 73, amountPaid: 100 });
+    component.startAmountEdit(row);
+    component.editingAmount = '100.00';
+
+    component.onAmountEditorFocusOut({
+      currentTarget: document.createElement('div'),
+      relatedTarget: null
+    } as unknown as FocusEvent, row);
+
+    expect(component.editingAmountId).toBeNull();
+    expect(component.amountEditError).toBe('');
+  });
+
+  it('validates an unchanged malformed amount when focus leaves the editor', () => {
+    const row = item({ collectionId: 74, amountPaid: 100 });
+    component.startAmountEdit(row);
+    component.editingAmount = '100.000';
+
+    component.onAmountEditorFocusOut({
+      currentTarget: document.createElement('div'),
+      relatedTarget: null
+    } as unknown as FocusEvent, row);
+
+    expect(component.editingAmountId).toBe(74);
+    expect(component.amountEditError).toBe('Enter a valid amount before leaving this field.');
+  });
+
+  it('saves a changed amount when the editor loses focus', () => {
+    const row = item({ collectionId: 75, amountPaid: 100 });
+    component.startAmountEdit(row);
+    component.editingAmount = '110';
+    component.editingAmountReason = 'Cash correction';
+
+    component.onAmountEditorFocusOut({
+      currentTarget: document.createElement('div'),
+      relatedTarget: null
+    } as unknown as FocusEvent, row);
+
+    const request = http.expectOne(`${rootUrl}/api/collections/75`);
+    expect(request.request.method).toBe('PUT');
+    request.flush(new Blob(['{}']));
+    expect(row.amountPaid).toBe(110);
+  });
+
+  it('ignores focus-out when the collection ID is undefined or its amount is being saved', () => {
+    component.editingAmountId = 76;
+    component.onAmountEditorFocusOut({
+      currentTarget: document.createElement('div'),
+      relatedTarget: null
+    } as unknown as FocusEvent, item({ collectionId: undefined }));
+    expect(component.editingAmountId).toBe(76);
+
+    const row = item({ collectionId: 76, amountPaid: 100 });
+    (component as any).savingAmountIds.add(76);
+    component.editingAmount = '120';
+    component.onAmountEditorFocusOut({
+      currentTarget: document.createElement('div'),
+      relatedTarget: null
+    } as unknown as FocusEvent, row);
+    expect(component.editingAmountId).toBe(76);
+    http.expectNone(`${rootUrl}/api/collections/76`);
+    (component as any).savingAmountIds.delete(76);
+  });
+
+  it('does not open amount editing for a collection action that is already pending', () => {
+    component.verifyCollection(77);
+    component.startAmountEdit(item({ collectionId: 77, amountPaid: 90 }));
+    expect(component.editingAmountId).toBeNull();
+    http.expectOne(`${rootUrl}/api/collections/77/verify`).flush(new Blob(['{}']));
+    flushCollectionLoad([], []);
+  });
+
+  it('ignores duplicate save calls while an amount update is pending', () => {
+    const row = item({ collectionId: 78, amountPaid: 100 });
+    component.startAmountEdit(row);
+    component.editingAmount = '125';
+    component.editingAmountReason = 'Adjustment';
+    component.saveAmount(row);
+    component.saveAmount(row);
+
+    const requests = http.match(`${rootUrl}/api/collections/78`);
+    expect(requests.length).toBe(1);
+    requests[0].flush(new Blob(['{}']));
+    expect(row.amountPaid).toBe(125);
+    expect(component.isAmountSaving(78)).toBeFalse();
+  });
+
+  it('appends new adjustment remarks when an older remark already exists', () => {
+    const row = item({ collectionId: 79, amountPaid: 100, remarks: 'Original remark' });
+    component.allCollections = [row];
+    component.visibleCollections = [row];
+    component.startAmountEdit(row);
+    component.editingAmount = '125';
+    component.editingAmountReason = 'Cash verified again';
+    component.saveAmount(row);
+
+    const request = http.expectOne(`${rootUrl}/api/collections/79`);
+    expect(request.request.body.remarks).toContain('Original remark | Adjustment: Cash verified again');
+    component.editingAmountId = 800;
+    request.flush(new Blob(['{}']));
+
+    expect(component.editingAmountId).toBe(800);
+    expect(row.remarks).toContain('Original remark | Adjustment: Cash verified again');
+    expect(component.isAmountEdited(row)).toBeTrue();
+  });
+
+  it('verifies and approves collection records and refreshes after success', () => {
+    component.verifyCollection(80);
+    const verified = http.expectOne(`${rootUrl}/api/collections/80/verify`);
+    expect(verified.request.method).toBe('POST');
+    verified.flush(new Blob(['{}']));
+    expect(toast.success).toHaveBeenCalledWith('Collection verified');
+    flushCollectionLoad([], []);
+
+    component.approveCollection(81);
+    const approved = http.expectOne(`${rootUrl}/api/collections/81/approve`);
+    expect(approved.request.method).toBe('POST');
+    approved.flush(new Blob(['{}']));
+    expect(toast.success).toHaveBeenCalledWith('Collection approved');
+    flushCollectionLoad([], []);
+  });
+
+  it('reports failures from verify and approve actions', () => {
+    component.verifyCollection(82);
+    http.expectOne(`${rootUrl}/api/collections/82/verify`).flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+    expect(toast.error).toHaveBeenCalledWith('Failed to verify collection');
+
+    component.approveCollection(83);
+    http.expectOne(`${rootUrl}/api/collections/83/approve`).flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+    expect(toast.error).toHaveBeenCalledWith('Failed to approve collection');
+  });
+
+  it('blocks duplicate collection actions while a request is pending', () => {
+    component.verifyCollection(84);
+    component.approveCollection(84);
+    const requests = http.match(`${rootUrl}/api/collections/84/verify`);
+    expect(requests.length).toBe(1);
+    http.expectNone(`${rootUrl}/api/collections/84/approve`);
+    requests[0].flush(new Blob(['{}']));
+    flushCollectionLoad([], []);
+  });
+
+  it('reports a rejected collection API error and does not reload', () => {
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of('Amount was incorrect'));
+    dialog.open.and.returnValue(dialogRef);
+    component.rejectCollection(85);
+
+    http.expectOne(`${rootUrl}/api/collections/85/reject`).flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+
+    expect(toast.error).toHaveBeenCalledWith('Failed to reject collection');
+    http.expectNone(req => req.url === `${rootUrl}/api/collections`);
+  });
+
+  it('ignores non-string rejection dialog results', () => {
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(123));
+    dialog.open.and.returnValue(dialogRef);
+
+    component.rejectCollection(86);
+
+    http.expectNone(`${rootUrl}/api/collections/86/reject`);
+  });
+
 });

@@ -116,7 +116,7 @@ describe('CustomerDetailComponent', () => {
     const requests = requestCustomer();
     requests.customer.flush(new Blob(['']));
     requests.loans.flush(new Blob(['[]']));
-    await waitFor(() => !component.isLoading);
+    await waitFor(() => !component.isLoading && !component.isLoadingLoans);
 
     expect(component.error).toBe('Failed to load customer details.');
     expect(component.customer).toBeNull();
