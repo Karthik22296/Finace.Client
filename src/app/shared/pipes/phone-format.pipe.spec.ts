@@ -11,7 +11,8 @@ describe('PhoneFormatPipe', () => {
 
   it('formats exactly ten digits after removing punctuation', () => {
     expect(pipe.transform('9876543210')).toBe('98765 43210');
-    expect(pipe.transform('+91 98765-43210')).toBe('98765 43210');
+    expect(pipe.transform('98765-43210')).toBe('98765 43210');
+    expect(pipe.transform('+91 98765-43210')).toBe('+91 98765-43210');
   });
 
   it('preserves values that do not contain exactly ten digits', () => {

@@ -15,10 +15,14 @@ describe('loaderInterceptor', () => {
   it('shows and hides the loader after a successful response', (done) => {
     TestBed.runInInjectionContext(() =>
       loaderInterceptor(new HttpRequest('GET', '/api/test'), () => of(new HttpResponse({ status: 200 })))
-    ).subscribe(() => {
-      expect(loader.show).toHaveBeenCalledTimes(1);
-      expect(loader.hide).toHaveBeenCalledTimes(1);
-      done();
+    ).subscribe({
+      complete: () => {
+        setTimeout(() => {
+          expect(loader.show).toHaveBeenCalledTimes(1);
+          expect(loader.hide).toHaveBeenCalledTimes(1);
+          done();
+        });
+      }
     });
   });
 
@@ -27,9 +31,11 @@ describe('loaderInterceptor', () => {
       loaderInterceptor(new HttpRequest('GET', '/api/test'), () => throwError(() => new Error('network')))
     ).subscribe({
       error: () => {
-        expect(loader.show).toHaveBeenCalledTimes(1);
-        expect(loader.hide).toHaveBeenCalledTimes(1);
-        done();
+        setTimeout(() => {
+          expect(loader.show).toHaveBeenCalledTimes(1);
+          expect(loader.hide).toHaveBeenCalledTimes(1);
+          done();
+        });
       }
     });
   });
