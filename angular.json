@@ -109,7 +109,11 @@
             "include": [
               "**/*.spec.ts"
             ],
-            "builderMode": "application"
+            "builderMode": "application",
+            "codeCoverageExclude": [
+              "src/api/**",
+              "src/main.ts"
+            ]
           }
         }
       }
