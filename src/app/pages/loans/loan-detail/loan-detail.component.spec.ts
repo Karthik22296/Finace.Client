@@ -25,7 +25,7 @@ describe('LoanDetailComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: params.asObservable(), snapshot: { paramMap: convertToParamMap('1') } } },
+        { provide: ActivatedRoute, useValue: { paramMap: params.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: Location, useValue: location }
       ]
@@ -40,7 +40,7 @@ describe('LoanDetailComponent', () => {
 
   it('loads a loan and clears the loading state', async () => {
     fixture.detectChanges();
-    params.next(convertToParamMap('42'));
+    params.next(convertToParamMap({ id: '42' }));
     const loan = { loanId: 42, loanNumber: 'LN-042', customerId: 7, loanAmount: 5000 };
     http.expectOne(`${rootUrl}/api/loans/42`).flush(new Blob([JSON.stringify(loan)]));
     await new Promise(resolve => setTimeout(resolve, 10));
@@ -52,7 +52,7 @@ describe('LoanDetailComponent', () => {
 
   it('rejects invalid route IDs without making an API request', () => {
     fixture.detectChanges();
-    params.next(convertToParamMap('0'));
+    params.next(convertToParamMap({ id: '0' }));
 
     expect(component.loan).toBeNull();
     expect(component.error).toBe('Invalid loan ID.');
@@ -62,7 +62,7 @@ describe('LoanDetailComponent', () => {
 
   it('reports an empty loan response', async () => {
     fixture.detectChanges();
-    params.next(convertToParamMap('12'));
+    params.next(convertToParamMap({ id: '12' }));
     http.expectOne(`${rootUrl}/api/loans/12`).flush(new Blob(['']));
     await new Promise(resolve => setTimeout(resolve, 10));
 
@@ -73,7 +73,7 @@ describe('LoanDetailComponent', () => {
 
   it('reports server failures and resets loading', () => {
     fixture.detectChanges();
-    params.next(convertToParamMap('12'));
+    params.next(convertToParamMap({ id: '12' }));
     http.expectOne(`${rootUrl}/api/loans/12`).flush(new Blob(['failed']), {
       status: 500,
       statusText: 'Server Error'
