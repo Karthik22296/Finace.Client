@@ -162,7 +162,8 @@ describe('HeaderComponent', () => {
   it('marks one notification read and decrements the unread count', () => {
     initialize();
     const event = { stopPropagation: jasmine.createSpy('stopPropagation') } as unknown as MouseEvent;
-    component.onMarkRead({ id: 1, isRead: false } as any, event);
+    const notification = component.notifications[0];
+    component.onMarkRead(notification, event);
     expect(event.stopPropagation).toHaveBeenCalled();
 
     const request = http.expectOne(`${rootUrl}/api/notifications/1/read`);
