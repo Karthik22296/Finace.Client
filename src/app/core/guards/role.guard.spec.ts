@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, UrlTree, provideRouter } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { RoleGuard } from './role.guard';
+import { RoleGuard, roleGuard } from './role.guard';
 
 describe('RoleGuard', () => {
   let guard: RoleGuard;
@@ -42,4 +42,37 @@ describe('RoleGuard', () => {
     expect(result instanceof UrlTree).toBeTrue();
     expect(router.serializeUrl(result as UrlTree)).toBe('/dashboard');
   });
+  it('redirects when neither user roles nor a primary role is available', () => {
+    auth.currentUser.and.returnValue(null);
+    auth.getRole.and.returnValue(null);
+
+    const result = guard.canActivate({ data: { roles: ['Admin'] } } as unknown as ActivatedRouteSnapshot);
+
+    expect(result instanceof UrlTree).toBeTrue();
+    expect(router.serializeUrl(result as UrlTree)).toBe('/dashboard');
+  });
+
+  it('allows the functional guard to use the primary role when user roles are empty', () => {
+    auth.currentUser.and.returnValue({ roles: [] });
+    auth.getRole.and.returnValue('mAnAgEr');
+
+    const result = TestBed.runInInjectionContext(() =>
+      roleGuard(['Admin', 'Manager'])({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
+    );
+
+    expect(result).toBeTrue();
+  });
+
+  it('redirects through the functional guard when the user has no allowed role', () => {
+    auth.currentUser.and.returnValue({ roles: ['Collector'] });
+    auth.getRole.and.returnValue('Collector');
+
+    const result = TestBed.runInInjectionContext(() =>
+      roleGuard(['Admin'])({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
+    );
+
+    expect(result instanceof UrlTree).toBeTrue();
+    expect(router.serializeUrl(result as UrlTree)).toBe('/dashboard');
+  });
+
 });

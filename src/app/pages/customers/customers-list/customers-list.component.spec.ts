@@ -1,8 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { ApiConfiguration } from '../../../../api/api-configuration';
@@ -25,6 +26,7 @@ describe('CustomersListComponent', () => {
   let http: HttpTestingController;
   let router: Router;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
+  let dialog: jasmine.SpyObj<MatDialog>;
   const rootUrl = 'https://api.example.test';
 
   const customers = [
@@ -79,7 +81,7 @@ describe('CustomersListComponent', () => {
 
   beforeEach(async () => {
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
-    const dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     TestBed.configureTestingModule({
       imports: [CustomersListComponent],
       providers: [
@@ -99,6 +101,7 @@ describe('CustomersListComponent', () => {
     fixture = TestBed.createComponent(CustomersListComponent);
     component = fixture.componentInstance;
     (component as unknown as { snackBar: jasmine.SpyObj<MatSnackBar> }).snackBar = snackBar;
+    (component as any).dialog = dialog;
     fixture.detectChanges();
 
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify(customers)]));
@@ -208,4 +211,131 @@ describe('CustomersListComponent', () => {
     component.onSearchInput('Alice');
     expect(component.searchQuery).toBe('Alice');
   });
+  it('covers unfiltered and alternate customer search paths', () => {
+    component.dataSource.data = customers;
+    component.applyFilters();
+    expect(component.dataSource.filteredData.length).toBe(4);
+
+    component.searchQuery = 'bala';
+    component.applyFilters();
+    expect(component.dataSource.filteredData.map(customer => customer.customerId)).toEqual([2]);
+
+    component.searchQuery = '9123456780';
+    component.applyFilters();
+    expect(component.dataSource.filteredData.map(customer => customer.customerId)).toEqual([2]);
+
+    component.searchQuery = 'cust-003';
+    component.applyFilters();
+    expect(component.dataSource.filteredData.map(customer => customer.customerId)).toEqual([3]);
+  });
+
+  it('covers individual branch, type, status and date filter mismatches', () => {
+    component.dataSource.data = customers;
+    component.selectedBranch = '99';
+    component.applyFilters();
+    expect(component.dataSource.filteredData).toEqual([]);
+
+    component.selectedBranch = '';
+    component.selectedCustomerType = 'Business';
+    component.applyFilters();
+    expect(component.dataSource.filteredData.map(customer => customer.customerId)).toEqual([2]);
+
+    component.selectedCustomerType = '';
+    component.selectedStatus = 'Inactive';
+    component.applyFilters();
+    expect(component.dataSource.filteredData.map(customer => customer.customerId)).toEqual([3]);
+
+    component.selectedStatus = '';
+    component.selectedDate = new Date(2026, 5, 12);
+    component.applyFilters();
+    expect(component.dataSource.filteredData.map(customer => customer.customerId)).toEqual([3]);
+
+    component.selectedDate = new Date(2026, 5, 14);
+    component.applyFilters();
+    expect(component.dataSource.filteredData).toEqual([]);
+  });
+
+  it('returns closed status for customers with only closed loans', () => {
+    const closed = {
+      customerId: 5,
+      isActive: true,
+      idProofNumber: 'ID-5',
+      loans: [{ isClosed: true, balanceAmount: 10 }]
+    } as unknown as Customer;
+    expect(component.getCustomerLoanStatus(closed)).toBe('Closed');
+    expect(component.getCustomerOutstanding({ customerId: 6, loans: undefined } as unknown as Customer)).toBe(0);
+  });
+
+  it('covers all sorting columns and the fallback accessor', () => {
+    const customer = customers[0];
+    expect(component.dataSource.sortingDataAccessor(customer, 'customerId')).toBe(1);
+    expect(component.dataSource.sortingDataAccessor(customer, 'fullName')).toBe('alice kumar');
+    expect(component.dataSource.sortingDataAccessor(customer, 'mobileNumber')).toBe('9876543210');
+    expect(component.dataSource.sortingDataAccessor(customer, 'customerType')).toBe('salaried');
+    expect(component.dataSource.sortingDataAccessor(customer, 'status')).toBe('active');
+    expect(component.dataSource.sortingDataAccessor(customer, 'outstanding')).toBe(150);
+    expect(component.dataSource.sortingDataAccessor(customer, 'branchId')).toBe(1);
+  });
+
+  it('does not set an active menu row when the customer ID is missing or zero', () => {
+    component.onMenuOpened({ fullName: 'No ID' } as Customer);
+    expect(component.activeMenuRowId).toBeNull();
+    component.onMenuOpened({ customerId: 0, fullName: 'Zero ID' } as Customer);
+    expect(component.activeMenuRowId).toBeNull();
+  });
+
+  it('applies the debounced search input to the data source', fakeAsync(() => {
+    component.dataSource.data = customers;
+    component.onSearchInput('  ALICE  ');
+    tick(249);
+    expect(component.dataSource.filter).toBe('');
+    tick(1);
+    expect(JSON.parse(component.dataSource.filter)).toEqual(jasmine.objectContaining({ search: 'alice' }));
+    expect(component.dataSource.filteredData.map(customer => customer.customerId)).toEqual([1]);
+  }));
+
+  it('reports branch and customer load failures', () => {
+    (component as any).loadBranches();
+    http.expectOne(`${rootUrl}/api/branches`).flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+    expect(snackBar.open).toHaveBeenCalledWith('Unable to load branch filters.', 'Close', { duration: 3000 });
+
+    component.loadCustomers();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+    expect(component.isLoading).toBeFalse();
+    expect(component.hasError).toBeTrue();
+    expect(component.errorMessage).toBe('Failed to load customers from server. Please verify your connection.');
+  });
+
+  it('opens a customer-specific loan dialog and navigates after successful creation', async () => {
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(true));
+    dialog.open.and.returnValue(dialogRef);
+
+    await component.openCreateLoanForCustomer(customers[0]);
+
+    expect(dialog.open).toHaveBeenCalledWith(jasmine.any(Function), jasmine.objectContaining({
+      width: '600px',
+      disableClose: true,
+      data: { customerId: 1 }
+    }));
+    expect(router.navigate).toHaveBeenCalledWith(['/loans']);
+  });
+
+  it('does not navigate when the customer-specific loan dialog is cancelled', async () => {
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(false));
+    dialog.open.and.returnValue(dialogRef);
+    (router.navigate as jasmine.Spy).calls.reset();
+
+    await component.openCreateLoanForCustomer(customers[0]);
+
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
 });

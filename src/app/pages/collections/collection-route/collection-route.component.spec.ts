@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { CollectionRouteComponent } from './collection-route.component';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { AuthService } from '../../../core/services/auth.service';
@@ -22,12 +23,14 @@ describe('CollectionRouteComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<CollectionRouteComponent>>;
   let component: CollectionRouteComponent;
   let auth: { currentUser: jasmine.Spy };
+  let dialog: jasmine.SpyObj<MatDialog>;
   const rootUrl = 'https://api.example.test';
 
   function createFixture(user: { branchId?: number | null } = { branchId: 7 }) {
     auth.currentUser.and.returnValue(user);
     fixture = TestBed.createComponent(CollectionRouteComponent);
     component = fixture.componentInstance;
+    (component as any).dialog = dialog;
   }
 
   async function loadRouteData(
@@ -56,6 +59,7 @@ describe('CollectionRouteComponent', () => {
 
   beforeEach(() => {
     auth = { currentUser: jasmine.createSpy('currentUser').and.returnValue({ branchId: 7 }) };
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     TestBed.configureTestingModule({
       imports: [CollectionRouteComponent],
       providers: [
@@ -64,7 +68,7 @@ describe('CollectionRouteComponent', () => {
         provideRouter([]),
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: AuthService, useValue: auth },
-        { provide: MatDialog, useValue: jasmine.createSpyObj<MatDialog>('MatDialog', ['open']) }
+        { provide: MatDialog, useValue: dialog }
       ]
     });
     http = TestBed.inject(HttpTestingController);
@@ -164,4 +168,71 @@ describe('CollectionRouteComponent', () => {
     component.searchTerm = '   ';
     expect(component.filteredLoans).toBe(component.activeLoans);
   });
+  it('uses the loan ID, customer ID and customer name search fallbacks', () => {
+    createFixture();
+    const loan = {
+      loanNumber: 'LN-OTHER',
+      loanId: 77,
+      customerId: 88,
+      customer: { fullName: 'Unique Search Customer' }
+    } as never;
+    component.activeLoans = [loan];
+
+    component.searchTerm = '77';
+    expect(component.filteredLoans).toEqual([loan]);
+    component.searchTerm = '88';
+    expect(component.filteredLoans).toEqual([loan]);
+    component.searchTerm = 'unique search';
+    expect(component.filteredLoans).toEqual([loan]);
+    component.searchTerm = 'no-match';
+    expect(component.filteredLoans).toEqual([]);
+  });
+
+  it('opens collection entry and reloads after a successful collection', async () => {
+    createFixture();
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(true));
+    dialog.open.and.returnValue(dialogRef);
+    const loan = { loanId: 18, loanNumber: 'LN-018' } as never;
+
+    await component.openCollectDialog(loan);
+
+    expect(dialog.open).toHaveBeenCalledWith(jasmine.any(Function), jasmine.objectContaining({
+      width: '500px',
+      data: loan,
+      disableClose: true
+    }));
+    const loansRequest = http.expectOne(req => req.url === `${rootUrl}/api/loans`);
+    const collectionsRequest = http.expectOne(req => req.url === `${rootUrl}/api/collections`);
+    const customersRequest = http.expectOne(req => req.url === `${rootUrl}/api/customers`);
+    loansRequest.flush(new Blob(['[]']));
+    collectionsRequest.flush(new Blob(['[]']));
+    customersRequest.flush(new Blob(['[]']));
+    await waitFor(() => !component.isLoading);
+  });
+
+  it('does not reload collection data when collection entry is cancelled', async () => {
+    createFixture();
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(false));
+    dialog.open.and.returnValue(dialogRef);
+
+    await component.openCollectDialog({ loanId: 19 } as never);
+
+    http.expectNone(req => req.url === `${rootUrl}/api/loans`);
+    http.expectNone(req => req.url === `${rootUrl}/api/collections`);
+    http.expectNone(req => req.url === `${rootUrl}/api/customers`);
+  });
+
+  it('uses the dashboard route when going back without browser history', () => {
+    createFixture();
+    spyOnProperty(window.history, 'length', 'get').and.returnValue(1);
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    component.goBack();
+
+    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
+  });
+
 });
