@@ -1,0 +1,99 @@
+<section class="registration-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">TEAM ACCESS</p>
+      <h1>Create a user account</h1>
+      <p class="subtitle">Set up access for the people who operate your microfinance business.</p>
+    </div>
+  </header>
+
+  <div class="registration-card">
+    <div class="card-heading">
+      <div class="heading-icon" aria-hidden="true">♙</div>
+      <div>
+        <h2>Account details</h2>
+        <p>New users can sign in after their account is created.</p>
+      </div>
+    </div>
+
+    @if (success) {
+      <div class="message success" role="status">{{ success }}</div>
+    }
+    @if (error) {
+      <div class="message error" role="alert">{{ error }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (isPlatformAdmin) {
+        <label class="field">
+          <span>Account type <em>*</em></span>
+          <select formControlName="role">
+            @for (role of availableRoles; track role) {
+              <option [value]="role">{{ role === 'Owner' ? 'Company Owner' : role }}</option>
+            }
+          </select>
+        </label>
+      } @else {
+        <div class="role-summary">
+          <span class="role-label">Account type</span>
+          <strong>Agent</strong>
+          <small>Managers can create agent accounts only.</small>
+        </div>
+      }
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Full name <em>*</em></span>
+          <input formControlName="fullName" type="text" autocomplete="name" placeholder="Enter full name">
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <small class="field-error">Enter a name (maximum 120 characters).</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Email address <em>*</em></span>
+          <input formControlName="email" type="email" autocomplete="email" placeholder="name@company.com">
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-error">Enter a valid email address.</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Temporary password <em>*</em></span>
+          <input formControlName="password" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <small class="field-error">Password must contain at least 8 characters.</small>
+          }
+        </label>
+
+        @if (needsBranchSelection) {
+          <label class="field">
+            <span>Assign branch <em>*</em></span>
+            <select formControlName="branchId">
+              <option [ngValue]="null">Select a branch</option>
+              @for (branch of branches; track branch.branchId) {
+                <option [ngValue]="branch.branchId">{{ branch.branchName }} — {{ branch.place }}</option>
+              }
+            </select>
+            @if (form.controls.branchId.touched && form.controls.branchId.invalid) {
+              <small class="field-error">Select a branch for this manager.</small>
+            }
+            @if (isLoadingBranches) {
+              <small>Loading branches…</small>
+            }
+          </label>
+        }
+      </div>
+
+      @if (isManager) {
+        <p class="branch-note">The new agent will automatically be assigned to your branch.</p>
+      }
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="form.invalid || isLoading || !availableRoles.length">
+          {{ isLoading ? 'Creating account…' : 'Create account' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
