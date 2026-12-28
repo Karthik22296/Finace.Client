@@ -216,4 +216,90 @@ describe('HeaderComponent', () => {
     component.logout();
     expect(auth.logout).toHaveBeenCalledTimes(1);
   });
+  it('handles missing profile and notification response bodies', () => {
+    const log = spyOn(console, 'error');
+    component.loadUserProfile();
+    http.expectOne(`${rootUrl}/api/users/profile`).flush(null);
+    component.loadNotifications();
+    http.expectOne(`${rootUrl}/api/notifications`).flush(null);
+
+    expect(component.userProfile).toBeNull();
+    expect(component.notifications).toEqual([]);
+    expect(component.unreadCount).toBe(0);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('logs profile and notification endpoint failures', () => {
+    const log = spyOn(console, 'error');
+    component.loadUserProfile();
+    http.expectOne(`${rootUrl}/api/users/profile`).flush({}, { status: 500, statusText: 'Server Error' });
+    component.loadNotifications();
+    http.expectOne(`${rootUrl}/api/notifications`).flush([], { status: 500, statusText: 'Server Error' });
+
+    expect(log).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears searching state after a global-search network error', fakeAsync(() => {
+    component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/users/profile`).flush(null);
+    http.expectOne(`${rootUrl}/api/notifications`).flush([]);
+
+    component.searchQuery = 'customer';
+    component.onSearchInput();
+    tick(300);
+    http.expectOne(req => req.url === `${rootUrl}/api/search`).flush({}, {
+      status: 500,
+      statusText: 'Server Error'
+    });
+
+    expect(component.isSearching).toBeFalse();
+  }));
+
+  it('handles a missing search response body and keeps the results empty', fakeAsync(() => {
+    component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/users/profile`).flush(null);
+    http.expectOne(`${rootUrl}/api/notifications`).flush([]);
+
+    component.searchQuery = 'loans';
+    component.onSearchInput();
+    tick(300);
+    http.expectOne(req => req.url === `${rootUrl}/api/search`).flush(null);
+
+    expect(component.searchResults).toBeNull();
+    expect(component.isSearching).toBeFalse();
+  }));
+
+  it('handles photo upload failures and a success response when no profile is loaded', () => {
+    component.userProfile = null;
+    component.onUploadPhoto({ target: { files: [new File(['photo'], 'avatar.png')] } } as unknown as Event);
+    http.expectOne(`${rootUrl}/api/users/profile-photo`).flush({ photoUrl: '/photo' });
+    expect(snackBar.open).toHaveBeenCalledWith('Uploading photo...', '', { duration: 2000 });
+    expect(snackBar.open).not.toHaveBeenCalledWith('Profile photo updated!', 'Close', { duration: 3000 });
+
+    component.onUploadPhoto({ target: { files: [new File(['photo'], 'avatar.png')] } } as unknown as Event);
+    http.expectOne(`${rootUrl}/api/users/profile-photo`).flush({}, {
+      status: 500,
+      statusText: 'Server Error'
+    });
+    expect(snackBar.open).toHaveBeenCalledWith('Failed to upload photo', 'Close', { duration: 3000 });
+  });
+
+  it('closes the search overlay when focus leaves the container without a related target', () => {
+    const container = document.createElement('div');
+    component.onSearchFocus();
+    component.onSearchContainerFocusOut({
+      currentTarget: container,
+      relatedTarget: null
+    } as unknown as FocusEvent);
+    expect(component.showSearchOverlay).toBeFalse();
+  });
+
+  it('ignores navigation to a loan when the search result has no ID', () => {
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    component.searchQuery = 'LN-unknown';
+    component.navigateToLoan(undefined);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.searchQuery).toBe('LN-unknown');
+  });
+
 });

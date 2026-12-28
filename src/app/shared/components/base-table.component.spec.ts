@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { BaseTableComponent } from './base-table.component';
 
 class TestTableComponent extends BaseTableComponent<string> {}
@@ -60,4 +62,19 @@ describe('BaseTableComponent', () => {
     expect(component.filterValues['customer']).toBe('ali');
     expect(component.dataSource.filteredData).toEqual(['Alice']);
   });
+  it('resets the paginator to the first page after applying a table filter', () => {
+    TestBed.configureTestingModule({ imports: [MatPaginatorModule] });
+    const paginatorFixture = TestBed.createComponent(MatPaginator);
+    paginatorFixture.detectChanges();
+    const paginator = paginatorFixture.componentInstance;
+    spyOn(paginator, 'firstPage').and.callThrough();
+    component.dataSource.paginator = paginator;
+
+    component.applyFilter('customer', { target: { value: ' alice ' } } as unknown as Event);
+
+    expect(paginator.firstPage).toHaveBeenCalled();
+    expect(component.dataSource.filter).toContain('alice');
+    paginatorFixture.destroy();
+  });
+
 });

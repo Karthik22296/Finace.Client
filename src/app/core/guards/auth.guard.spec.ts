@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import { authGuard } from './auth.guard';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from '../services/auth.service';
@@ -62,4 +63,25 @@ describe('AuthGuard', () => {
     expect(router.serializeUrl(result)).toContain('/login');
     expect(router.serializeUrl(result)).toContain('returnUrl=%2Freports');
   });
+  it('redirects when a refresh token exists but the access token is not expired', () => {
+    auth.hasValidToken.and.returnValue(false);
+    auth.hasRefreshToken.and.returnValue(true);
+    auth.isTokenExpired.and.returnValue(false);
+
+    const result = guard.canActivate({} as ActivatedRouteSnapshot, state) as UrlTree;
+
+    expect(router.serializeUrl(result)).toContain('/login');
+    expect(auth.refreshToken).not.toHaveBeenCalled();
+  });
+
+  it('supports the functional auth guard through the injected class guard', () => {
+    auth.hasValidToken.and.returnValue(true);
+
+    const result = TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, state)
+    );
+
+    expect(result).toBeTrue();
+  });
+
 });

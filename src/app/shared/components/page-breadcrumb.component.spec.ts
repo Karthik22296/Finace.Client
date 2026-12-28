@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { NavigationEnd, provideRouter, Router } from '@angular/router';
 import { PageBreadcrumbComponent } from './page-breadcrumb.component';
 
 describe('PageBreadcrumbComponent', () => {
@@ -42,4 +42,22 @@ describe('PageBreadcrumbComponent', () => {
     fixture.componentRef.setInput('currentLabel', '  Customer Overview  ');
     expect(component.items()).toEqual([{ label: 'Customer Overview' }]);
   });
+  it('updates the breadcrumb when a successful navigation event arrives', () => {
+    const router = TestBed.inject(Router);
+    (router.events as unknown as { next: (event: unknown) => void }).next(
+      new NavigationEnd(1, '/customers', '/customers')
+    );
+
+    expect(component.items()).toEqual([{ label: 'Customers' }]);
+  });
+
+  it('formats multiple segments in an unknown route and links all parent segments', () => {
+    const resolve = (component as unknown as { resolveCrumbs: (url: string) => unknown[] }).resolveCrumbs.bind(component);
+    expect(resolve('/branch-details/loan-setup/review-step')).toEqual([
+      { label: 'Branch Details', link: '/branch-details' },
+      { label: 'Loan Setup', link: '/branch-details/loan-setup' },
+      { label: 'Review Step' }
+    ]);
+  });
+
 });
