@@ -339,4 +339,182 @@ describe('AuthService', () => {
     expect(navigate).toHaveBeenCalledWith(['/login']);
     http.expectOne(`${rootUrl}/api/auth/logout`).flush(new Blob(['']));
   });
+
+  it('decodes namespaced identity and role claims', () => {
+    const token = createToken({
+      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': 'namespaced-user',
+      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress': 'namespaced@example.test',
+      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name': 'Namespaced User',
+      'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': ['Admin', 'Manager'],
+      exp: Math.floor(Date.now() / 1000) + 3600
+    });
+    localStorage.setItem('auth_token', token);
+
+    const user = createService().currentUser();
+
+    expect(user).toEqual(jasmine.objectContaining({
+      id: 'namespaced-user',
+      email: 'namespaced@example.test',
+      fullName: 'Namespaced User',
+      role: 'Admin',
+      roles: ['Admin', 'Manager']
+    }));
+  });
+
+  it('handles JWTs with no role, branch or numeric expiry claims', () => {
+    localStorage.setItem('auth_token', createToken({
+      sub: 'minimal-user',
+      role: null,
+      roles: null,
+      branchId: 0,
+      exp: 'not-a-number'
+    }));
+
+    const service = createService();
+
+    expect(service.currentUser()).toEqual(jasmine.objectContaining({
+      id: 'minimal-user',
+      role: '',
+      roles: [],
+      branchId: null,
+      tokenExp: undefined
+    }));
+    expect(service.isTokenExpired()).toBeTrue();
+  });
+
+  it('uses the persisted role when the current user has an empty role', () => {
+    localStorage.setItem('auth_user', JSON.stringify({
+      id: 'stored-user',
+      role: '',
+      roles: [],
+      fullName: 'Stored User'
+    }));
+    localStorage.setItem('auth_role', 'Manager');
+
+    expect(createService().getRole()).toBe('Manager');
+  });
+
+  it('supports a quoted token value inside a JSON string response', (done) => {
+    const token = createToken(validClaims());
+    const service = createService();
+
+    service.login('user', 'password').subscribe({
+      next: () => {
+        expect(service.getToken()).toBe(token);
+        done();
+      },
+      error: done.fail
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/login`)
+      .flush(new Blob([JSON.stringify('"' + token + '"')]));
+  });
+
+  it('rejects a missing login response body', (done) => {
+    const service = createService();
+
+    service.login('user', 'password').subscribe({
+      next: () => done.fail('Expected login to fail without a response body'),
+      error: error => {
+        expect(error.message).toBe('Invalid credentials or server error');
+        done();
+      }
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(null);
+  });
+
+  it('rejects non-object and non-string access token response values', (done) => {
+    const service = createService();
+    let completed = 0;
+    const onError = (error: Error) => {
+      expect(error.message).toBe('Invalid credentials or server error');
+      completed++;
+      if (completed === 2) done();
+    };
+
+    service.login('user', 'password').subscribe({ error: onError, next: () => done.fail('Expected an invalid token response') });
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(new Blob([JSON.stringify([1, 2, 3])]));
+
+    service.login('user', 'password').subscribe({ error: onError, next: () => done.fail('Expected a non-string token to fail') });
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(new Blob([JSON.stringify({ accessToken: 123 })]));
+  });
+
+  it('falls back to an empty role list when the server roles value is not an array', (done) => {
+    const token = createToken(validClaims({ role: undefined, roles: ['Collector'] }));
+    const service = createService();
+
+    service.login('user', 'password').subscribe({
+      next: () => {
+        expect(service.currentUser()?.roles).toEqual(['Collector']);
+        expect(service.currentUser()?.role).toBe('Collector');
+        done();
+      },
+      error: done.fail
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(new Blob([JSON.stringify({
+      accessToken: token,
+      roles: 'not-an-array'
+    })]));
+  });
+
+  it('clears the refresh-in-progress cache when the response contains no new access token', (done) => {
+    const token = createToken(validClaims());
+    localStorage.setItem('auth_token', token);
+    localStorage.setItem('refresh_token', 'refresh-token');
+    const service = createService();
+
+    service.refreshToken().subscribe({
+      next: () => done.fail('Expected refresh to reject a response without an access token'),
+      error: error => {
+        expect(error.message).toBe('Failed to refresh access token.');
+        expect(service.getToken()).toBe(token);
+        done();
+      }
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/refresh-token`).flush(new Blob([JSON.stringify({ refreshToken: 'next-refresh' })]));
+  });
+
+  it('logs out after a forbidden refresh response', (done) => {
+    localStorage.setItem('auth_token', createToken(validClaims()));
+    localStorage.setItem('refresh_token', 'forbidden-refresh');
+    const service = createService();
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    service.refreshToken().subscribe({
+      next: () => done.fail('Expected forbidden refresh to fail'),
+      error: error => {
+        expect(error.status).toBe(403);
+        expect(service.currentUser()).toBeNull();
+        expect(navigate).toHaveBeenCalledWith(['/login']);
+        http.expectOne(`${rootUrl}/api/auth/logout`).flush(new Blob(['']));
+        done();
+      }
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/refresh-token`).flush(new Blob(['Forbidden']), {
+      status: 403,
+      statusText: 'Forbidden'
+    });
+  });
+
+  it('ignores server logout failures after clearing the local session', () => {
+    const service = createService();
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    localStorage.setItem('auth_token', 'access');
+    localStorage.setItem('refresh_token', 'refresh');
+
+    service.logout();
+
+    expect(service.currentUser()).toBeNull();
+    expect(localStorage.getItem('auth_token')).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+    http.expectOne(`${rootUrl}/api/auth/logout`).flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+  });
+
 });
