@@ -14,6 +14,13 @@ import { AuthService } from '../../core/services/auth.service';
 export class SidenavComponent {
   private readonly authService = inject(AuthService);
 
+  get canRegisterUsers(): boolean {
+    const roles = this.authService.currentUser()?.roles ?? [];
+    const currentRole = this.authService.getRole();
+    return [...roles, ...(currentRole ? [currentRole] : [])]
+      .some(role => ['Admin', 'Manager'].includes(role));
+  }
+
   get canManageCollectionsAndReports(): boolean {
     const roles = this.authService.currentUser()?.roles ?? [];
     const currentRole = this.authService.getRole();
