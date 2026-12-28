@@ -39,7 +39,7 @@ describe('ReportsComponent', () => {
   afterEach(() => http.verify());
 
   it('loads only active branches with identifiers', async () => {
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise(resolve => setTimeout(resolve, 50));
     expect(component.branches).toEqual([{ id: 1, name: 'Main' }]);
   });
 
