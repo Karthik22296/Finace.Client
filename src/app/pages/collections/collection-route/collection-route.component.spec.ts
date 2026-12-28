@@ -41,7 +41,7 @@ describe('CollectionRouteComponent', () => {
     collectionRequest.flush(new Blob([JSON.stringify(collections)]));
     customerRequest.flush(new Blob([JSON.stringify(customers)]));
     fixture.detectChanges();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise(resolve => setTimeout(resolve, 10));
   }
 
   beforeEach(() => {

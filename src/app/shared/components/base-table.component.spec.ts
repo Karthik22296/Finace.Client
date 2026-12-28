@@ -50,7 +50,10 @@ describe('BaseTableComponent', () => {
 
   it('applies a trimmed lowercase filter to the table data source', () => {
     component.dataSource.data = ['Alice', 'BOB', 'Charlie'];
-    component.dataSource.filterPredicate = (value, filter) => value.toLowerCase().includes(filter);
+    component.dataSource.filterPredicate = (value, filter) => {
+      const values = JSON.parse(filter) as Record<string, string>;
+      return value.toLowerCase().includes(values['customer'] ?? '');
+    };
 
     component.applyFilter('customer', { target: { value: '  ALI  ' } } as unknown as Event);
 

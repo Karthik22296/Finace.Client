@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Customer } from '../../../../api/models/customer';
 import { CustomersListComponent } from './customers-list.component';
@@ -75,6 +76,7 @@ describe('CustomersListComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        provideNativeDateAdapter(),
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: MatDialog, useValue: dialog },
         { provide: MatSnackBar, useValue: snackBar }
@@ -94,7 +96,7 @@ describe('CustomersListComponent', () => {
       { branchId: 2, branchName: 'Closed Branch', isActive: false },
       { branchName: 'No ID Branch', isActive: true }
     ])]));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise(resolve => setTimeout(resolve, 10));
   });
 
   afterEach(() => http.verify());
