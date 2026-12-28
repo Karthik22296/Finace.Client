@@ -303,10 +303,10 @@ describe('CustomerCreateComponent', () => {
       docType: 'Bank Statement',
       file: { name: 'statement.pdf', size: '1 KB', rawFile: new File(['statement'], 'statement.pdf') }
     }];
-    docs.uploadDocument.and.returnValues(
-      of({ id: 1, customerId: 44, documentType: 'PROFILE_PHOTO', documentPath: '/photo', originalFileName: 'photo.jpg', uploadedAt: '2026-01-01' } as never),
-      of({ id: 2, customerId: 44, documentType: 'BANK', documentPath: '/bank', originalFileName: 'statement.pdf', uploadedAt: '2026-01-01' } as never)
-    );
+    docs.uploadDocument.and.returnValue(of({
+      id: 1, customerId: 44, documentType: 'BANK', documentPath: '/bank',
+      originalFileName: 'statement.pdf', uploadedAt: '2026-01-01'
+    } as CustomerDocument));
 
     component.profilePhotoFile = new File(['photo'], 'profile.jpg');
     component.onSubmit();

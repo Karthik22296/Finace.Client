@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -27,6 +28,7 @@ describe('CustomersListComponent', () => {
   let router: Router;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
   let dialog: jasmine.SpyObj<MatDialog>;
+  let location: jasmine.SpyObj<Location>;
   const rootUrl = 'https://api.example.test';
 
   const customers = [
@@ -82,12 +84,14 @@ describe('CustomersListComponent', () => {
   beforeEach(async () => {
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    location = jasmine.createSpyObj<Location>('Location', ['back']);
     TestBed.configureTestingModule({
       imports: [CustomersListComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        { provide: Location, useValue: location },
         provideNativeDateAdapter(),
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: MatDialog, useValue: dialog },
@@ -102,6 +106,7 @@ describe('CustomersListComponent', () => {
     component = fixture.componentInstance;
     (component as unknown as { snackBar: jasmine.SpyObj<MatSnackBar> }).snackBar = snackBar;
     (component as any).dialog = dialog;
+    (component as any).location = location;
     fixture.detectChanges();
 
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify(customers)]));
