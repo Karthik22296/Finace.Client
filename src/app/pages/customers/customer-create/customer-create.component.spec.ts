@@ -5,7 +5,7 @@ import { Location } from '@angular/common';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
-import { CustomerDocumentService } from '../../../core/services/customer-document.service';
+import { CustomerDocument, CustomerDocumentService } from '../../../core/services/customer-document.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { CustomerCreateComponent } from './customer-create.component';
 
@@ -30,7 +30,7 @@ describe('CustomerCreateComponent', () => {
     location = jasmine.createSpyObj<Location>('Location', ['back']);
     toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
     docs = jasmine.createSpyObj<CustomerDocumentService>('CustomerDocumentService', ['uploadDocument']);
-    docs.uploadDocument.and.returnValue(of({ id: 1 } as never));
+    docs.uploadDocument.and.returnValue(of({ id: 1, customerId: 1, documentType: 'ID_PROOF', documentPath: '/doc', originalFileName: 'doc.png', uploadedAt: '2026-01-01' } as CustomerDocument));
     TestBed.configureTestingModule({
       imports: [CustomerCreateComponent],
       providers: [
