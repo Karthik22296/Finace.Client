@@ -99,6 +99,7 @@ describe('AuthService', () => {
       sub: undefined,
       nameid: 'user-2',
       email: undefined,
+      name: undefined,
       unique_name: 'Alternate Name',
       role: undefined,
       roles: 'Collector',
@@ -223,6 +224,7 @@ describe('AuthService', () => {
     const newToken = createToken(validClaims({ name: 'Updated User', exp: Math.floor(Date.now() / 1000) + 7200 }));
     localStorage.setItem('auth_token', oldToken);
     localStorage.setItem('refresh_token', 'refresh-original');
+    localStorage.setItem('auth_user', JSON.stringify({ id: 'user-1', email: 'user@example.test', role: 'Manager', roles: ['Manager'], branchId: 7 }));
     const service = createService();
 
     service.refreshToken().subscribe({
