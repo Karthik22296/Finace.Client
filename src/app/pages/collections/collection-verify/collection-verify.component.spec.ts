@@ -667,4 +667,178 @@ describe('CollectionVerifyComponent', () => {
     http.expectNone(`${rootUrl}/api/collections/86/reject`);
   });
 
+
+  it('maps a customer lookup result and leaves an unmatched customer null', async () => {
+    component.ngOnInit();
+    const collections = http.expectOne(req => req.url === `${rootUrl}/api/collections`);
+    const customers = http.expectOne(req => req.url === `${rootUrl}/api/customers`);
+    collections.flush(new Blob([JSON.stringify([
+      item({ collectionId: 101, customer: null, customerId: 101 }),
+      item({ collectionId: 102, customer: null, customerId: 102 }),
+      item({ collectionId: 103, customer: null, customerId: undefined })
+    ])]));
+    customers.flush(new Blob([JSON.stringify([
+      { customerId: 101, fullName: 'Looked Up Customer' }
+    ])]));
+    await waitForVerification(() => !component.isLoading);
+
+    expect(component.allCollections[0].customer?.fullName).toBe('Looked Up Customer');
+    expect(component.allCollections[1].customer).toBeNull();
+    expect(component.allCollections[2].customer).toBeNull();
+  });
+
+  it('ignores a stale processing exception after a newer request succeeds', async () => {
+    component.loadCollections();
+    component.loadCollections();
+
+    const collectionRequests = http.match(req => req.url === `${rootUrl}/api/collections`);
+    const customerRequests = http.match(req => req.url === `${rootUrl}/api/customers`);
+    expect(collectionRequests.length).toBe(2);
+    expect(customerRequests.length).toBe(2);
+
+    collectionRequests[1].flush(new Blob([JSON.stringify([
+      item({ collectionId: 111, collectionCode: 'LATEST', amountPaid: 10 })
+    ])]));
+    customerRequests[1].flush(new Blob(['[]']));
+    await waitForVerification(() => !component.isLoading);
+
+    collectionRequests[0].flush(new Blob([JSON.stringify({ malformed: true })]));
+    customerRequests[0].flush(new Blob(['[]']));
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(component.hasError).toBeFalse();
+    expect(component.allCollections.map(row => row.collectionCode)).toEqual(['LATEST']);
+  });
+
+  it('ignores a stale HTTP error after a newer request has completed', async () => {
+    component.loadCollections();
+    component.loadCollections();
+
+    const collectionRequests = http.match(req => req.url === `${rootUrl}/api/collections`);
+    const customerRequests = http.match(req => req.url === `${rootUrl}/api/customers`);
+    collectionRequests[1].flush(new Blob(['[]']));
+    customerRequests[1].flush(new Blob(['[]']));
+    await waitForVerification(() => !component.isLoading);
+
+    collectionRequests[0].flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(component.hasError).toBeFalse();
+    expect(component.errorMessage).toBeNull();
+    expect(component.allCollections).toEqual([]);
+  });
+
+  it('matches collection code, customer ID and loan ID when optional fields are missing', () => {
+    component.allCollections = [
+      item({ collectionId: 112, customer: null, collectionCode: undefined, customerId: 112, loan: null, loanId: undefined }),
+      item({ collectionId: 113, customer: null, collectionCode: 'COL-113', customerId: undefined, loan: null, loanId: 113 })
+    ];
+
+    component.customerFilter = 'col-113';
+    component.applyFilters();
+    expect(component.filteredCollections.map(row => row.collectionId)).toEqual([113]);
+
+    component.customerFilter = '112';
+    component.applyFilters();
+    expect(component.filteredCollections.map(row => row.collectionId)).toEqual([112]);
+
+    component.customerFilter = '';
+    component.loanFilter = '113';
+    component.applyFilters();
+    expect(component.filteredCollections.map(row => row.collectionId)).toEqual([113]);
+
+    component.loanFilter = 'no-match';
+    component.applyFilters();
+    expect(component.filteredCollections).toEqual([]);
+  });
+
+  it('reports an unedited record with no identifier and no adjustment remarks', () => {
+    expect(component.isAmountEdited(item({
+      collectionId: undefined,
+      remarks: undefined
+    }))).toBeFalse();
+    expect(component.isAmountEdited(item({
+      collectionId: undefined,
+      remarks: 'Adjustment: corrected'
+    }))).toBeTrue();
+  });
+
+  it('starts an amount editor with an empty value when amountPaid is missing', () => {
+    component.startAmountEdit(item({ collectionId: 114, amountPaid: undefined }));
+    expect(component.editingAmountId).toBe(114);
+    expect(component.editingAmount).toBe('');
+  });
+
+  it('detects an empty or non-finite amount as unchanged', () => {
+    const row = item({ collectionId: 115, amountPaid: 100 });
+    component.startAmountEdit(row);
+    component.editingAmount = '';
+    expect(component.hasAmountChanged(row)).toBeFalse();
+    component.editingAmount = 'not-a-number';
+    expect(component.hasAmountChanged(row)).toBeFalse();
+    component.editingAmount = '100.00';
+    expect(component.hasAmountChanged(row)).toBeFalse();
+  });
+
+  it('allows focus to move outside the amount editor without saving when the amount is unchanged', () => {
+    const row = item({ collectionId: 116, amountPaid: 100 });
+    component.startAmountEdit(row);
+    component.editingAmount = '100';
+    component.onAmountEditorFocusOut({
+      currentTarget: document.createElement('div'),
+      relatedTarget: document.createElement('button')
+    } as unknown as FocusEvent, row);
+
+    expect(component.editingAmountId).toBeNull();
+    http.expectNone(`${rootUrl}/api/collections/116`);
+  });
+
+  it('uses a zero previous amount when saving a record with no stored amount', () => {
+    const row = item({ collectionId: 117, amountPaid: undefined });
+    component.allCollections = [row];
+    component.visibleCollections = [row];
+    component.startAmountEdit(row);
+    component.editingAmount = '15';
+    component.editingAmountReason = 'Initial cash entry';
+    component.saveAmount(row);
+
+    const request = http.expectOne(`${rootUrl}/api/collections/117`);
+    expect(request.request.body.remarks).toContain('amount changed from 0.00 to 15.00');
+    request.flush(new Blob(['{}']));
+    expect(row.amountPaid).toBe(15);
+  });
+
+  it('does not overwrite a different row editor after an amount update fails', () => {
+    const row = item({ collectionId: 118, amountPaid: 100 });
+    component.startAmountEdit(row);
+    component.editingAmount = '125';
+    component.editingAmountReason = 'Correction';
+    component.saveAmount(row);
+    component.editingAmountId = 999;
+
+    http.expectOne(`${rootUrl}/api/collections/118`).flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+
+    expect(component.editingAmountId).toBe(999);
+    expect(component.amountEditError).toBe('');
+    expect(toast.error).toHaveBeenCalledWith('Unable to update amount. Please try again.');
+  });
+
+  it('recalculates the cash total with missing and rejected collection values', () => {
+    component.allCollections = [
+      item({ collectionId: 119, paymentMode: 0, verificationStatus: 0, amountPaid: undefined }),
+      item({ collectionId: 120, paymentMode: 0, verificationStatus: undefined, amountPaid: 35 }),
+      item({ collectionId: 121, paymentMode: 1, verificationStatus: 0, amountPaid: 500 }),
+      item({ collectionId: 122, paymentMode: 0, verificationStatus: 3, amountPaid: 200 })
+    ];
+    (component as any).updateTotalAmount();
+
+    expect(component.totalAmount).toBe(35);
+  });
+
 });
