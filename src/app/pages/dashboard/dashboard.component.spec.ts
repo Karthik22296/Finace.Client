@@ -198,4 +198,34 @@ describe('DashboardComponent', () => {
     expect(dialog.open).toHaveBeenCalled();
     http.expectOne(`${rootUrl}/api/reports/dashboard-summary`).flush({});
   });
+
+  it('handles null dashboard and reminder response bodies', () => {
+    component.loadDashboardData();
+    http.expectOne(`${rootUrl}/api/reports/dashboard-summary`).flush(null);
+    expect(component.isLoading).toBeFalse();
+    expect(component.totalCustomers).toBe(0);
+    expect(component.donutGradient).toBe('');
+
+    component.loadReminders();
+    http.expectOne(`${rootUrl}/api/reminders`).flush(null);
+    expect(component.reminders).toEqual([]);
+    expect(component.remindersError).toBeFalse();
+    expect(component.isRemindersLoading).toBeFalse();
+  });
+
+  it('uses Collector as the fallback name for non-admin sessions without a name', () => {
+    auth.currentUser.and.returnValue(null);
+    auth.getRole.and.returnValue('Collector');
+    component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/reports/dashboard-summary`).flush(null);
+    http.expectOne(`${rootUrl}/api/reminders`).flush(null);
+    expect(component.userName).toBe('Collector');
+  });
+
+  it('does nothing when an unknown KPI type has no configured route', () => {
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    component.onKpiClick('unknown' as any);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
 });

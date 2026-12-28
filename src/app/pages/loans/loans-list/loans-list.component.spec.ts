@@ -218,4 +218,19 @@ describe('LoansListComponent', () => {
     component.goBack();
     expect(location.back).toHaveBeenCalled();
   });
+
+  it('handles absent loan numbers and customer objects in its search predicate', () => {
+    const predicate = component.dataSource.filterPredicate;
+    const loan = { loanId: 90, loanNumber: undefined, customer: null } as Loan;
+
+    expect(predicate(loan, JSON.stringify({ loanNumber: '', customerName: '' }))).toBeTrue();
+    expect(predicate(loan, JSON.stringify({ loanNumber: 'LN-', customerName: '' }))).toBeFalse();
+    expect(predicate(loan, JSON.stringify({ loanNumber: '', customerName: 'asha' }))).toBeFalse();
+  });
+
+  it('uses the generic loan field for unknown sorting columns', () => {
+    const loan = { loanId: 99, loanNumber: 'LN-099', interestRate: 15 } as Loan;
+    expect(component.dataSource.sortingDataAccessor(loan, 'interestRate')).toBe(15);
+  });
+
 });

@@ -281,4 +281,27 @@ describe('CollectionRouteComponent', () => {
     expect(component.activeLoans[1].customer).toBeNull();
   });
 
+
+  it('matches route search by loan number, loan ID, customer ID and customer name', () => {
+    createFixture();
+    const loan = {
+      loanNumber: 'LN-SEARCH',
+      loanId: 901,
+      customerId: 902,
+      customer: { fullName: 'Customer Search' }
+    } as never;
+    component.activeLoans = [loan];
+
+    component.searchTerm = 'LN-SEARCH';
+    expect(component.filteredLoans).toEqual([loan]);
+    component.searchTerm = '901';
+    expect(component.filteredLoans).toEqual([loan]);
+    component.searchTerm = '902';
+    expect(component.filteredLoans).toEqual([loan]);
+    component.searchTerm = 'customer search';
+    expect(component.filteredLoans).toEqual([loan]);
+    component.searchTerm = 'missing';
+    expect(component.filteredLoans).toEqual([]);
+  });
+
 });

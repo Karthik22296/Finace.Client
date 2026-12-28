@@ -115,4 +115,21 @@ describe('CollectionCreateComponent', () => {
     http.expectNone(`${rootUrl}/api/collections`);
     expect(toast.error).not.toHaveBeenCalled();
   });
+
+  it('uses zero defaults when the loan balance and daily due are missing', () => {
+    loan.balanceAmount = undefined;
+    loan.dailyDueAmount = undefined;
+    const fixture = TestBed.createComponent(CollectionCreateComponent);
+
+    expect(fixture.componentInstance.outstandingBalance).toBe(0);
+    expect(fixture.componentInstance.collectionForm.controls.amountPaid.value).toBe(0);
+  });
+
+  it('uses zero as the initial amount when daily due is zero', () => {
+    loan.dailyDueAmount = 0;
+    const fixture = TestBed.createComponent(CollectionCreateComponent);
+
+    expect(fixture.componentInstance.collectionForm.controls.amountPaid.value).toBe(0);
+  });
+
 });

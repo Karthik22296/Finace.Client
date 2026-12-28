@@ -23,6 +23,7 @@ describe('CustomerDetailComponent', () => {
   let params: Subject<ReturnType<typeof convertToParamMap>>;
   let documentService: jasmine.SpyObj<CustomerDocumentService>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
+  let dialog: jasmine.SpyObj<MatDialog>;
   let location: jasmine.SpyObj<Location>;
   let router: Router;
   let fixture: ReturnType<typeof TestBed.createComponent<CustomerDetailComponent>>;
@@ -35,6 +36,7 @@ describe('CustomerDetailComponent', () => {
     documentService.getDocuments.and.returnValue(of([]));
     documentService.getDocumentFile.and.returnValue(of(new Blob(['document'])));
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     location = jasmine.createSpyObj<Location>('Location', ['back']);
 
     TestBed.configureTestingModule({
@@ -47,7 +49,7 @@ describe('CustomerDetailComponent', () => {
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: CustomerDocumentService, useValue: documentService },
         { provide: MatSnackBar, useValue: snackBar },
-        { provide: MatDialog, useValue: jasmine.createSpyObj<MatDialog>('MatDialog', ['open']) },
+        { provide: MatDialog, useValue: dialog },
         { provide: Location, useValue: location }
       ]
     });
@@ -56,6 +58,7 @@ describe('CustomerDetailComponent', () => {
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(CustomerDetailComponent);
     component = fixture.componentInstance;
+    (component as any).dialog = dialog;
   });
 
   afterEach(() => http.verify());
@@ -212,4 +215,55 @@ describe('CustomerDetailComponent', () => {
     component.goBack();
     expect(navigate).toHaveBeenCalledWith(['/customers']);
   });
+
+  it('does not open a loan dialog when no customer details are loaded', async () => {
+    await component.openCreateLoan();
+    expect(dialog.open).not.toHaveBeenCalled();
+  });
+
+  it('opens a loan dialog and reloads customer details after a successful close', async () => {
+    component.customerId = 12;
+    component.customer = { customerId: 12, fullName: 'Asha Customer' } as Customer;
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(true));
+    dialog.open.and.returnValue(dialogRef);
+
+    await component.openCreateLoan();
+
+    expect(dialog.open).toHaveBeenCalledWith(jasmine.any(Function), jasmine.objectContaining({
+      width: '600px',
+      disableClose: true,
+      data: { customerId: 12 }
+    }));
+    const customerRequest = http.expectOne(`${rootUrl}/api/customers/12`);
+    const loanRequest = http.expectOne(req => req.url === `${rootUrl}/api/loans` && req.params.get('customerId') === '12');
+    customerRequest.flush(new Blob([JSON.stringify({ customerId: 12, fullName: 'Updated Asha' })]));
+    loanRequest.flush(new Blob(['[]']));
+    await waitFor(() => !component.isLoading && !component.isLoadingLoans);
+
+    expect(component.customer?.fullName).toBe('Updated Asha');
+  });
+
+  it('does not reload the customer after the loan dialog is cancelled', async () => {
+    component.customer = { customerId: 12, fullName: 'Asha Customer' } as Customer;
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(false));
+    dialog.open.and.returnValue(dialogRef);
+
+    await component.openCreateLoan();
+
+    expect(dialog.open).toHaveBeenCalled();
+    http.expectNone(`${rootUrl}/api/customers/12`);
+    http.expectNone(req => req.url === `${rootUrl}/api/loans`);
+  });
+
+  it('ignores document download and ledger actions without a customer identifier', () => {
+    component.downloadDocument({ id: 1, originalFileName: 'identity.png' } as CustomerDocument);
+    component.downloadLedgerStatement();
+
+    expect(documentService.getDocumentFile).not.toHaveBeenCalled();
+    http.expectNone(req => req.url.includes('/api/ledger/customer/'));
+    expect(component.isLedgerLoading).toBeFalse();
+  });
+
 });

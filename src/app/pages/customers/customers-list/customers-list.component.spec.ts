@@ -338,4 +338,31 @@ describe('CustomersListComponent', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
+
+  it('handles missing customer name and phone values in the search predicate', () => {
+    const predicate = component.dataSource.filterPredicate;
+    const row = { customerId: 99, isActive: true, idProofNumber: 'ID-99', loans: [] } as unknown as Customer;
+
+    expect(predicate(row, JSON.stringify({
+      search: 'no-match', branch: '', type: '', status: '', date: null
+    }))).toBeFalse();
+    expect(predicate(row, JSON.stringify({
+      search: 'cust-099', branch: '', type: '', status: '', date: null
+    }))).toBeTrue();
+  });
+
+  it('rejects a date filter when a customer has no creation date', () => {
+    const predicate = component.dataSource.filterPredicate;
+    const row = { customerId: 100, isActive: true, idProofNumber: 'ID-100' } as unknown as Customer;
+
+    expect(predicate(row, JSON.stringify({
+      search: '', branch: '', type: '', status: '', date: new Date(2026, 0, 1).toDateString()
+    }))).toBeFalse();
+  });
+
+  it('uses the sorting accessor fallback for properties without a special case', () => {
+    const row = { customerId: 101, branchId: 7 } as Customer;
+    expect(component.dataSource.sortingDataAccessor(row, 'branchId')).toBe(7);
+  });
+
 });

@@ -110,4 +110,19 @@ describe('LoanDetailComponent', () => {
 
     expect(navigate).toHaveBeenCalledWith(['/loans']);
   });
+
+  it('ignores invalid explicit loan IDs when loadLoan is called directly', () => {
+    component.loadLoan(0);
+    component.loadLoan(-1);
+    component.loadLoan(1.5);
+    http.expectNone(req => req.url.includes('/api/loans/'));
+  });
+
+  it('uses the route snapshot ID when loadLoan is called without an argument', async () => {
+    component.loadLoan();
+    http.expectOne(`${rootUrl}/api/loans/1`).flush(new Blob([JSON.stringify({ loanId: 1, loanNumber: 'LN-001' })]));
+    await waitFor(() => !component.isLoading);
+    expect(component.loan?.loanId).toBe(1);
+  });
+
 });

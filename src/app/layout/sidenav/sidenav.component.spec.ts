@@ -43,6 +43,16 @@ describe('SidenavComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Reports');
   });
 
+  it('allows management navigation when roles are missing but the primary role is Admin', () => {
+    auth.currentUser.and.returnValue(null);
+    auth.getRole.and.returnValue('Admin');
+    const fixture = TestBed.createComponent(SidenavComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Verification');
+    expect(fixture.nativeElement.textContent).toContain('Reports');
+  });
+
   it('emits navClick when a navigation item is selected', () => {
     const fixture = TestBed.createComponent(SidenavComponent);
     const emitted = jasmine.createSpy('navClick');

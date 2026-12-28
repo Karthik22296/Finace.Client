@@ -563,4 +563,74 @@ describe('AuthService', () => {
     })]));
   });
 
+
+  it('clears local user state when setSession cannot decode a token and no user is supplied', () => {
+    const service = createService();
+    (service as any).setSession('header.!!!.signature', null, null);
+
+    expect(service.currentUser()).toBeNull();
+    expect(localStorage.getItem('auth_user')).toBeNull();
+    expect(localStorage.getItem('auth_role')).toBeNull();
+  });
+
+  it('uses the JWT role when the only server role is an empty string', (done) => {
+    const token = createToken(validClaims({ role: 'Manager', roles: [] }));
+    const service = createService();
+
+    service.login('user', 'password').subscribe({
+      next: () => {
+        expect(service.currentUser()?.role).toBe('Manager');
+        expect(service.currentUser()?.roles).toEqual(['']);
+        done();
+      },
+      error: done.fail
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(new Blob([JSON.stringify({
+      accessToken: token,
+      roles: ['']
+    })]));
+  });
+
+  it('uses an empty primary role when the server and token both lack roles', (done) => {
+    const token = createToken(validClaims({ role: undefined, roles: [] }));
+    const service = createService();
+
+    service.login('user', 'password').subscribe({
+      next: () => {
+        expect(service.currentUser()?.role).toBe('');
+        expect(service.currentUser()?.roles).toEqual([]);
+        done();
+      },
+      error: done.fail
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(new Blob([JSON.stringify({ accessToken: token })]));
+  });
+
+  it('falls back to a null branch ID when JWT branch claim is absent', (done) => {
+    const token = createToken(validClaims({ branchId: undefined }));
+    const service = createService();
+
+    service.login('user', 'password').subscribe({
+      next: () => {
+        expect(service.currentUser()?.branchId).toBeNull();
+        done();
+      },
+      error: done.fail
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(new Blob([JSON.stringify({ accessToken: token })]));
+  });
+
+  it('checks expiration only after confirming the access token exists', () => {
+    const token = createToken(validClaims({ exp: Math.floor(Date.now() / 1000) + 3600 }));
+    localStorage.setItem('auth_token', token);
+    const service = createService();
+
+    expect(service.hasValidToken()).toBeTrue();
+    localStorage.removeItem('auth_token');
+    expect(service.hasValidToken()).toBeFalse();
+  });
+
 });

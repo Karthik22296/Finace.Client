@@ -158,4 +158,32 @@ describe('ReportsComponent', () => {
     expect(toast.error).toHaveBeenCalledWith('Error generating daily collection report.');
     expect(component.isDailyCollectionLoading).toBeFalse();
   });
+
+  it('handles null file bodies from each report endpoint', () => {
+    component.ledgerForm.customerId = 20;
+    component.downloadCustomerLedger();
+    http.expectOne(req => req.url.includes('/api/reports/customer-ledger/20')).flush(null);
+    expect(toast.error).toHaveBeenCalledWith('The report returned no file.');
+    expect(component.isLedgerLoading).toBeFalse();
+
+    component.downloadHighRisk();
+    http.expectOne(req => req.url.includes('/api/reports/high-risk')).flush(null);
+    expect(toast.error).toHaveBeenCalledWith('The report returned no file.');
+    expect(component.isHighRiskLoading).toBeFalse();
+
+    component.downloadDailyCollection();
+    http.expectOne(req => req.url.includes('/api/reports/daily-collection')).flush(null);
+    expect(toast.error).toHaveBeenCalledWith('The report returned no file.');
+    expect(component.isDailyCollectionLoading).toBeFalse();
+  });
+
+  it('uses the dashboard fallback route when browser history is empty', () => {
+    spyOnProperty(window.history, 'length', 'get').and.returnValue(1);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
+
+    component.goBack();
+
+    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
+  });
+
 });
