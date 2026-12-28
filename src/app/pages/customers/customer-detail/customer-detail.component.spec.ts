@@ -7,7 +7,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiConfiguration } from '../../../../api/api-configuration';
-import { CustomerDocumentService } from '../../../core/services/customer-document.service';
+import { CustomerDocument, CustomerDocumentService } from '../../../core/services/customer-document.service';
 import { CustomerDetailComponent } from './customer-detail.component';
 
 async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void> {
@@ -71,8 +71,8 @@ describe('CustomerDetailComponent', () => {
   }
 
   it('loads customer details, loan history and documents for a valid route ID', async () => {
-    const docs = [{ id: 3, customerId: 12, documentType: 'ID_PROOF', originalFileName: 'id.png', uploadedAt: '2026-01-01' }];
-    documentService.getDocuments.and.returnValue(of(docs as never));
+    const docs: CustomerDocument[] = [{ id: 3, customerId: 12, documentType: 'ID_PROOF', documentPath: '/documents/id.png', originalFileName: 'id.png', uploadedAt: '2026-01-01' }];
+    documentService.getDocuments.and.returnValue(of(docs));
     component.ngOnInit();
     const requests = requestCustomer();
     const customer = { customerId: 12, fullName: 'Asha Customer', mobileNumber: '9876543210' };
