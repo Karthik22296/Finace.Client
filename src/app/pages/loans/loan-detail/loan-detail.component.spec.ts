@@ -43,7 +43,7 @@ describe('LoanDetailComponent', () => {
     params.next(convertToParamMap({ id: '42' }));
     const loan = { loanId: 42, loanNumber: 'LN-042', customerId: 7, loanAmount: 5000 };
     http.expectOne(`${rootUrl}/api/loans/42`).flush(new Blob([JSON.stringify(loan)]));
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     expect(component.loan).toEqual(jasmine.objectContaining(loan));
     expect(component.error).toBe('');
@@ -64,7 +64,7 @@ describe('LoanDetailComponent', () => {
     fixture.detectChanges();
     params.next(convertToParamMap({ id: '12' }));
     http.expectOne(`${rootUrl}/api/loans/12`).flush(new Blob(['']));
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     expect(component.loan).toBeNull();
     expect(component.error).toBe('Loan details were not returned by the server.');
