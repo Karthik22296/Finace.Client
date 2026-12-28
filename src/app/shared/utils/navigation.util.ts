@@ -9,6 +9,6 @@ export function goBack(location: Location, router: Router, fallbackRoute = '/das
   if (window.history.length > 1) {
     location.back();
   } else {
-    router.navigate([fallbackRoute]);
+    void router.navigate([fallbackRoute]);
   }
 }

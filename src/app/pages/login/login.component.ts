@@ -70,7 +70,7 @@ export class LoginComponent {
               !rawReturnUrl.includes('\\')
                 ? rawReturnUrl
                 : '/dashboard';
-            this.router.navigateByUrl(safeReturnUrl);
+            void this.router.navigateByUrl(safeReturnUrl);
           },
           error: () => {
             this.error = 'Invalid credentials. Please try again.';

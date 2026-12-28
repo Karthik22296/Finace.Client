@@ -64,16 +64,15 @@ function decodeJwt(token: string): Record<string, unknown> | null {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
-    let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    let base64 = parts[1].replaceAll('-', '+').replaceAll('_', '/');
     while (base64.length % 4) {
       base64 += '=';
     }
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
+    const binaryPayload = atob(base64);
+    const encodedPayload = Array.from(binaryPayload, character =>
+      '%' + (character.codePointAt(0) ?? 0).toString(16).padStart(2, '0')
+    ).join('');
+    const jsonPayload = decodeURIComponent(encodedPayload);
     return JSON.parse(jsonPayload) as Record<string, unknown>;
   } catch {
     return null;
@@ -88,11 +87,14 @@ function parseUserFromToken(token: string): AuthUser | null {
     ?? claims['role']
     ?? claims['roles'];
 
-  const roles: string[] = Array.isArray(rawRoles)
-    ? rawRoles.map(String)
-    : typeof rawRoles === 'string' && rawRoles
-      ? [rawRoles]
-      : [];
+  let roles: string[];
+  if (Array.isArray(rawRoles)) {
+    roles = rawRoles.map(String);
+  } else if (typeof rawRoles === 'string' && rawRoles) {
+    roles = [rawRoles];
+  } else {
+    roles = [];
+  }
 
   const primaryRole = roles[0] ?? '';
 
@@ -235,7 +237,7 @@ export class AuthService {
     });
 
     this.clearSession();
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/login']);
   }
 
   getToken(): string | null {
