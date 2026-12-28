@@ -39,6 +39,17 @@
         <span matListItemTitle class="nav-label">Collections</span>
       </a>
 
+      @if (canRegisterUsers) {
+      <a mat-list-item
+         routerLink="/users/register"
+         routerLinkActive="nav-active"
+         class="nav-item"
+         (click)="onNavClick()">
+        <mat-icon matListItemIcon class="nav-icon">person_add</mat-icon>
+        <span matListItemTitle class="nav-label">User Registration</span>
+      </a>
+      }
+
       @if (canManageCollectionsAndReports) {
       <a mat-list-item
          routerLink="/collections/verify"
