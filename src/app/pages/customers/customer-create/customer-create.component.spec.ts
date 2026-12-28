@@ -295,4 +295,92 @@ describe('CustomerCreateComponent', () => {
     expect(location.back).not.toHaveBeenCalled();
   });
 
+
+  it('uploads additional documents and reports successful completion when all uploads pass', async () => {
+    fillForm();
+    component.additionalDocs = [{
+      id: 1,
+      docType: 'Bank Statement',
+      file: { name: 'statement.pdf', size: '1 KB', rawFile: new File(['statement'], 'statement.pdf') }
+    }];
+    docs.uploadDocument.and.returnValue(of({
+      id: 1, customerId: 44, documentType: 'BANK', documentPath: '/bank',
+      originalFileName: 'statement.pdf', uploadedAt: '2026-01-01'
+    } as CustomerDocument));
+
+    component.profilePhotoFile = new File(['photo'], 'profile.jpg');
+    component.onSubmit();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify({ customerId: 44 })]));
+    await waitForCustomerState(() => !component.isLoading);
+
+    expect(docs.uploadDocument).toHaveBeenCalledTimes(2);
+    expect(docs.uploadDocument).toHaveBeenCalledWith(44, jasmine.any(File), 'Bank Statement');
+    expect(toast.success).toHaveBeenCalledWith('Customer and documents saved successfully');
+  });
+
+  it('keeps the uploaded-document flow empty when optional documents are not selected', async () => {
+    fillForm();
+    component.profilePhotoFile = null;
+    component.idProofFile = null;
+    component.additionalDocs = [{ id: 1, docType: 'Bank Statement', file: null }];
+
+    component.onSubmit();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify({ customerId: 45 })]));
+    await waitForCustomerState(() => !component.isLoading);
+
+    expect(docs.uploadDocument).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/customers']);
+  });
+
+
+  it('ignores a duplicate submit while a customer creation request is active', () => {
+    fillForm();
+    component.isLoading = true;
+
+    component.onSubmit();
+
+    expect(component.isLoading).toBeTrue();
+    expect(toast.error).not.toHaveBeenCalled();
+    http.expectNone(`${rootUrl}/api/customers`);
+  });
+
+  it('sends a null alternate number when the optional field is empty', async () => {
+    fillForm();
+    component.customerForm.patchValue({ alternateNumber: '' });
+
+    component.onSubmit();
+
+    const request = http.expectOne(`${rootUrl}/api/customers`);
+    expect(request.request.body.alternateNumber).toBeNull();
+    request.flush(new Blob([JSON.stringify({ customerId: 46 })]));
+    await waitForCustomerState(() => !component.isLoading);
+  });
+
+  it('accepts PDF only for ID proof and rejects it for a profile photo', () => {
+    const pdf = new File(['proof'], 'proof.pdf', { type: 'application/pdf' });
+    expect((component as any).isAllowedUpload(pdf, true)).toBeTrue();
+    expect((component as any).isAllowedUpload(pdf, false)).toBeFalse();
+
+    const jpeg = new File(['image'], 'image.jpeg', { type: 'image/jpeg' });
+    expect((component as any).isAllowedUpload(jpeg, false)).toBeTrue();
+
+    const noExtension = new File(['x'], 'identity');
+    expect((component as any).isAllowedUpload(noExtension, true)).toBeFalse();
+  });
+
+  it('skips additional document entries whose files do not have a raw file', async () => {
+    fillForm();
+    component.additionalDocs = [
+      { id: 1, docType: 'Income Proof', file: null },
+      { id: 2, docType: 'Bank Statement', file: { name: 'empty.pdf', size: '0 KB' } }
+    ];
+
+    component.onSubmit();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify({ customerId: 47 })]));
+    await waitForCustomerState(() => !component.isLoading);
+
+    expect(docs.uploadDocument).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/customers']);
+  });
+
 });

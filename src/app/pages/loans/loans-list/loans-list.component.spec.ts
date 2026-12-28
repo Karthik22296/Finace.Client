@@ -233,4 +233,22 @@ describe('LoansListComponent', () => {
     expect(component.dataSource.sortingDataAccessor(loan, 'interestRate')).toBe(15);
   });
 
+
+  it('sorts both open and closed loans by status', () => {
+    const accessor = component.dataSource.sortingDataAccessor;
+    expect(accessor({ isClosed: false } as Loan, 'status')).toBe(0);
+    expect(accessor({ isClosed: true } as Loan, 'status')).toBe(1);
+  });
+
+  it('leaves a loan customer null when the loan has no customer ID', async () => {
+    routeParams.next(convertToParamMap({}));
+    const loanRequest = http.expectOne(req => req.url === `${rootUrl}/api/loans`);
+    const customerRequest = http.expectOne(`${rootUrl}/api/customers`);
+    loanRequest.flush(new Blob([JSON.stringify([{ loanId: 202, isClosed: false }])]));
+    customerRequest.flush(new Blob(['[]']));
+    await waitForLoans(() => !component.isLoading);
+
+    expect(component.dataSource.data[0].customer).toBeNull();
+  });
+
 });

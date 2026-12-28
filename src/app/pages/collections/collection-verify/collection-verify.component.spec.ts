@@ -841,4 +841,101 @@ describe('CollectionVerifyComponent', () => {
     expect(component.totalAmount).toBe(35);
   });
 
+
+  it('sets the processing fallback when a current collection payload is not an array', async () => {
+    component.loadCollections();
+
+    http.expectOne(req => req.url === `${rootUrl}/api/collections`)
+      .flush(new Blob([JSON.stringify({ invalid: true })]));
+    http.expectOne(req => req.url === `${rootUrl}/api/customers`)
+      .flush(new Blob(['[]']));
+
+    await waitForVerification(() => !component.isLoading);
+
+    expect(component.hasError).toBeTrue();
+    expect(component.errorMessage).toBe('Failed to process collection data. Please retry.');
+    expect(component.allCollections).toEqual([]);
+    expect(component.totalAmount).toBe(0);
+  });
+
+
+  it('ignores a malformed collection payload from a stale request', async () => {
+    component.loadCollections();
+    component.loadCollections();
+
+    const collectionRequests = http.match(req => req.url === `${rootUrl}/api/collections`);
+    const customerRequests = http.match(req => req.url === `${rootUrl}/api/customers`);
+    collectionRequests[1].flush(new Blob(['[]']));
+    customerRequests[1].flush(new Blob(['[]']));
+    await waitForVerification(() => !component.isLoading);
+
+    collectionRequests[0].flush(new Blob([JSON.stringify({ invalid: true })]));
+    customerRequests[0].flush(new Blob(['[]']));
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(component.hasError).toBeFalse();
+    expect(component.allCollections).toEqual([]);
+  });
+
+  it('does nothing on scroll once every filtered row is already visible', () => {
+    component.allCollections = [item({ collectionId: 130 })];
+    component.applyFilters();
+    expect(component.hasMoreRecords).toBeFalse();
+
+    component.onTableScroll({
+      target: { scrollHeight: 100, scrollTop: 100, clientHeight: 100 }
+    } as unknown as Event);
+
+    expect(component.visibleCount).toBe(component.initialLoadSize);
+  });
+
+  it('keeps amount editing active when focus moves to a child inside the editor', () => {
+    const row = item({ collectionId: 131, amountPaid: 100 });
+    component.startAmountEdit(row);
+    const editor = document.createElement('div');
+    const child = document.createElement('input');
+    editor.appendChild(child);
+
+    component.onAmountEditorFocusOut({
+      currentTarget: editor,
+      relatedTarget: child
+    } as unknown as FocusEvent, row);
+
+    expect(component.editingAmountId).toBe(131);
+  });
+
+  it('returns false when the entered amount is unchanged or invalid', () => {
+    const row = item({ collectionId: 132, amountPaid: 100 });
+    component.startAmountEdit(row);
+
+    component.editingAmount = '100.00';
+    expect(component.hasAmountChanged(row)).toBeFalse();
+
+    component.editingAmount = '';
+    expect(component.hasAmountChanged(row)).toBeFalse();
+
+    component.editingAmount = 'not-a-number';
+    expect(component.hasAmountChanged(row)).toBeFalse();
+
+    component.editingAmount = '101';
+    expect(component.hasAmountChanged(row)).toBeTrue();
+  });
+
+  it('retains the current editor value and error message when its update fails', () => {
+    const row = item({ collectionId: 133, amountPaid: 100 });
+    component.startAmountEdit(row);
+    component.editingAmount = '125';
+    component.editingAmountReason = 'Cash correction';
+    component.saveAmount(row);
+
+    http.expectOne(`${rootUrl}/api/collections/133`).flush(new Blob(['failed']), {
+      status: 500,
+      statusText: 'Server Error'
+    });
+
+    expect(component.editingAmountId).toBe(133);
+    expect(component.amountEditError).toBe('Could not save. Your entered value is still here; try leaving the cell again.');
+    expect(component.isAmountSaving(133)).toBeFalse();
+  });
+
 });

@@ -304,4 +304,34 @@ describe('CollectionRouteComponent', () => {
     expect(component.filteredLoans).toEqual([]);
   });
 
+
+  it('returns no search matches when all optional searchable loan fields are missing', () => {
+    createFixture();
+    const loan = { loanNumber: undefined, loanId: undefined, customerId: undefined, customer: null } as never;
+    component.activeLoans = [loan];
+
+    component.searchTerm = 'anything';
+    expect(component.filteredLoans).toEqual([]);
+    component.searchTerm = ' ';
+    expect(component.filteredLoans).toEqual([loan]);
+  });
+
+  it('excludes loans without a branch customer match when a branch is assigned', async () => {
+    createFixture({ branchId: 7 });
+    fixture.detectChanges();
+
+    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
+      { loanId: 1, customerId: undefined, isClosed: false },
+      { loanId: 2, customerId: 10, isClosed: false }
+    ])]));
+    http.expectOne(req => req.url === `${rootUrl}/api/collections`).flush(new Blob(['[]']));
+    http.expectOne(req => req.url === `${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
+      { customerId: 10, fullName: 'Branch Customer' }
+    ])]));
+
+    await waitFor(() => !component.isLoading);
+
+    expect(component.activeLoans.map(loan => loan.loanId)).toEqual([2]);
+  });
+
 });

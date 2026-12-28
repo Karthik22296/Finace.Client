@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -27,6 +28,7 @@ describe('CustomersListComponent', () => {
   let router: Router;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
   let dialog: jasmine.SpyObj<MatDialog>;
+  let location: jasmine.SpyObj<Location>;
   const rootUrl = 'https://api.example.test';
 
   const customers = [
@@ -82,12 +84,14 @@ describe('CustomersListComponent', () => {
   beforeEach(async () => {
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    location = jasmine.createSpyObj<Location>('Location', ['back']);
     TestBed.configureTestingModule({
       imports: [CustomersListComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        { provide: Location, useValue: location },
         provideNativeDateAdapter(),
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: MatDialog, useValue: dialog },
@@ -102,6 +106,7 @@ describe('CustomersListComponent', () => {
     component = fixture.componentInstance;
     (component as unknown as { snackBar: jasmine.SpyObj<MatSnackBar> }).snackBar = snackBar;
     (component as any).dialog = dialog;
+    (component as any).location = location;
     fixture.detectChanges();
 
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify(customers)]));
@@ -363,6 +368,45 @@ describe('CustomersListComponent', () => {
   it('uses the sorting accessor fallback for properties without a special case', () => {
     const row = { customerId: 101, branchId: 7 } as Customer;
     expect(component.dataSource.sortingDataAccessor(row, 'branchId')).toBe(7);
+  });
+
+
+  it('goes back in browser history when a previous page exists', () => {
+    spyOnProperty(window.history, 'length', 'get').and.returnValue(2);
+    component.goBack();
+    expect(location.back).toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('tracks a row with a positive customer ID when its menu opens', () => {
+    component.onMenuOpened({ customerId: 7, fullName: 'Customer' } as Customer);
+    expect(component.activeMenuRowId).toBe(7);
+  });
+
+  it('uses zero defaults for missing customer sort values', () => {
+    const row = {} as Customer;
+    expect(component.dataSource.sortingDataAccessor(row, 'customerId')).toBe(0);
+    expect(component.dataSource.sortingDataAccessor(row, 'fullName')).toBe('');
+    expect(component.dataSource.sortingDataAccessor(row, 'mobileNumber')).toBe('');
+  });
+
+  it('counts no-active-loan customers with missing loan collections safely', () => {
+    component.dataSource.data = [
+      { customerId: 1, isActive: true, loans: undefined } as unknown as Customer,
+      { customerId: 2, isActive: false, loans: [] } as unknown as Customer,
+      { customerId: 3, isActive: true, loans: [{ isClosed: false }] } as unknown as Customer
+    ];
+    expect(component.noActiveLoanCount).toBe(1);
+  });
+
+
+  it('treats a loan with a missing balance as zero outstanding', () => {
+    const customer = {
+      customerId: 201,
+      loans: [{ balanceAmount: undefined }, { balanceAmount: 25 }]
+    } as unknown as Customer;
+
+    expect(component.getCustomerOutstanding(customer)).toBe(25);
   });
 
 });
