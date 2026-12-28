@@ -208,4 +208,91 @@ describe('CustomerCreateComponent', () => {
     component.onCancel();
     expect(location.back).toHaveBeenCalled();
   });
+
+  it('advances forward through steps only from the expected previous step', () => {
+    fillStepOne();
+    component.goToStep(2);
+    expect(component.currentStep).toBe(2);
+
+    component.customerForm.patchValue({ idType: 'Aadhaar Card', idNumber: '123456789012' });
+    component.idProofFile = { name: 'id.png', size: '1 KB', rawFile: new File(['id'], 'id.png') };
+    component.goToStep(3);
+    expect(component.currentStep).toBe(3);
+
+    component.currentStep = 1;
+    component.goToStep(3);
+    expect(component.currentStep).toBe(1);
+    component.currentStep = 2;
+    component.goToStep(2);
+    expect(component.currentStep).toBe(2);
+  });
+
+  it('ignores photo, ID and additional-document events without a selected file', () => {
+    component.profilePhotoFile = null;
+    component.idProofFile = null;
+    component.onPhotoSelected({ target: { files: [], value: '' } } as unknown as Event);
+    component.onIdProofSelected({ target: { files: [], value: '' } } as unknown as Event);
+    component.addAnotherDocument();
+    component.onAdditionalDocSelected({ target: { files: [], value: '' } } as unknown as Event, 0);
+
+    expect(component.profilePhotoFile).toBeNull();
+    expect(component.idProofFile).toBeNull();
+    expect(component.additionalDocs[0].file).toBeNull();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsupported and oversized ID documents and additional documents', () => {
+    const missingExtension = { files: [new File(['x'], 'identity')], value: 'identity' };
+    component.onIdProofSelected({ target: missingExtension } as unknown as Event);
+    expect(missingExtension.value).toBe('');
+
+    const oversized = { files: [new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'large.pdf')], value: 'large.pdf' };
+    component.onIdProofSelected({ target: oversized } as unknown as Event);
+    expect(oversized.value).toBe('');
+    expect(toast.error).toHaveBeenCalledWith('Choose a JPG, PNG or PDF file up to 2MB.');
+
+    component.addAnotherDocument();
+    const invalidAdditional = { files: [new File(['x'], 'statement.exe')], value: 'statement.exe' };
+    component.onAdditionalDocSelected({ target: invalidAdditional } as unknown as Event, 0);
+    expect(invalidAdditional.value).toBe('');
+    expect(component.additionalDocs[0].file).toBeNull();
+  });
+
+  it('uses the numeric customer ID response format and completes through the dialog', async () => {
+    const dialogRef = jasmine.createSpyObj('MatDialogRef', ['close']);
+    (component as any).dialogRef = dialogRef;
+    fillForm();
+
+    component.onSubmit();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob(['42']));
+    await waitForCustomerState(() => !component.isLoading);
+
+    expect(dialogRef.close).toHaveBeenCalledWith(true);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('converts rejected document-upload observables into partial-upload failures', async () => {
+    docs.uploadDocument.and.returnValue(throwError(() => new Error('upload failed')));
+    fillForm();
+    component.profilePhotoFile = new File(['photo'], 'profile.jpg');
+
+    component.onSubmit();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify({ customerId: 43 })]));
+    await waitForCustomerState(() => !component.isLoading);
+
+    expect(docs.uploadDocument).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(jasmine.stringMatching(/1 document upload\(s\) failed/));
+    expect(router.navigate).toHaveBeenCalledWith(['/customers']);
+  });
+
+  it('closes the dialog with false when cancelling customer creation inside a dialog', () => {
+    const dialogRef = jasmine.createSpyObj('MatDialogRef', ['close']);
+    (component as any).dialogRef = dialogRef;
+
+    component.onCancel();
+
+    expect(dialogRef.close).toHaveBeenCalledWith(false);
+    expect(location.back).not.toHaveBeenCalled();
+  });
+
 });

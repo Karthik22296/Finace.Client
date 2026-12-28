@@ -236,4 +236,49 @@ describe('CollectionRouteComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
+
+  it('shows the processing-error fallback when customer payload data is not an array', async () => {
+    createFixture({ branchId: null });
+    fixture.detectChanges();
+
+    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
+      { loanId: 91, customerId: 999, isClosed: false }
+    ])]));
+    http.expectOne(req => req.url === `${rootUrl}/api/collections`).flush(new Blob(['[]']));
+    http.expectOne(req => req.url === `${rootUrl}/api/customers`).flush(new Blob([JSON.stringify({ customerId: 999 })]));
+
+    await waitFor(() => component.hasError);
+
+    expect(component.isLoading).toBeFalse();
+    expect(component.errorMessage).toBe('Unable to process today’s collection route. Please retry.');
+    expect(component.activeLoans).toEqual([]);
+  });
+
+  it('keeps loans without a matching customer and excludes collected, closed or unidentified loans', async () => {
+    createFixture({ branchId: null });
+    fixture.detectChanges();
+
+    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
+      { loanId: 92, customerId: 92, isClosed: false },
+      { loanId: 93, customerId: null, isClosed: false },
+      { loanId: 94, customerId: 94, isClosed: false },
+      { loanId: 95, customerId: 95, isClosed: true },
+      { customerId: 96, isClosed: false }
+    ])]));
+    http.expectOne(req => req.url === `${rootUrl}/api/collections`).flush(new Blob([JSON.stringify([
+      { loanId: 92, verificationStatus: 0 },
+      { loanId: 94, verificationStatus: 3 },
+      { verificationStatus: 0 }
+    ])]));
+    http.expectOne(req => req.url === `${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
+      { customerId: 92, fullName: 'Mapped Customer' }
+    ])]));
+
+    await waitFor(() => !component.isLoading);
+
+    expect(component.activeLoans.map(loan => loan.loanId)).toEqual([93, 94]);
+    expect(component.activeLoans[0].customer).toBeNull();
+    expect(component.activeLoans[1].customer).toBeNull();
+  });
+
 });

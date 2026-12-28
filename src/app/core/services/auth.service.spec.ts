@@ -517,4 +517,50 @@ describe('AuthService', () => {
     });
   });
 
+
+  it('accepts a raw unquoted token from a non-JSON login response', (done) => {
+    const token = createToken(validClaims());
+    const service = createService();
+
+    service.login('user', 'password').subscribe({
+      next: () => {
+        expect(service.getToken()).toBe(token);
+        done();
+      },
+      error: done.fail
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(new Blob([token]));
+  });
+
+  it('handles a three-part token with an unreadable payload', () => {
+    localStorage.setItem('auth_token', 'header.!!!.signature');
+
+    const service = createService();
+
+    expect(service.currentUser()).toBeNull();
+    expect(service.isTokenExpired()).toBeTrue();
+  });
+
+  it('keeps the user null when refresh succeeds with an unreadable JWT payload', (done) => {
+    const unreadableToken = 'header.!!!.signature';
+    localStorage.setItem('auth_token', unreadableToken);
+    localStorage.setItem('refresh_token', 'refresh-original');
+    const service = createService();
+
+    service.refreshToken().subscribe({
+      next: token => {
+        expect(token).toBe(unreadableToken);
+        expect(service.currentUser()).toBeNull();
+        done();
+      },
+      error: done.fail
+    });
+
+    http.expectOne(`${rootUrl}/api/auth/refresh-token`).flush(new Blob([JSON.stringify({
+      accessToken: unreadableToken,
+      refreshToken: 'refresh-next'
+    })]));
+  });
+
 });
