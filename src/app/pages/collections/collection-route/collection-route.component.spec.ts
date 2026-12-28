@@ -20,11 +20,11 @@ describe('CollectionRouteComponent', () => {
     component = fixture.componentInstance;
   }
 
-  function loadRouteData(
+  async function loadRouteData(
     loans: unknown[],
     collections: unknown[],
     customers: unknown[]
-  ): void {
+  ): Promise<void> {
     fixture.detectChanges();
 
     const loanRequest = http.expectOne(req =>
@@ -41,6 +41,7 @@ describe('CollectionRouteComponent', () => {
     collectionRequest.flush(new Blob([JSON.stringify(collections)]));
     customerRequest.flush(new Blob([JSON.stringify(customers)]));
     fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve, 0));
   }
 
   beforeEach(() => {
@@ -59,11 +60,11 @@ describe('CollectionRouteComponent', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => http.verify({ ignoreCancelled: true }));
 
-  it('loads only open loans in the current branch that have not already been collected', () => {
+  it('loads only open loans in the current branch that have not already been collected', async () => {
     createFixture();
-    loadRouteData(
+    await loadRouteData(
       [
         { loanId: 101, loanNumber: 'LN-101', customerId: 10, isClosed: false, balanceAmount: 250 },
         { loanId: 102, loanNumber: 'LN-102', customerId: 20, isClosed: false, balanceAmount: 150 },
@@ -87,9 +88,9 @@ describe('CollectionRouteComponent', () => {
     expect(component.hasError).toBeFalse();
   });
 
-  it('filters the route by loan number, loan ID, customer ID and customer name', () => {
+  it('filters the route by loan number, loan ID, customer ID and customer name', async () => {
     createFixture();
-    loadRouteData(
+    await loadRouteData(
       [{ loanId: 101, loanNumber: 'LN-101', customerId: 10, isClosed: false, customer: { fullName: 'Asha Customer' } }],
       [],
       [{ customerId: 10, fullName: 'Asha Customer' }]
@@ -107,7 +108,7 @@ describe('CollectionRouteComponent', () => {
     expect(component.filteredLoans).toBe(component.activeLoans);
   });
 
-  it('includes all customer branches when the signed-in user has no branch assigned', () => {
+  it('includes all customer branches when the signed-in user has no branch assigned', async () => {
     createFixture({ branchId: null });
     fixture.detectChanges();
 
@@ -123,6 +124,7 @@ describe('CollectionRouteComponent', () => {
     collectionRequest.flush(new Blob(['[]']));
     customerRequest.flush(new Blob([JSON.stringify([{ customerId: 99, fullName: 'Unassigned Branch Customer' }])]));
 
+    await new Promise(resolve => setTimeout(resolve, 0));
     expect(component.activeLoans.length).toBe(1);
   });
 

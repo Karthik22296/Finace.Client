@@ -94,7 +94,7 @@ describe('CustomersListComponent', () => {
       { branchId: 2, branchName: 'Closed Branch', isActive: false },
       { branchName: 'No ID Branch', isActive: true }
     ])]));
-    await fixture.whenStable();
+    await new Promise(resolve => setTimeout(resolve, 0));
   });
 
   afterEach(() => http.verify());
