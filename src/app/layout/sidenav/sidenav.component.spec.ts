@@ -57,6 +57,20 @@ describe('SidenavComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('User Registration');
   });
 
+  it('does not show user registration to Company Owners', () => {
+    auth.currentUser.and.returnValue({ roles: ['Owner'] });
+    const fixture = TestBed.createComponent(SidenavComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('User Registration');
+  });
+
+  it('does not show user registration to Agents', () => {
+    auth.currentUser.and.returnValue({ roles: ['Agent'] });
+    const fixture = TestBed.createComponent(SidenavComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('User Registration');
+  });
+
   it('emits navClick when a navigation item is selected', () => {
     const fixture = TestBed.createComponent(SidenavComponent);
     const emitted = jasmine.createSpy('navClick');
