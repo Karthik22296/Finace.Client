@@ -302,4 +302,16 @@ describe('HeaderComponent', () => {
     expect(component.searchQuery).toBe('LN-unknown');
   });
 
+
+  it('uses the non-admin role name when profile and session names are absent', () => {
+    component.userProfile = null;
+    auth.currentUser.and.returnValue({ roles: ['Manager'], role: 'Manager' } as never);
+    auth.getRole.and.returnValue('Manager');
+    expect(component.userName).toBe('Manager');
+
+    auth.currentUser.and.returnValue(null);
+    auth.getRole.and.returnValue(null);
+    expect(component.userName).toBe('User');
+  });
+
 });
