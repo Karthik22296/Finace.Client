@@ -10,7 +10,7 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "agent/*": false,
+      "*": false,
       "main": true
     }
   }
