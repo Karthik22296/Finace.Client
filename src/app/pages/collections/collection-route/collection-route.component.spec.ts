@@ -124,7 +124,7 @@ describe('CollectionRouteComponent', () => {
     collectionRequest.flush(new Blob(['[]']));
     customerRequest.flush(new Blob([JSON.stringify([{ customerId: 99, fullName: 'Unassigned Branch Customer' }])]));
 
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise(resolve => setTimeout(resolve, 10));
     expect(component.activeLoans.length).toBe(1);
   });
 

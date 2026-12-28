@@ -88,6 +88,7 @@ describe('CustomersListComponent', () => {
 
     fixture = TestBed.createComponent(CustomersListComponent);
     component = fixture.componentInstance;
+    (component as unknown as { snackBar: jasmine.SpyObj<MatSnackBar> }).snackBar = snackBar;
     fixture.detectChanges();
 
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify(customers)]));
@@ -160,6 +161,7 @@ describe('CustomersListComponent', () => {
   });
 
   it('resolves a selected branch name and falls back to the selected ID', () => {
+    component.branches = [{ id: 1, name: 'Main Branch' }];
     component.selectedBranch = '1';
     expect(component.getSelectedBranchName()).toBe('Main Branch');
     component.selectedBranch = '99';
