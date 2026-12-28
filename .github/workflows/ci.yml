@@ -50,6 +50,15 @@ jobs:
           echo "LCOV report found: $REPORT_PATH"
           echo "Source files in coverage report: $SOURCE_FILE_COUNT"
 
+      - name: Upload LCOV coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angular-lcov-coverage
+          path: coverage/finance.client/lcov.info
+          if-no-files-found: error
+          retention-days: 3
+
       # GitHub Actions does not allow secrets.* in an if: expression.
       # Detect token availability in a step, without printing or exposing its value.
       - name: Check SonarCloud token availability
