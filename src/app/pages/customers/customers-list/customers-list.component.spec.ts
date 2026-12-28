@@ -110,6 +110,7 @@ describe('CustomersListComponent', () => {
   });
 
   it('calculates customer KPIs from active status, KYC and loan state', () => {
+    component.dataSource.data = customers;
     expect(component.activeCustomersCount).toBe(3);
     expect(component.pendingKycCount).toBe(1);
     expect(component.noActiveLoanCount).toBe(2);
