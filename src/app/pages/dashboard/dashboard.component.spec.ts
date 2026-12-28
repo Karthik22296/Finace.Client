@@ -46,7 +46,7 @@ describe('DashboardComponent', () => {
 
   afterEach(() => http.verify());
 
-  function initialize(summary: unknown = {
+  function initialize(summary: any = {
     totalCustomers: 120,
     totalActiveLoans: 85,
     todaysTarget: 50000,
@@ -167,7 +167,7 @@ describe('DashboardComponent', () => {
   });
 
   it('reopens completed reminders and handles update failures', () => {
-    const reminder = { id: 8, title: 'Submit report', isCompleted: true } as never;
+    const reminder = { id: 8, title: 'Submit report', isCompleted: true } as any;
     component.onReminderClick(reminder);
     http.expectOne(`${rootUrl}/api/reminders/8/complete`).flush(null);
     expect(reminder.isCompleted).toBeFalse();
