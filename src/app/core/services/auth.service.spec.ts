@@ -215,7 +215,7 @@ describe('AuthService', () => {
         done();
       }
     });
-    http.expectOne(`${rootUrl}/api/auth/login`).flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(`${rootUrl}/api/auth/login`).flush(new Blob(['Unauthorized']), { status: 401, statusText: 'Unauthorized' });
   });
 
   it('refreshes an access token and preserves the existing refresh token when none is returned', (done) => {
@@ -298,7 +298,7 @@ describe('AuthService', () => {
       }
     });
 
-    http.expectOne(`${rootUrl}/api/auth/refresh-token`).flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(`${rootUrl}/api/auth/refresh-token`).flush(new Blob(['Unauthorized']), { status: 401, statusText: 'Unauthorized' });
   });
 
   it('does not clear the current session for a non-auth refresh server error', (done) => {
@@ -316,7 +316,7 @@ describe('AuthService', () => {
         done();
       }
     });
-    http.expectOne(`${rootUrl}/api/auth/refresh-token`).flush({}, { status: 500, statusText: 'Server Error' });
+    http.expectOne(`${rootUrl}/api/auth/refresh-token`).flush(new Blob(['Server Error']), { status: 500, statusText: 'Server Error' });
   });
 
   it('clears the session and navigates to login on logout', () => {
