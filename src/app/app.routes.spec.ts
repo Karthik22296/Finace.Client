@@ -18,11 +18,14 @@ describe('application routes', () => {
     const children = routes.find(route => route.path === '')?.children ?? [];
     const verification = children.find(route => route.path === 'collections/verify');
     const reports = children.find(route => route.path === 'reports');
+    const registration = children.find(route => route.path === 'users/register');
 
     expect(verification?.canActivate).toContain(RoleGuard);
     expect(verification?.data?.['roles']).toEqual(['Admin', 'Manager']);
     expect(reports?.canActivate).toContain(RoleGuard);
     expect(reports?.data?.['roles']).toEqual(['Admin', 'Manager']);
+    expect(registration?.canActivate).toContain(RoleGuard);
+    expect(registration?.data?.['roles']).toEqual(['Admin', 'Manager']);
   });
 
   it('provides lazy component loaders for each configured application page', async () => {
@@ -32,9 +35,9 @@ describe('application routes', () => {
       ...children.filter(route => typeof route.loadComponent === 'function')
     ];
 
-    expect(lazyRoutes.length).toBe(10);
+    expect(lazyRoutes.length).toBe(11);
     const loaded = await Promise.all(lazyRoutes.map(route => route.loadComponent!()));
-    expect(loaded.length).toBe(10);
+    expect(loaded.length).toBe(11);
     loaded.forEach(component => expect(component).toBeTruthy());
   });
 });
