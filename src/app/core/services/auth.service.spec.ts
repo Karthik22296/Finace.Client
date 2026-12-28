@@ -127,11 +127,11 @@ describe('AuthService', () => {
 
   it('detects expiration using the configured clock-skew window', () => {
     const now = Math.floor(Date.now() / 1000);
-    localStorage.setItem('auth_token', createToken(validClaims({ exp: now + 3600 })));
+    localStorage.setItem('auth_token', createToken(validClaims({ exp: now + 11 })));
     const service = createService();
     expect(service.isTokenExpired()).toBeFalse();
 
-    localStorage.setItem('auth_token', createToken(validClaims({ exp: now })));
+    localStorage.setItem('auth_token', createToken(validClaims({ exp: now + 10 })));
     expect(service.isTokenExpired()).toBeTrue();
   });
 

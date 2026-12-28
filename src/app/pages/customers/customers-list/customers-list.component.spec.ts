@@ -9,6 +9,16 @@ import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Customer } from '../../../../api/models/customer';
 import { CustomersListComponent } from './customers-list.component';
 
+async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void> {
+  const startedAt = Date.now();
+  while (!condition()) {
+    if (Date.now() - startedAt > timeoutMs) {
+      throw new Error('Timed out waiting for asynchronous component state.');
+    }
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+
 describe('CustomersListComponent', () => {
   let fixture: ComponentFixture<CustomersListComponent>;
   let component: CustomersListComponent;
@@ -97,7 +107,7 @@ describe('CustomersListComponent', () => {
       { branchId: 2, branchName: 'Closed Branch', isActive: false },
       { branchName: 'No ID Branch', isActive: true }
     ])]));
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await waitFor(() => !component.isLoading && component.dataSource.data.length === customers.length && component.branches.length === 1);
   });
 
   afterEach(() => http.verify());

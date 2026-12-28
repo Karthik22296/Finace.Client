@@ -34,11 +34,17 @@ describe('CollectionCreateComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('initializes the amount from daily due and clamps it to outstanding balance', () => {
+  it('clamps the initial amount to the outstanding balance when the daily due is higher', () => {
+    loan.balanceAmount = 30;
     const fixture = TestBed.createComponent(CollectionCreateComponent);
     const component = fixture.componentInstance;
-    expect(component.outstandingBalance).toBe(500);
-    expect(component.collectionForm.controls.amountPaid.value).toBe(50);
+    expect(component.outstandingBalance).toBe(30);
+    expect(component.collectionForm.controls.amountPaid.value).toBe(30);
+  });
+
+  it('uses the daily due when it is lower than the outstanding balance', () => {
+    const fixture = TestBed.createComponent(CollectionCreateComponent);
+    expect(fixture.componentInstance.collectionForm.controls.amountPaid.value).toBe(50);
   });
 
   it('rejects collection when the loan has no outstanding balance', () => {

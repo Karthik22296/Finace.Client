@@ -7,6 +7,16 @@ import { Location } from '@angular/common';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { LoanDetailComponent } from './loan-detail.component';
 
+async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void> {
+  const startedAt = Date.now();
+  while (!condition()) {
+    if (Date.now() - startedAt > timeoutMs) {
+      throw new Error('Timed out waiting for asynchronous component state.');
+    }
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+
 describe('LoanDetailComponent', () => {
   let http: HttpTestingController;
   let router: Router;
@@ -43,7 +53,7 @@ describe('LoanDetailComponent', () => {
     params.next(convertToParamMap({ id: '42' }));
     const loan = { loanId: 42, loanNumber: 'LN-042', customerId: 7, loanAmount: 5000 };
     http.expectOne(`${rootUrl}/api/loans/42`).flush(new Blob([JSON.stringify(loan)]));
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await waitFor(() => !component.isLoading);
 
     expect(component.loan).toEqual(jasmine.objectContaining(loan));
     expect(component.error).toBe('');

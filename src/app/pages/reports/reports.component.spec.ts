@@ -6,6 +6,16 @@ import { ReportsComponent } from './reports.component';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { ToastService } from '../../core/services/toast.service';
 
+async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void> {
+  const startedAt = Date.now();
+  while (!condition()) {
+    if (Date.now() - startedAt > timeoutMs) {
+      throw new Error('Timed out waiting for asynchronous component state.');
+    }
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+
 describe('ReportsComponent', () => {
   let http: HttpTestingController;
   let toast: jasmine.SpyObj<ToastService>;
@@ -39,7 +49,7 @@ describe('ReportsComponent', () => {
   afterEach(() => http.verify());
 
   it('loads only active branches with identifiers', async () => {
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await waitFor(() => component.branches.length > 0);
     expect(component.branches).toEqual([{ id: 1, name: 'Main' }]);
   });
 
