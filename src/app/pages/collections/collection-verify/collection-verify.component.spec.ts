@@ -841,4 +841,21 @@ describe('CollectionVerifyComponent', () => {
     expect(component.totalAmount).toBe(35);
   });
 
+
+  it('sets the processing fallback when a current collection payload is not an array', async () => {
+    component.loadCollections();
+
+    http.expectOne(req => req.url === `${rootUrl}/api/collections`)
+      .flush(new Blob([JSON.stringify({ invalid: true })]));
+    http.expectOne(req => req.url === `${rootUrl}/api/customers`)
+      .flush(new Blob(['[]']));
+
+    await waitForVerification(() => !component.isLoading);
+
+    expect(component.hasError).toBeTrue();
+    expect(component.errorMessage).toBe('Failed to process collection data. Please retry.');
+    expect(component.allCollections).toEqual([]);
+    expect(component.totalAmount).toBe(0);
+  });
+
 });

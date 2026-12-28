@@ -365,4 +365,33 @@ describe('CustomersListComponent', () => {
     expect(component.dataSource.sortingDataAccessor(row, 'branchId')).toBe(7);
   });
 
+
+  it('goes back in browser history when a previous page exists', () => {
+    spyOnProperty(window.history, 'length', 'get').and.returnValue(2);
+    component.goBack();
+    expect(location.back).toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('tracks a row with a positive customer ID when its menu opens', () => {
+    component.onMenuOpened({ customerId: 7, fullName: 'Customer' } as Customer);
+    expect(component.activeMenuRowId).toBe(7);
+  });
+
+  it('uses zero defaults for missing customer sort values', () => {
+    const row = {} as Customer;
+    expect(component.dataSource.sortingDataAccessor(row, 'customerId')).toBe(0);
+    expect(component.dataSource.sortingDataAccessor(row, 'fullName')).toBe('');
+    expect(component.dataSource.sortingDataAccessor(row, 'mobileNumber')).toBe('');
+  });
+
+  it('counts no-active-loan customers with missing loan collections safely', () => {
+    component.dataSource.data = [
+      { customerId: 1, isActive: true, loans: undefined } as unknown as Customer,
+      { customerId: 2, isActive: false, loans: [] } as unknown as Customer,
+      { customerId: 3, isActive: true, loans: [{ isClosed: false }] } as unknown as Customer
+    ];
+    expect(component.noActiveLoanCount).toBe(1);
+  });
+
 });

@@ -228,4 +228,30 @@ describe('DashboardComponent', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+
+  it('uses the afternoon greeting for local hours from noon through 4 PM', () => {
+    spyOn(Date.prototype, 'getHours').and.returnValue(14);
+    component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/reports/dashboard-summary`).flush(null);
+    http.expectOne(`${rootUrl}/api/reminders`).flush(null);
+    expect(component.greeting).toBe('Good Afternoon');
+  });
+
+  it('uses the evening greeting for local hours from 5 PM onward', () => {
+    spyOn(Date.prototype, 'getHours').and.returnValue(18);
+    component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/reports/dashboard-summary`).flush(null);
+    http.expectOne(`${rootUrl}/api/reminders`).flush(null);
+    expect(component.greeting).toBe('Good Evening');
+  });
+
+  it('uses Administrator when no session name is available for an Admin role', () => {
+    auth.currentUser.and.returnValue(null);
+    auth.getRole.and.returnValue('Admin');
+    component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/reports/dashboard-summary`).flush(null);
+    http.expectOne(`${rootUrl}/api/reminders`).flush(null);
+    expect(component.userName).toBe('Administrator');
+  });
+
 });
