@@ -2,11 +2,13 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError, switchMap, finalize, shareReplay } from 'rxjs/operators';
+import { catchError, switchMap, finalize, shareReplay, map } from 'rxjs/operators';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { authLogin } from '../../../api/fn/auth/auth-login';
 import { authRefreshToken } from '../../../api/fn/auth/auth-refresh-token';
 import { authLogout } from '../../../api/fn/auth/auth-logout';
+import { authRegister } from '../../../api/fn/auth/auth-register';
+import { CreateUserRequest } from '../../../api/models/create-user-request';
 
 export interface AuthUser {
   id?: string;
@@ -172,6 +174,15 @@ export class AuthService {
       catchError(error => {
         return throwError(() => new Error(error?.error?.message || 'Invalid credentials or server error'));
       })
+    );
+  }
+
+  register(request: CreateUserRequest): Observable<boolean> {
+    return authRegister(this.http, this.config.rootUrl, { body: request }).pipe(
+      map(() => true),
+      catchError(error => throwError(() => new Error(
+        error?.error?.message || 'Unable to register this user. Please check the details and try again.'
+      )))
     );
   }
 
