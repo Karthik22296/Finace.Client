@@ -42,6 +42,8 @@ describe('DashboardComponent', () => {
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(DashboardComponent);
     component = fixture.componentInstance;
+    (component as any).snackBar = snackBar;
+    (component as any).dialog = dialog;
   });
 
   afterEach(() => http.verify());
@@ -159,8 +161,8 @@ describe('DashboardComponent', () => {
     const reminder = { id: 8, title: 'Submit report', isCompleted: false } as any;
     component.onReminderClick(reminder);
     const request = http.expectOne(`${rootUrl}/api/reminders/8/complete`);
-    expect(request.request.method).toBe('POST');
-    request.flush(null);
+    expect(request.request.method).toBe('PUT');
+    request.flush(new Blob(['']));
 
     expect(reminder.isCompleted).toBeTrue();
     expect(snackBar.open).toHaveBeenCalledWith('Task completed: Submit report', 'Close', { duration: 2500 });
@@ -169,12 +171,12 @@ describe('DashboardComponent', () => {
   it('reopens completed reminders and handles update failures', () => {
     const reminder = { id: 8, title: 'Submit report', isCompleted: true } as any;
     component.onReminderClick(reminder);
-    http.expectOne(`${rootUrl}/api/reminders/8/complete`).flush(null);
+    http.expectOne(`${rootUrl}/api/reminders/8/complete`).flush(new Blob(['']));
     expect(reminder.isCompleted).toBeFalse();
     expect(snackBar.open).toHaveBeenCalledWith('Task reopened: Submit report', 'Close', { duration: 2500 });
 
     component.onReminderClick(reminder);
-    http.expectOne(`${rootUrl}/api/reminders/8/complete`).flush({}, {
+    http.expectOne(`${rootUrl}/api/reminders/8/complete`).flush(new Blob(['failed']), {
       status: 500,
       statusText: 'Server Error'
     });

@@ -122,11 +122,12 @@ describe('CustomerDetailComponent', () => {
     expect(component.customer).toBeNull();
   });
 
-  it('handles loan-history failures without failing customer details', () => {
+  it('handles loan-history failures without failing customer details', async () => {
     component.ngOnInit();
     const requests = requestCustomer();
     requests.customer.flush(new Blob([JSON.stringify({ customerId: 12, fullName: 'Asha' })]));
     requests.loans.flush(new Blob(['failed']), { status: 500, statusText: 'Server Error' });
+    await waitFor(() => !component.isLoading);
 
     expect(component.customer).toEqual(jasmine.objectContaining({ customerId: 12 }));
     expect(component.isLoadingLoans).toBeFalse();

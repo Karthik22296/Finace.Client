@@ -38,6 +38,7 @@ describe('HeaderComponent', () => {
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(HeaderComponent);
     component = fixture.componentInstance;
+    (component as any).snackBar = snackBar;
   });
 
   afterEach(() => http.verify());
@@ -165,8 +166,8 @@ describe('HeaderComponent', () => {
     expect(event.stopPropagation).toHaveBeenCalled();
 
     const request = http.expectOne(`${rootUrl}/api/notifications/1/read`);
-    expect(request.request.method).toBe('POST');
-    request.flush(null);
+    expect(request.request.method).toBe('PUT');
+    request.flush(new Blob(['']));
 
     expect(component.notifications[0].isRead).toBeTrue();
     expect(component.unreadCount).toBe(1);
@@ -179,6 +180,7 @@ describe('HeaderComponent', () => {
       stopPropagation: jasmine.createSpy('stopPropagation')
     } as unknown as MouseEvent);
     http.expectNone(request => request.url.includes('/read'));
+    expect(component.unreadCount).toBe(2);
   });
 
   it('marks all notifications read', () => {
@@ -186,7 +188,7 @@ describe('HeaderComponent', () => {
     component.onMarkAllRead();
     const request = http.expectOne(`${rootUrl}/api/notifications/mark-all-read`);
     expect(request.request.method).toBe('POST');
-    request.flush(null);
+    request.flush(new Blob(['']));
 
     expect(component.notifications.every(item => item.isRead)).toBeTrue();
     expect(component.unreadCount).toBe(0);

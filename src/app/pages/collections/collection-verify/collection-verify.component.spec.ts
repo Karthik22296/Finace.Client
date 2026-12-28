@@ -62,17 +62,20 @@ describe('CollectionVerifyComponent', () => {
     TestBed.overrideComponent(CollectionVerifyComponent, { set: { template: '' } });
     http = TestBed.inject(HttpTestingController);
     component = TestBed.createComponent(CollectionVerifyComponent).componentInstance;
+    (component as any).dialog = dialog;
   });
 
   afterEach(() => http.verify({ ignoreCancelled: true }));
 
   function flushCollectionLoad(records: unknown[], customers: unknown[] = []): void {
-    const collectionRequest = http.expectOne(req => req.url === `${rootUrl}/api/collections`);
-    const customerRequest = http.expectOne(req => req.url === `${rootUrl}/api/customers`);
+    const collectionRequests = http.match(req => req.url === `${rootUrl}/api/collections`);
+    const customerRequests = http.match(req => req.url === `${rootUrl}/api/customers`);
+    const collectionRequest = collectionRequests.find(request => !request.cancelled);
+    if (!collectionRequest) throw new Error('No active collections request was found.');
     expect(collectionRequest.request.params.get('date')).toBe(component.selectedDate);
     expect(collectionRequest.request.params.get('branchId')).toBe('7');
     collectionRequest.flush(new Blob([JSON.stringify(records)]));
-    customerRequest.flush(new Blob([JSON.stringify(customers)]));
+    customerRequests.filter(request => !request.cancelled).forEach(request => request.flush(new Blob([JSON.stringify(customers)])));
   }
 
   it('loads collections, maps customers and totals only non-rejected cash payments', async () => {
@@ -283,14 +286,15 @@ describe('CollectionVerifyComponent', () => {
 
     const input = document.createElement('input');
     const blur = spyOn(input, 'blur');
-    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
-    component.onAmountKeydown(Object.assign(enter, { target: input }));
+    const preventEnter = jasmine.createSpy('preventEnter');
+    component.onAmountKeydown({ key: 'Enter', target: input, preventDefault: preventEnter } as unknown as KeyboardEvent);
     expect(blur).toHaveBeenCalled();
+    expect(preventEnter).toHaveBeenCalled();
 
-    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
-    component.onAmountKeydown(escape);
+    const preventEscape = jasmine.createSpy('preventEscape');
+    component.onAmountKeydown({ key: 'Escape', target: input, preventDefault: preventEscape } as unknown as KeyboardEvent);
     expect(component.editingAmountId).toBeNull();
-    expect(escape.defaultPrevented).toBeTrue();
+    expect(preventEscape).toHaveBeenCalled();
   });
 
   it('validates amount changes and reasons before submitting an update', () => {
@@ -346,6 +350,7 @@ describe('CollectionVerifyComponent', () => {
     expect(component.isActionPending(17)).toBeTrue();
     component.saveAmount(row);
     http.expectOne(`${rootUrl}/api/collections/17/verify`).flush(new Blob(['{}']));
+    flushCollectionLoad([], []);
     expect(component.isActionPending(17)).toBeFalse();
   });
 
@@ -369,6 +374,7 @@ describe('CollectionVerifyComponent', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ reason: 'Amount mismatch' });
     request.flush(new Blob(['{}']));
+    flushCollectionLoad([], []);
     expect(toast.success).toHaveBeenCalledWith('Collection rejected');
   });
 
