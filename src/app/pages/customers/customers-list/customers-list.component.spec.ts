@@ -97,7 +97,7 @@ describe('CustomersListComponent', () => {
       { branchId: 2, branchName: 'Closed Branch', isActive: false },
       { branchName: 'No ID Branch', isActive: true }
     ])]));
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise(resolve => setTimeout(resolve, 50));
   });
 
   afterEach(() => http.verify());
