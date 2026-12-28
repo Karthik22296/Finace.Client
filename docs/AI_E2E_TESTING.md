@@ -196,3 +196,7 @@ Only after the test environment and secrets are ready:
 ## Out of scope for this initial scaffold
 
 This change intentionally does not add npm dependencies, alter package scripts, modify GitHub Actions, provision test accounts, seed a database, or enable automatic AI execution. Those changes require an agreed test environment and explicit approval.
+
+## Full-system test strategy
+
+For the complete module coverage matrix, synthetic data tiers (Smoke/Standard/Scale), environment safety gate, financial reconciliation rules, CI rollout and definition of done, see [FULL_SYSTEM_TESTING_PLAN.md](./FULL_SYSTEM_TESTING_PLAN.md). Treat that document as the long-term implementation reference; this file remains the guide for AI-assisted browser exploration.
