@@ -15,6 +15,12 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', loadComponent: () => import('./pages/dashboard/dashboard.component').then(m => m.DashboardComponent) },
+      {
+        path: 'users/register',
+        loadComponent: () => import('./pages/users/user-registration/user-registration.component').then(m => m.UserRegistrationComponent),
+        canActivate: [RoleGuard],
+        data: { roles: ['Admin', 'Manager'] }
+      },
       { path: 'customers', loadComponent: () => import('./pages/customers/customers-list/customers-list.component').then(m => m.CustomersListComponent) },
       { path: 'customers/new', loadComponent: () => import('./pages/customers/customer-create/customer-create.component').then(m => m.CustomerCreateComponent) },
       { path: 'customers/:id', loadComponent: () => import('./pages/customers/customer-detail/customer-detail.component').then(m => m.CustomerDetailComponent) },
