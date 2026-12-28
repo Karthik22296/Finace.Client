@@ -24,6 +24,7 @@ describe('SidenavComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Loan Applications');
     expect(fixture.nativeElement.textContent).not.toContain('Verification');
     expect(fixture.nativeElement.textContent).not.toContain('Reports');
+    expect(fixture.nativeElement.textContent).not.toContain('User Registration');
   });
 
   it('shows verification and reports links to managers', () => {
@@ -32,6 +33,7 @@ describe('SidenavComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Verification');
     expect(fixture.nativeElement.textContent).toContain('Reports');
+    expect(fixture.nativeElement.textContent).toContain('User Registration');
   });
 
   it('also allows management links when the primary role is Admin', () => {
@@ -41,6 +43,7 @@ describe('SidenavComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Verification');
     expect(fixture.nativeElement.textContent).toContain('Reports');
+    expect(fixture.nativeElement.textContent).toContain('User Registration');
   });
 
   it('allows management navigation when roles are missing but the primary role is Admin', () => {
@@ -51,6 +54,7 @@ describe('SidenavComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Verification');
     expect(fixture.nativeElement.textContent).toContain('Reports');
+    expect(fixture.nativeElement.textContent).toContain('User Registration');
   });
 
   it('emits navClick when a navigation item is selected', () => {
