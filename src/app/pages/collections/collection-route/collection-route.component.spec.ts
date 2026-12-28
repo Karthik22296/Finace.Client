@@ -138,7 +138,7 @@ describe('CollectionRouteComponent', () => {
     collectionRequest.flush(new Blob(['[]']));
     customerRequest.flush(new Blob([JSON.stringify([{ customerId: 99, fullName: 'Unassigned Branch Customer' }])]));
 
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await waitFor(() => !component.isLoading);
     expect(component.activeLoans.length).toBe(1);
   });
 
@@ -219,6 +219,7 @@ describe('CollectionRouteComponent', () => {
 
     await component.openCollectDialog({ loanId: 19 } as never);
 
+    expect(dialog.open).toHaveBeenCalled();
     http.expectNone(req => req.url === `${rootUrl}/api/loans`);
     http.expectNone(req => req.url === `${rootUrl}/api/collections`);
     http.expectNone(req => req.url === `${rootUrl}/api/customers`);
