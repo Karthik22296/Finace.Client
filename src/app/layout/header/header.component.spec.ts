@@ -1,0 +1,216 @@
+import { fakeAsync, tick, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ApiConfiguration } from '../../../api/api-configuration';
+import { AuthService } from '../../core/services/auth.service';
+import { HeaderComponent } from './header.component';
+
+describe('HeaderComponent', () => {
+  let fixture: ReturnType<typeof TestBed.createComponent<HeaderComponent>>;
+  let component: HeaderComponent;
+  let http: HttpTestingController;
+  let router: Router;
+  let auth: jasmine.SpyObj<AuthService>;
+  let snackBar: jasmine.SpyObj<MatSnackBar>;
+  const rootUrl = 'https://api.example.test';
+
+  beforeEach(() => {
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['currentUser', 'getRole', 'logout']);
+    auth.currentUser.and.returnValue({ fullName: 'Session User', roles: ['Collector'], role: 'Collector' } as never);
+    auth.getRole.and.returnValue('Collector');
+    snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+
+    TestBed.configureTestingModule({
+      imports: [HeaderComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ApiConfiguration, useValue: { rootUrl } },
+        { provide: AuthService, useValue: auth },
+        { provide: MatSnackBar, useValue: snackBar }
+      ]
+    });
+    TestBed.overrideComponent(HeaderComponent, { set: { template: '' } });
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(HeaderComponent);
+    component = fixture.componentInstance;
+  });
+
+  afterEach(() => http.verify());
+
+  function initialize(): void {
+    component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/users/profile`).flush({
+      id: 4,
+      fullName: 'Profile User',
+      roles: ['Admin', 'Manager'],
+      profilePhotoUrl: '/photo'
+    });
+    http.expectOne(`${rootUrl}/api/notifications`).flush([
+      { id: 1, title: 'First', isRead: false },
+      { id: 2, title: 'Second', isRead: true },
+      { id: 3, title: 'Third', isRead: false }
+    ]);
+  }
+
+  it('loads profile and notifications and calculates user display information', () => {
+    initialize();
+
+    expect(component.userName).toBe('Profile User');
+    expect(component.userInitials).toBe('PU');
+    expect(component.userRole).toBe('Admin, Manager');
+    expect(component.userAvatarUrl).toBe(`${rootUrl}/api/users/profile-photo/file?userId=4`);
+    expect(component.unreadCount).toBe(2);
+    expect(component.notifications.length).toBe(3);
+  });
+
+  it('falls back to session identity, role display name and User when details are missing', () => {
+    component.userProfile = null;
+    expect(component.userName).toBe('Session User');
+    expect(component.userInitials).toBe('SU');
+    expect(component.userRole).toBe('Collector');
+
+    auth.currentUser.and.returnValue(null);
+    auth.getRole.and.returnValue('Admin');
+    expect(component.userName).toBe('Administrator');
+    expect(component.userRole).toBe('Admin');
+
+    auth.getRole.and.returnValue(null);
+    expect(component.userName).toBe('User');
+    expect(component.userRole).toBe('User');
+    expect(component.userAvatarUrl).toBeNull();
+  });
+
+  it('emits sidenav toggles and manages the profile modal', () => {
+    const emitted = jasmine.createSpy('toggle');
+    component.toggleSidenav.subscribe(emitted);
+    component.onToggleSidenav();
+    expect(emitted).toHaveBeenCalledTimes(1);
+
+    component.onViewProfile();
+    expect(component.showProfileModal).toBeTrue();
+    component.closeProfileModal();
+    expect(component.showProfileModal).toBeFalse();
+  });
+
+  it('shows the search overlay and closes it only when focus leaves its container', () => {
+    const container = document.createElement('div');
+    const child = document.createElement('button');
+    container.appendChild(child);
+    component.onSearchFocus();
+    expect(component.showSearchOverlay).toBeTrue();
+
+    component.onSearchContainerFocusOut({
+      currentTarget: container,
+      relatedTarget: child
+    } as unknown as FocusEvent);
+    expect(component.showSearchOverlay).toBeTrue();
+
+    component.onSearchContainerFocusOut({
+      currentTarget: container,
+      relatedTarget: document.createElement('button')
+    } as unknown as FocusEvent);
+    expect(component.showSearchOverlay).toBeFalse();
+  });
+
+  it('navigates to customers and loans and ignores missing identifiers', () => {
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    component.searchQuery = 'alice';
+    component.showSearchOverlay = true;
+    component.navigateToCustomer(undefined);
+    expect(navigate).not.toHaveBeenCalled();
+
+    component.navigateToCustomer(18);
+    expect(navigate).toHaveBeenCalledWith(['/customers', 18]);
+    expect(component.searchQuery).toBe('');
+    expect(component.showSearchOverlay).toBeFalse();
+
+    component.searchQuery = 'loan';
+    component.showSearchOverlay = true;
+    component.navigateToLoan(22);
+    expect(navigate).toHaveBeenCalledWith(['/loans', 22]);
+    expect(component.searchQuery).toBe('');
+    expect(component.showSearchOverlay).toBeFalse();
+  });
+
+  it('debounces global search and skips queries shorter than two characters', fakeAsync(() => {
+    component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/users/profile`).flush(null);
+    http.expectOne(`${rootUrl}/api/notifications`).flush([]);
+
+    component.searchQuery = 'a';
+    component.onSearchInput();
+    tick(350);
+    http.expectNone(request => request.url === `${rootUrl}/api/search`);
+    expect(component.searchResults).toBeNull();
+    expect(component.isSearching).toBeFalse();
+
+    component.searchQuery = 'customer';
+    component.onSearchInput();
+    tick(300);
+    const request = http.expectOne(req => req.url === `${rootUrl}/api/search` && req.params.get('q') === 'customer');
+    request.flush({ customers: [{ id: 1 }] });
+    expect(component.searchResults).toEqual({ customers: [{ id: 1 }] } as never);
+    expect(component.isSearching).toBeFalse();
+  }));
+
+  it('marks one notification read and decrements the unread count', () => {
+    initialize();
+    const event = { stopPropagation: jasmine.createSpy('stopPropagation') } as unknown as MouseEvent;
+    component.onMarkRead({ id: 1, isRead: false } as any, event);
+    expect(event.stopPropagation).toHaveBeenCalled();
+
+    const request = http.expectOne(`${rootUrl}/api/notifications/1/read`);
+    expect(request.request.method).toBe('POST');
+    request.flush(null);
+
+    expect(component.notifications[0].isRead).toBeTrue();
+    expect(component.unreadCount).toBe(1);
+    expect(snackBar.open).toHaveBeenCalledWith('Marked as read', 'Close', { duration: 2000 });
+  });
+
+  it('ignores notification rows without identifiers', () => {
+    initialize();
+    component.onMarkRead({ isRead: false } as never, {
+      stopPropagation: jasmine.createSpy('stopPropagation')
+    } as unknown as MouseEvent);
+    http.expectNone(request => request.url.includes('/read'));
+  });
+
+  it('marks all notifications read', () => {
+    initialize();
+    component.onMarkAllRead();
+    const request = http.expectOne(`${rootUrl}/api/notifications/mark-all-read`);
+    expect(request.request.method).toBe('POST');
+    request.flush(null);
+
+    expect(component.notifications.every(item => item.isRead)).toBeTrue();
+    expect(component.unreadCount).toBe(0);
+    expect(snackBar.open).toHaveBeenCalledWith('All notifications marked as read', 'Close', { duration: 2000 });
+  });
+
+  it('uploads a profile photo and handles an empty file selection', () => {
+    initialize();
+    component.onUploadPhoto({ target: { files: [] } } as unknown as Event);
+    http.expectNone(request => request.url === `${rootUrl}/api/users/profile-photo`);
+
+    const file = new File(['photo'], 'avatar.png', { type: 'image/png' });
+    component.onUploadPhoto({ target: { files: [file] } } as unknown as Event);
+    const request = http.expectOne(`${rootUrl}/api/users/profile-photo`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.get('file')).toBe(file);
+    request.flush({ photoUrl: '/new-photo' });
+
+    expect(component.userProfile?.profilePhotoUrl).toBe('/new-photo');
+    expect(snackBar.open).toHaveBeenCalledWith('Profile photo updated!', 'Close', { duration: 3000 });
+  });
+
+  it('delegates logout to the authentication service', () => {
+    component.logout();
+    expect(auth.logout).toHaveBeenCalledTimes(1);
+  });
+});
