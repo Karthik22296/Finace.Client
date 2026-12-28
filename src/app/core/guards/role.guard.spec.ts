@@ -27,18 +27,18 @@ describe('RoleGuard', () => {
 
   it('allows a user whose role matches case-insensitively', () => {
     auth.currentUser.and.returnValue({ roles: ['mAnAgEr'] });
-    expect(guard.canActivate({ data: { roles: ['Manager'] } } as ActivatedRouteSnapshot)).toBeTrue();
+    expect(guard.canActivate({ data: { roles: ['Manager'] } } as unknown as ActivatedRouteSnapshot)).toBeTrue();
   });
 
   it('falls back to the primary role when the role array is empty', () => {
     auth.currentUser.and.returnValue({ roles: [] });
     auth.getRole.and.returnValue('Admin');
-    expect(guard.canActivate({ data: { roles: ['admin'] } } as ActivatedRouteSnapshot)).toBeTrue();
+    expect(guard.canActivate({ data: { roles: ['admin'] } } as unknown as ActivatedRouteSnapshot)).toBeTrue();
   });
 
   it('redirects users without an allowed role to the dashboard', () => {
     auth.currentUser.and.returnValue({ roles: ['Collector'] });
-    const result = guard.canActivate({ data: { roles: ['Admin', 'Manager'] } } as ActivatedRouteSnapshot);
+    const result = guard.canActivate({ data: { roles: ['Admin', 'Manager'] } } as unknown as ActivatedRouteSnapshot);
     expect(result instanceof UrlTree).toBeTrue();
     expect(router.serializeUrl(result as UrlTree)).toBe('/dashboard');
   });

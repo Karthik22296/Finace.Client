@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
-import { Observable } from 'rxjs';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from '../services/auth.service';
 
@@ -48,7 +47,7 @@ describe('AuthGuard', () => {
     auth.refreshToken.and.returnValue(throwError(() => new Error('refresh failed')));
 
     const result = guard.canActivate({} as ActivatedRouteSnapshot, state);
-    (result as ReturnType<AuthService['refreshToken']>).subscribe(value => {
+    (result as Observable<boolean | UrlTree>).subscribe(value => {
       expect(value instanceof UrlTree).toBeTrue();
       expect(router.serializeUrl(value as UrlTree)).toContain('returnUrl=%2Freports');
       done();
