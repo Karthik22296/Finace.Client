@@ -63,6 +63,7 @@ describe('LoansListComponent', () => {
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(LoansListComponent);
     component = fixture.componentInstance;
+    (component as any).dialog = dialog;
     fixture.detectChanges();
   });
 

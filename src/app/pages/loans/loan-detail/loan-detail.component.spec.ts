@@ -73,7 +73,7 @@ describe('LoanDetailComponent', () => {
   it('reports an empty loan response', async () => {
     fixture.detectChanges();
     params.next(convertToParamMap({ id: '12' }));
-    http.expectOne(`${rootUrl}/api/loans/12`).flush(new Blob(['']));
+    http.expectOne(`${rootUrl}/api/loans/12`).flush(null);
     await new Promise(resolve => setTimeout(resolve, 50));
 
     expect(component.loan).toBeNull();
