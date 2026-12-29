@@ -43,7 +43,7 @@
   margin-left: auto;
 }
 
-.app-page-actions > button { min-height: 40px; }
+.app-page-actions > button { min-height: 36px; }
 .app-page-entity-meta { color: #777; font-size: 12px; white-space: nowrap; }
 .app-page-toolbar .wizard-stepper { margin-left: auto; }
 

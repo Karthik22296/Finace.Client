@@ -46,6 +46,7 @@ export class PageBreadcrumbComponent {
     if (path === 'collections/route') return [{ label: 'Collections' }, { label: 'Daily Route' }];
     if (path === 'collections/verify') return [{ label: 'Collections', link: '/collections/route' }, { label: 'Verification' }];
     if (path === 'reports') return [{ label: 'Reports' }];
+    if (path === 'settings/setup') return [{ label: 'Dashboard', link: '/dashboard' }, { label: 'Company Setup' }];
 
     const segments = path.split('/').filter(Boolean);
     return segments.map((segment, index) => ({

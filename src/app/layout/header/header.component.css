@@ -67,18 +67,20 @@
 /* --- Search Bar & Overlay --- */
 .toolbar-search {
   position: relative;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: 480px;
-  margin: 0 24px;
+  margin: 0 16px;
 }
 
 .search-bar {
   display: flex;
   align-items: center;
+  gap: 8px;
   background: var(--color-page);
   border: 1px solid var(--color-border);
   border-radius: 20px;
-  padding: 0 14px;
+  padding: 0 12px;
   height: 38px;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 
@@ -94,7 +96,7 @@
   font-size: 18px;
   width: 18px;
   height: 18px;
-  margin-right: 8px;
+  flex-shrink: 0;
 }
 
 .search-input {
@@ -103,7 +105,9 @@
   outline: none;
   font-size: 13px;
   color: var(--color-text);
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .search-shortcut {
@@ -115,6 +119,7 @@
   border-radius: 4px;
   padding: 2px 6px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .search-overlay {
@@ -477,6 +482,11 @@
 .p-status-active { color: #34a853; }
 
 /* Responsive */
+@media (max-width: 1024px) {
+  .toolbar-brand { min-width: auto; }
+  .search-shortcut { display: none; }
+}
+
 @media (max-width: 768px) {
   .toolbar-search { display: none; }
   .brand-sub { display: none; }

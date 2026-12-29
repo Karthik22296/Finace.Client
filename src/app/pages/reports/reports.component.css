@@ -22,22 +22,28 @@
 }
 
 .form-container {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
   width: 100%;
-  max-width: 900px;
+  max-width: 100%;
+}
+
+.form-container ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+  display: none;
 }
 
 .date-row {
   display: flex;
   gap: var(--spacing-lg, 16px);
-  min-width: 0;
+  min-width: 280px;
+  flex: 1 1 320px;
 }
 
 .form-field {
-  width: 100%;
+  flex: 1 1 220px;
+  min-width: 180px;
 }
 
 .half-width {
@@ -48,7 +54,11 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  align-self: center;
+  flex: 0 0 auto;
+}
+
+.form-actions button {
+  height: var(--control-height-std, 40px);
 }
 
 .btn-spinner {

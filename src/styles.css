@@ -51,6 +51,23 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 40px;
+
+  /* Fintech Desktop Typography Scale (1.125 Major Second inspired) */
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+
+  /* Enterprise Control & Table Density Tokens */
+  --control-height-dense: 36px;
+  --control-height-std: 40px;
+  --table-header-height: 40px;
+  --table-row-height: 44px;
+  --space-page: 16px;
+  color-scheme: light;
 }
 
 html, body { height: 100%; }
@@ -179,28 +196,10 @@ body .mat-mdc-tab .mdc-tab-indicator__content--underline {
 }
 
 
-/* Consolidated microfinance design tokens and responsive defaults. */
-:is(:root) {
-  color-scheme: light;
-  --color-page: #f7f7f7;
-  --color-surface: #fff;
-  --color-text: #111;
-  --color-text-secondary: #666;
-  --color-border: #e2e2e2;
-  --color-header: #eee;
-  --color-hover: #f5f5f5;
-  --color-primary: #111;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --space-page: 32px;
-}
-:is(html, body) { min-height: 100%; }
-body { background: var(--color-page); color: var(--color-text); }
+/* Consistent focus ring and tabular numbers for financial values. */
 button, input, select, textarea { font: inherit; }
-:focus-visible { outline: 2px solid #333; outline-offset: 2px; }
-@media (max-width: 959px) {
-  :root { --space-page: 24px; }
-}
+.tabular-nums { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid #333333; outline-offset: 2px; }
 @media (max-width: 599px) {
-  :root { --space-page: 16px; }
+  :root { --space-page: 12px; }
 }

@@ -1,6 +1,6 @@
-
 // Custom Theming for Angular Material
-// For more information: https://material.angular.dev/guide/theming
+// Aligned to B2B fintech desktop density (4px/8px grid, ~40px controls)
+// Reference: https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
 html {
@@ -11,6 +11,33 @@ html {
       tertiary: mat.$blue-palette,
     ),
     typography: Roboto,
-    density: 0,
+    density: -2,
   ));
+}
+
+// Keep dropdown menus crisp and scannable on desktop while respecting touch sizes on mobile.
+.mat-mdc-option {
+  min-height: 36px !important;
+  font-size: 13px !important;
+  padding-inline: 12px !important;
+}
+
+.mat-mdc-form-field-infix {
+  font-size: 13px;
+}
+
+.mat-mdc-select-value-text {
+  font-size: 13px;
+}
+
+.mat-mdc-tab .mdc-tab__text-label {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+@media (max-width: 599px) {
+  .mat-mdc-option {
+    min-height: 44px !important;
+    font-size: 14px !important;
+  }
 }

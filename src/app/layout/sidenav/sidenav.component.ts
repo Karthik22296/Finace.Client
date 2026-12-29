@@ -18,7 +18,14 @@ export class SidenavComponent {
     const roles = this.authService.currentUser()?.roles ?? [];
     const currentRole = this.authService.getRole();
     return [...roles, ...(currentRole ? [currentRole] : [])]
-      .some(role => ['Admin', 'Manager'].includes(role));
+      .some(role => ['SuperAdmin', 'Owner', 'Admin', 'Manager', 'Accountant'].includes(role));
+  }
+
+  get canConfigureCompany(): boolean {
+    const roles = this.authService.currentUser()?.roles ?? [];
+    const currentRole = this.authService.getRole();
+    return [...roles, ...(currentRole ? [currentRole] : [])]
+      .some(role => ['SuperAdmin', 'Owner', 'Admin'].includes(role));
   }
 
   @Output() navClick = new EventEmitter<void>();

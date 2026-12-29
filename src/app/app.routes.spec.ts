@@ -14,15 +14,18 @@ describe('application routes', () => {
     expect(layout?.canActivate).toContain(AuthGuard);
   });
 
-  it('protects collection verification and reports with administrative roles', () => {
+  it('protects collection verification, reports, and setup with authorized roles', () => {
     const children = routes.find(route => route.path === '')?.children ?? [];
     const verification = children.find(route => route.path === 'collections/verify');
     const reports = children.find(route => route.path === 'reports');
+    const setup = children.find(route => route.path === 'settings/setup');
 
     expect(verification?.canActivate).toContain(RoleGuard);
-    expect(verification?.data?.['roles']).toEqual(['Admin', 'Manager']);
+    expect(verification?.data?.['roles']).toEqual(['SuperAdmin', 'Owner', 'Admin', 'Manager', 'Accountant']);
     expect(reports?.canActivate).toContain(RoleGuard);
-    expect(reports?.data?.['roles']).toEqual(['Admin', 'Manager']);
+    expect(reports?.data?.['roles']).toEqual(['SuperAdmin', 'Owner', 'Admin', 'Manager', 'Accountant']);
+    expect(setup?.canActivate).toContain(RoleGuard);
+    expect(setup?.data?.['roles']).toEqual(['SuperAdmin', 'Owner', 'Admin']);
   });
 
   it('provides lazy component loaders for each configured application page', async () => {
@@ -32,9 +35,9 @@ describe('application routes', () => {
       ...children.filter(route => typeof route.loadComponent === 'function')
     ];
 
-    expect(lazyRoutes.length).toBe(10);
+    expect(lazyRoutes.length).toBe(11);
     const loaded = await Promise.all(lazyRoutes.map(route => route.loadComponent!()));
-    expect(loaded.length).toBe(10);
+    expect(loaded.length).toBe(11);
     loaded.forEach(component => expect(component).toBeTruthy());
   });
 });

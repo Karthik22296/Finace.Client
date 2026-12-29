@@ -91,7 +91,7 @@
       <!-- Search Box -->
       <mat-form-field appearance="outline" class="filter-search-field" subscriptSizing="dynamic">
         <mat-icon matPrefix class="search-prefix-icon">search</mat-icon>
-        <input matInput [ngModel]="searchQuery" (input)="onSearchInput($any($event.target).value)" (keyup.enter)="applyFilters()" placeholder="Search customer name, mobile, or ID...">
+        <input matInput [ngModel]="searchQuery" (input)="onSearchInput($any($event.target).value)" (keyup.enter)="applyFilters()" placeholder="Search name, mobile, or ID">
         @if (searchQuery) {
           <button mat-icon-button matSuffix (click)="onSearchInput('')" class="search-clear-btn" aria-label="Clear search">
             <mat-icon>close</mat-icon>

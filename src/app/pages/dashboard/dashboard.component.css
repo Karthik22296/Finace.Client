@@ -129,6 +129,9 @@
   font-size: 12px;
   font-weight: 600;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kpi-trend mat-icon {
@@ -151,7 +154,7 @@
   display: grid;
   grid-template-columns: 1fr 230px 260px;
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 /* Card shared base */

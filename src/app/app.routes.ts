@@ -25,13 +25,19 @@ export const routes: Routes = [
         path: 'collections/verify', 
         loadComponent: () => import('./pages/collections/collection-verify/collection-verify.component').then(m => m.CollectionVerifyComponent),
         canActivate: [RoleGuard],
-        data: { roles: ['Admin', 'Manager'] }
+        data: { roles: ['SuperAdmin', 'Owner', 'Admin', 'Manager', 'Accountant'] }
       },
       { 
         path: 'reports', 
         loadComponent: () => import('./pages/reports/reports.component').then(m => m.ReportsComponent),
         canActivate: [RoleGuard],
-        data: { roles: ['Admin', 'Manager'] }
+        data: { roles: ['SuperAdmin', 'Owner', 'Admin', 'Manager', 'Accountant'] }
+      },
+      {
+        path: 'settings/setup',
+        loadComponent: () => import('./pages/settings/setup.component').then(m => m.SetupComponent),
+        canActivate: [RoleGuard],
+        data: { roles: ['SuperAdmin', 'Owner', 'Admin'] }
       },
     ]
   },

@@ -1,0 +1,256 @@
+import { ChangeDetectionStrategy, Component, OnInit, DestroyRef, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import {
+  ApprovalFlowMode,
+  BackdatedEntryPolicy,
+  CollectionScheduleMode,
+  CompanyConfigService,
+  CustomerFieldConfigDto,
+  FeeCalculationType,
+  InterestCalculationMode,
+  RouteAssignmentMode,
+  UpdateCompanySettingsRequest
+} from '../../core/services/company-config.service';
+import { ToastService } from '../../core/services/toast.service';
+import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
+
+@Component({
+  selector: 'app-setup',
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    MatTabsModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    MatButtonModule,
+    MatIconModule,
+    MatCheckboxModule,
+    MatProgressSpinnerModule,
+    PageBreadcrumbComponent
+  ],
+  templateUrl: './setup.component.html',
+  styleUrl: './setup.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class SetupComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly configService = inject(CompanyConfigService);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly loading = this.configService.loading;
+  readonly loadError = this.configService.error;
+  readonly savingSettings = signal(false);
+  readonly savingFields = signal(false);
+  readonly editableFields = signal<CustomerFieldConfigDto[]>([]);
+
+  readonly paymentModeOptions = ['Cash', 'UPI', 'Bank', 'Other'];
+  readonly languageOptions = [
+    { code: 'en', label: 'English' },
+    { code: 'ta', label: 'Tamil (தமிழ்)' }
+  ];
+
+  readonly settingsForm = this.fb.nonNullable.group({
+    companyName: ['', [Validators.required, Validators.maxLength(150)]],
+    currencyCode: ['INR', [Validators.required, Validators.maxLength(10)]],
+    timeZoneId: ['Asia/Kolkata', Validators.required],
+    dayCutoffTime: ['00:00', Validators.required],
+    defaultLanguage: ['en', Validators.required],
+    enabledLanguages: [['en', 'ta']],
+    defaultTenureDays: [100, [Validators.required, Validators.min(1), Validators.max(3650)]],
+    allowUpfrontDeduction: [true],
+    allowAddOnInterest: [true],
+    defaultInterestMode: ['UpfrontDeduction' as InterestCalculationMode, Validators.required],
+    defaultInterestRate: [5, [Validators.required, Validators.min(0), Validators.max(100)]],
+    minInterestRate: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
+    maxInterestRate: [100, [Validators.required, Validators.min(0), Validators.max(100)]],
+    allowPerLoanOverride: [true],
+    processingFeeEnabled: [false],
+    processingFeeType: ['Fixed' as FeeCalculationType, Validators.required],
+    processingFeeValue: [0, [Validators.min(0)]],
+    processingFeeDeductUpfront: [true],
+    maxActiveLoansPerCustomer: [2, [Validators.required, Validators.min(1), Validators.max(20)]],
+    allowEarlySettlementDiscount: [false],
+    collectionScheduleMode: ['AllDays' as CollectionScheduleMode, Validators.required],
+    greenMaxDays: [100, [Validators.required, Validators.min(1)]],
+    yellowMaxDays: [150, [Validators.required, Validators.min(1)]],
+    latePenaltyEnabled: [false],
+    latePenaltyRatePercent: [0, [Validators.min(0), Validators.max(100)]],
+    enabledPaymentModes: [['Cash']],
+    allowPartialPayments: [true],
+    allowLumpSumPayments: [true],
+    allowMissedVisits: [true],
+    allowMultipleCollectionsPerDay: [false],
+    allowOverpayment: [false],
+    approvalFlowMode: ['TwoStep' as ApprovalFlowMode, Validators.required],
+    backdatedEntryPolicy: ['ManagerAndAbove' as BackdatedEntryPolicy, Validators.required],
+    agentMaxBackdateDays: [0, [Validators.min(0), Validators.max(365)]],
+    requireEodCashHandover: [true],
+    routeAssignmentMode: ['FixedPerAgent' as RouteAssignmentMode, Validators.required],
+    allowRouteCover: [true]
+  });
+
+  ngOnInit(): void {
+    this.loadConfig();
+  }
+
+  loadConfig(): void {
+    this.configService.loadActiveConfig()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: active => {
+          const s = active.settings;
+          this.settingsForm.patchValue({
+            companyName: s.companyName,
+            currencyCode: s.currencyCode,
+            timeZoneId: s.timeZoneId,
+            dayCutoffTime: s.dayCutoffTime,
+            defaultLanguage: s.defaultLanguage,
+            enabledLanguages: [...s.enabledLanguages],
+            defaultTenureDays: s.defaultTenureDays,
+            allowUpfrontDeduction: s.allowUpfrontDeduction,
+            allowAddOnInterest: s.allowAddOnInterest,
+            defaultInterestMode: s.defaultInterestMode,
+            defaultInterestRate: s.defaultInterestRate,
+            minInterestRate: s.minInterestRate,
+            maxInterestRate: s.maxInterestRate,
+            allowPerLoanOverride: s.allowPerLoanOverride,
+            processingFeeEnabled: s.processingFeeEnabled,
+            processingFeeType: s.processingFeeType,
+            processingFeeValue: s.processingFeeValue,
+            processingFeeDeductUpfront: s.processingFeeDeductUpfront,
+            maxActiveLoansPerCustomer: s.maxActiveLoansPerCustomer,
+            allowEarlySettlementDiscount: s.allowEarlySettlementDiscount,
+            collectionScheduleMode: s.collectionScheduleMode,
+            greenMaxDays: s.greenMaxDays,
+            yellowMaxDays: s.yellowMaxDays,
+            latePenaltyEnabled: s.latePenaltyEnabled,
+            latePenaltyRatePercent: s.latePenaltyRatePercent,
+            enabledPaymentModes: [...s.enabledPaymentModes],
+            allowPartialPayments: s.allowPartialPayments,
+            allowLumpSumPayments: s.allowLumpSumPayments,
+            allowMissedVisits: s.allowMissedVisits,
+            allowMultipleCollectionsPerDay: s.allowMultipleCollectionsPerDay,
+            allowOverpayment: s.allowOverpayment,
+            approvalFlowMode: s.approvalFlowMode,
+            backdatedEntryPolicy: s.backdatedEntryPolicy,
+            agentMaxBackdateDays: s.agentMaxBackdateDays,
+            requireEodCashHandover: s.requireEodCashHandover,
+            routeAssignmentMode: s.routeAssignmentMode,
+            allowRouteCover: s.allowRouteCover
+          });
+          this.editableFields.set(active.customerFields.map(f => ({ ...f })));
+        },
+        error: () => {
+          this.toast.error('Unable to load company configuration.');
+        }
+      });
+  }
+
+  togglePaymentMode(mode: string, checked: boolean): void {
+    const current = this.settingsForm.controls.enabledPaymentModes.value;
+    const next = checked
+      ? Array.from(new Set([...current, mode]))
+      : current.filter(m => m !== mode);
+    this.settingsForm.controls.enabledPaymentModes.setValue(next.length ? next : ['Cash']);
+  }
+
+  isPaymentModeEnabled(mode: string): boolean {
+    return this.settingsForm.controls.enabledPaymentModes.value.includes(mode);
+  }
+
+  toggleFieldFlag(fieldKey: string, flag: 'isVisible' | 'isRequired', checked: boolean): void {
+    this.editableFields.update(fields =>
+      fields.map(field => {
+        if (field.fieldKey !== fieldKey || this.isCoreField(fieldKey)) {
+          return field;
+        }
+        if (flag === 'isVisible') {
+          return { ...field, isVisible: checked, isRequired: checked ? field.isRequired : false };
+        }
+        return { ...field, isRequired: checked, isVisible: checked ? true : field.isVisible };
+      })
+    );
+  }
+
+  updateFieldLabel(fieldKey: string, lang: 'en' | 'ta', value: string): void {
+    this.editableFields.update(fields =>
+      fields.map(field => {
+        if (field.fieldKey !== fieldKey) {
+          return field;
+        }
+        return lang === 'en'
+          ? { ...field, displayLabelEn: value }
+          : { ...field, displayLabelTa: value };
+      })
+    );
+  }
+
+  isCoreField(fieldKey: string): boolean {
+    return fieldKey === 'fullName' || fieldKey === 'mobileNumber';
+  }
+
+  saveSettings(): void {
+    if (this.settingsForm.invalid) {
+      this.settingsForm.markAllAsTouched();
+      return;
+    }
+
+    this.savingSettings.set(true);
+    const payload: UpdateCompanySettingsRequest = this.settingsForm.getRawValue();
+    this.configService.updateSettings(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.savingSettings.set(false);
+          this.toast.success('Company settings saved. Changes apply to new loans and future entries.');
+        },
+        error: err => {
+          this.savingSettings.set(false);
+          this.toast.error(err?.error?.message ?? 'Failed to save company settings.');
+        }
+      });
+  }
+
+  saveCustomerFields(): void {
+    this.savingFields.set(true);
+    const payload = this.editableFields().map(f => ({
+      fieldKey: f.fieldKey,
+      displayLabelEn: f.displayLabelEn,
+      displayLabelTa: f.displayLabelTa,
+      isVisible: f.isVisible,
+      isRequired: f.isRequired,
+      displayOrder: f.displayOrder
+    }));
+
+    this.configService.updateCustomerFields(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.savingFields.set(false);
+          this.editableFields.set(updated.map(f => ({ ...f })));
+          this.toast.success('Customer onboarding field configuration saved.');
+        },
+        error: err => {
+          this.savingFields.set(false);
+          this.toast.error(err?.error?.message ?? 'Failed to save field configuration.');
+        }
+      });
+  }
+}
