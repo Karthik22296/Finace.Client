@@ -1,0 +1,186 @@
+import { Injectable, effect, signal } from '@angular/core';
+
+export interface CompanyBranding {
+  companyName: string;
+  tagline: string;
+  logoDataUrl: string | null;
+  primaryColor: string;
+  accentColor: string;
+  goldColor: string;
+  presetId: string;
+}
+
+export interface BrandThemePreset {
+  id: string;
+  name: string;
+  description: string;
+  primaryColor: string;
+  accentColor: string;
+  goldColor: string;
+  sampleTagline: string;
+}
+
+export const BRAND_THEME_PRESETS: readonly BrandThemePreset[] = [
+  {
+    id: 'monochrome',
+    name: 'Classic Monochrome',
+    description: 'Minimal ink & slate fintech look',
+    primaryColor: '#111111',
+    accentColor: '#16a34a',
+    goldColor: '#d97706',
+    sampleTagline: 'Simple. Secure. Built for Daily Collections.'
+  },
+  {
+    id: 'karpagam',
+    name: 'Karpagam Navy & Green',
+    description: 'Deep navy trust with leaf green growth',
+    primaryColor: '#0b2545',
+    accentColor: '#2e7d32',
+    goldColor: '#c59b27',
+    sampleTagline: 'Empowering Dreams. Enriching Lives.'
+  },
+  {
+    id: 'emerald',
+    name: 'Emerald Fintech',
+    description: 'Fresh teal & emerald modern banking',
+    primaryColor: '#065f46',
+    accentColor: '#0d9488',
+    goldColor: '#d97706',
+    sampleTagline: 'Trusted Financial Partner for a Better Tomorrow.'
+  },
+  {
+    id: 'indigo',
+    name: 'Royal Indigo',
+    description: 'Structured corporate blue palette',
+    primaryColor: '#1e3a8a',
+    accentColor: '#2563eb',
+    goldColor: '#f59e0b',
+    sampleTagline: 'Built for Speed, Clarity, and Growth.'
+  }
+];
+
+export const DEFAULT_BRANDING: CompanyBranding = {
+  companyName: '',
+  tagline: '',
+  logoDataUrl: null,
+  primaryColor: '#111111',
+  accentColor: '#16a34a',
+  goldColor: '#d97706',
+  presetId: 'monochrome'
+};
+
+const STORAGE_KEY = 'finance_company_branding_v1';
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function sanitizeColor(value: unknown, fallback: string): string {
+  return typeof value === 'string' && HEX_COLOR_RE.test(value.trim()) ? value.trim() : fallback;
+}
+
+export function isValidLogoUrl(value: string | null | undefined): boolean {
+  if (!value) return true;
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  return (
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('/')
+  );
+}
+
+@Injectable({ providedIn: 'root' })
+export class CompanyBrandingService {
+  private readonly _branding = signal<CompanyBranding>(this.readFromStorage());
+  readonly branding = this._branding.asReadonly();
+  readonly presets = BRAND_THEME_PRESETS;
+
+  constructor() {
+    effect(() => {
+      this.applyCssVariables(this._branding());
+    });
+  }
+
+  saveBranding(next: Partial<CompanyBranding>): void {
+    const current = this._branding();
+    const logoCandidate = next.logoDataUrl !== undefined ? next.logoDataUrl : current.logoDataUrl;
+    const normalizedLogo =
+      logoCandidate && logoCandidate.trim() && isValidLogoUrl(logoCandidate)
+        ? logoCandidate.trim()
+        : null;
+
+    const updated: CompanyBranding = {
+      companyName: (next.companyName ?? current.companyName).trim(),
+      tagline: (next.tagline ?? current.tagline).trim(),
+      logoDataUrl: normalizedLogo,
+      primaryColor: sanitizeColor(next.primaryColor, current.primaryColor),
+      accentColor: sanitizeColor(next.accentColor, current.accentColor),
+      goldColor: sanitizeColor(next.goldColor, current.goldColor),
+      presetId: next.presetId ?? current.presetId
+    };
+
+    this._branding.set(updated);
+    this.writeToStorage(updated);
+  }
+
+  applyPreset(presetId: string): void {
+    const preset = BRAND_THEME_PRESETS.find(item => item.id === presetId);
+    if (!preset) return;
+    const current = this._branding();
+    this.saveBranding({
+      presetId: preset.id,
+      primaryColor: preset.primaryColor,
+      accentColor: preset.accentColor,
+      goldColor: preset.goldColor,
+      tagline: current.tagline || preset.sampleTagline
+    });
+  }
+
+  resetBranding(): void {
+    this._branding.set({ ...DEFAULT_BRANDING });
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage access failures in restricted environments.
+    }
+  }
+
+  private applyCssVariables(branding: CompanyBranding): void {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement.style;
+    root.setProperty('--color-primary', branding.primaryColor);
+    root.setProperty('--color-primary-hover', `color-mix(in srgb, ${branding.primaryColor} 84%, black)`);
+    root.setProperty('--color-primary-light', `color-mix(in srgb, ${branding.primaryColor} 10%, white)`);
+    root.setProperty('--color-brand-accent', branding.accentColor);
+    root.setProperty('--color-brand-gold', branding.goldColor);
+  }
+
+  private readFromStorage(): CompanyBranding {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_BRANDING };
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_BRANDING };
+      const record = parsed as Record<string, unknown>;
+      const logoRaw = typeof record['logoDataUrl'] === 'string' ? record['logoDataUrl'] : null;
+      return {
+        companyName: typeof record['companyName'] === 'string' ? record['companyName'] : '',
+        tagline: typeof record['tagline'] === 'string' ? record['tagline'] : '',
+        logoDataUrl: logoRaw && isValidLogoUrl(logoRaw) ? logoRaw : null,
+        primaryColor: sanitizeColor(record['primaryColor'], DEFAULT_BRANDING.primaryColor),
+        accentColor: sanitizeColor(record['accentColor'], DEFAULT_BRANDING.accentColor),
+        goldColor: sanitizeColor(record['goldColor'], DEFAULT_BRANDING.goldColor),
+        presetId: typeof record['presetId'] === 'string' ? record['presetId'] : DEFAULT_BRANDING.presetId
+      };
+    } catch {
+      return { ...DEFAULT_BRANDING };
+    }
+  }
+
+  private writeToStorage(branding: CompanyBranding): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(branding));
+    } catch {
+      // Ignore storage quota / privacy mode failures cleanly.
+    }
+  }
+}

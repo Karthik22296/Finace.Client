@@ -9,9 +9,13 @@
             class="menu-btn">
       <mat-icon aria-hidden="true">{{ sidenavOpen() ? 'menu_open' : 'menu' }}</mat-icon>
     </button>
-    <div class="brand-logo-wrap" aria-hidden="true">
-      <mat-icon class="brand-icon">account_balance</mat-icon>
-    </div>
+    @if (companyLogo(); as logo) {
+      <img [src]="logo" [alt]="companyName() + ' logo'" class="brand-logo-img" />
+    } @else {
+      <div class="brand-logo-wrap" aria-hidden="true">
+        <mat-icon class="brand-icon">account_balance</mat-icon>
+      </div>
+    }
     <span class="brand-name">{{ companyName() }}</span>
   </div>
 

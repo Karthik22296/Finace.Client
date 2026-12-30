@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { Component, inject, computed, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,6 +8,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/services/auth.service';
+import { CompanyBrandingService } from '../../core/services/company-branding.service';
 
 @Component({
   selector: 'app-login',
@@ -26,10 +27,17 @@ import { AuthService } from '../../core/services/auth.service';
 })
 export class LoginComponent {
   private authService = inject(AuthService);
+  private brandingService = inject(CompanyBrandingService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
+
+  readonly brandLogo = computed(() => this.brandingService.branding().logoDataUrl);
+  readonly brandName = computed(() => this.brandingService.branding().companyName.trim() || 'Daily Finance');
+  readonly brandTagline = computed(
+    () => this.brandingService.branding().tagline.trim() || 'Empowering Dreams. Enriching Lives.'
+  );
 
   loginForm = new FormGroup<{
     username: FormControl<string>;

@@ -1,74 +1,106 @@
 <main class="login-page">
-  <div class="login-shell">
-    <header class="login-brand">
-      <div class="icon-badge icon-badge--ink login-brand-mark" aria-hidden="true">
-        <mat-icon>account_balance</mat-icon>
-      </div>
-      <span class="login-brand-name">Daily Finance</span>
-    </header>
-
-    <section class="login-card" aria-labelledby="login-title">
-      <div class="form-heading">
-        <h1 id="login-title" class="form-title">Sign in</h1>
-        <p class="form-subtitle">Enter your staff credentials to access your workspace.</p>
-      </div>
-
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
-        <mat-form-field appearance="outline" class="full-width login-field">
-          <mat-label>Mobile Number / Employee ID</mat-label>
-          <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">person_outline</mat-icon>
-          <input matInput
-                 formControlName="username"
-                 type="text"
-                 placeholder="Enter mobile number or employee ID"
-                 autocomplete="username">
-          @if (loginForm.get('username')?.hasError('required')) {
-            <mat-error>Mobile Number / Employee ID is required</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="full-width login-field">
-          <mat-label>Password</mat-label>
-          <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">lock_outline</mat-icon>
-          <input matInput
-                 formControlName="password"
-                 [type]="showPassword ? 'text' : 'password'"
-                 placeholder="Enter your password"
-                 autocomplete="current-password">
-          <button mat-icon-button matSuffix type="button"
-                  (click)="togglePasswordVisibility()"
-                  [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
-                  class="password-toggle-btn">
-            <mat-icon aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
-          </button>
-          @if (loginForm.get('password')?.hasError('required')) {
-            <mat-error>Password is required</mat-error>
-          }
-        </mat-form-field>
-
-        <p class="forgot-hint">Forgot password? Contact your administrator.</p>
-
-        @if (error) {
-          <div class="error-banner" role="alert">
-            <mat-icon class="error-icon" aria-hidden="true">error_outline</mat-icon>
-            <span>{{ error }}</span>
+  <div class="login-frame">
+    <section class="login-hero" aria-label="Company brand overview">
+      <div class="hero-content">
+        @if (brandLogo(); as logo) {
+          <img [src]="logo" [alt]="brandName() + ' logo'" class="hero-logo" />
+        } @else {
+          <div class="hero-fallback-brand">
+            <div class="hero-fallback-mark" aria-hidden="true">
+              <mat-icon>account_balance</mat-icon>
+            </div>
+            <span class="hero-fallback-name">{{ brandName() }}</span>
           </div>
         }
 
-        <button mat-flat-button
-                color="primary"
-                type="submit"
-                [disabled]="loginForm.invalid || isLoading"
-                class="login-btn action-button-with-spinner"
-                id="login-submit-btn">
-          @if (isLoading) {
-            <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
-          }
-          <span>{{ isLoading ? 'Signing in...' : 'Sign In' }}</span>
-        </button>
-      </form>
+        <p class="hero-tagline">{{ brandTagline() }}</p>
+
+        <div class="hero-pillars" aria-hidden="true">
+          <div class="pillar">
+            <mat-icon>groups</mat-icon>
+            <strong>People</strong>
+            <span>Stronger Together</span>
+          </div>
+          <div class="pillar">
+            <mat-icon>bar_chart</mat-icon>
+            <strong>Progress</strong>
+            <span>Step by Step</span>
+          </div>
+          <div class="pillar">
+            <mat-icon>eco</mat-icon>
+            <strong>Possibilities</strong>
+            <span>A Brighter Tomorrow</span>
+          </div>
+        </div>
+      </div>
+      <p class="hero-footer-note">Trusted Financial Partner for a Better Tomorrow.</p>
     </section>
 
-    <p class="copyright">© {{ currentYear }} Daily Finance. All rights reserved.</p>
+    <section class="login-card-wrap" aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="form-heading">
+          <h1 id="login-title" class="form-title">Welcome Back</h1>
+          <p class="form-subtitle">Please enter your details to sign in.</p>
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+          <mat-form-field appearance="outline" class="full-width login-field">
+            <mat-label>Mobile Number / Employee ID</mat-label>
+            <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">person_outline</mat-icon>
+            <input matInput
+                   formControlName="username"
+                   type="text"
+                   placeholder="Enter mobile number or employee ID"
+                   autocomplete="username">
+            @if (loginForm.get('username')?.hasError('required')) {
+              <mat-error>Mobile Number / Employee ID is required</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width login-field">
+            <mat-label>Password</mat-label>
+            <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">lock_outline</mat-icon>
+            <input matInput
+                   formControlName="password"
+                   [type]="showPassword ? 'text' : 'password'"
+                   placeholder="Enter your password"
+                   autocomplete="current-password">
+            <button mat-icon-button matSuffix type="button"
+                    (click)="togglePasswordVisibility()"
+                    [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                    class="password-toggle-btn">
+              <mat-icon aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            @if (loginForm.get('password')?.hasError('required')) {
+              <mat-error>Password is required</mat-error>
+            }
+          </mat-form-field>
+
+          <p class="forgot-hint">Forgot password? Contact your administrator.</p>
+
+          @if (error) {
+            <div class="error-banner" role="alert">
+              <mat-icon class="error-icon" aria-hidden="true">error_outline</mat-icon>
+              <span>{{ error }}</span>
+            </div>
+          }
+
+          <button mat-flat-button
+                  color="primary"
+                  type="submit"
+                  [disabled]="loginForm.invalid || isLoading"
+                  class="login-btn action-button-with-spinner"
+                  id="login-submit-btn">
+            @if (isLoading) {
+              <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+            }
+            <span>{{ isLoading ? 'Signing in...' : 'Sign In' }}</span>
+          </button>
+        </form>
+
+        <p class="trust-line">Secure · Reliable · Built for Field Teams</p>
+        <p class="copyright">© {{ currentYear }} {{ brandName() }}. All rights reserved.</p>
+      </div>
+    </section>
   </div>
 </main>
