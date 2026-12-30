@@ -297,6 +297,23 @@ body .mat-mdc-text-field-wrapper.mdc-text-field--outlined { border-radius: var(-
 body .mdc-text-field--outlined .mdc-notched-outline { z-index: 1; }
 body .mat-mdc-form-field-has-floating-label.mat-form-field-should-float .mat-mdc-form-field-label { color: var(--color-text); }
 
+body .mat-mdc-form-field mat-label {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+body .mat-mdc-form-field.mat-mdc-form-field-invalid mat-label,
+body .mat-mdc-form-field.mat-form-field-invalid mat-label {
+  color: var(--color-danger-text);
+}
+
+body .mat-mdc-form-field .mat-mdc-form-field-required-marker {
+  color: var(--color-danger);
+  font-weight: 700;
+  margin-left: 4px;
+  display: inline-block;
+}
+
 body .mat-mdc-checkbox.mat-primary .mdc-checkbox__native-control:checked ~ .mdc-checkbox__background,
 body .mat-mdc-checkbox.mat-primary .mdc-checkbox__native-control:indeterminate ~ .mdc-checkbox__background,
 body .mat-mdc-checkbox.mat-accent .mdc-checkbox__native-control:checked ~ .mdc-checkbox__background,
