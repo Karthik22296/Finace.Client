@@ -31,6 +31,7 @@ import { Customer } from '../../../../api/models/customer';
 import { AuthService } from '../../../core/services/auth.service';
 import { STAFF_ROLES } from '../../../core/constants/roles';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
@@ -111,6 +112,7 @@ export class CollectionVerifyComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   readonly entityDrawer = inject(EntityDrawerService);
+  private readonly brandingService = inject(CompanyBrandingService);
 
   openLoanDrawer(loanId: number, event?: MouseEvent): void {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
@@ -446,7 +448,7 @@ export class CollectionVerifyComponent implements OnInit {
 
   getLoanNumber(collection: Collection): string {
     return collection.loan?.loanNumber
-      || (collection.loanId ? `LN-${collection.loanId}` : '—');
+      || (collection.loanId ? this.brandingService.formatLoanNumber(collection.loanId) : '—');
   }
 
   getPaymentModeName(paymentMode: number | undefined): string {

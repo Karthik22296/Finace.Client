@@ -173,4 +173,20 @@ describe('BrandingSettingsComponent', () => {
     expect(component.previewLogo()).toBeNull();
     expect(toast.success).toHaveBeenCalledWith('Branding reset to default monochrome theme.');
   });
+
+  it('saves and validates custom ID prefixes', () => {
+    component.form.patchValue({
+      customerPrefix: 'kf',
+      loanPrefix: 'kfl',
+      collectionPrefix: 'rcpt'
+    });
+    component.saveBranding();
+
+    expect(brandingService.branding().customerPrefix).toBe('KF');
+    expect(brandingService.branding().loanPrefix).toBe('KFL');
+    expect(brandingService.branding().collectionPrefix).toBe('RCPT');
+
+    component.form.controls.customerPrefix.setValue('bad prefix!');
+    expect(component.form.controls.customerPrefix.invalid).toBeTrue();
+  });
 });

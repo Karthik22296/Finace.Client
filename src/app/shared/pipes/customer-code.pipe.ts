@@ -1,4 +1,5 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import { Pipe, PipeTransform, inject } from '@angular/core';
+import { CompanyBrandingService } from '../../core/services/company-branding.service';
 
 @Pipe({
   name: 'customerCode',
@@ -6,8 +7,9 @@ import { Pipe, PipeTransform } from '@angular/core';
   pure: true
 })
 export class CustomerCodePipe implements PipeTransform {
+  private readonly branding = inject(CompanyBrandingService);
+
   transform(id?: number | null): string {
-    if (!id) return 'CUST-000';
-    return `CUST-${String(id).padStart(3, '0')}`;
+    return this.branding.formatCustomerCode(id);
   }
 }

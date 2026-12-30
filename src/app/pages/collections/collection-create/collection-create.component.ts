@@ -14,6 +14,7 @@ import { Loan } from '../../../../api/models/loan';
 import { ToastService } from '../../../core/services/toast.service';
 import { MatIconModule } from '@angular/material/icon';
 import { CompanyConfigService, CompanySettingsDto } from '../../../core/services/company-config.service';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 
 export type CollectionLoanData = Loan & {
   customerName?: string;
@@ -43,6 +44,7 @@ export class CollectionCreateComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfiguration);
   private readonly companyConfig = inject(CompanyConfigService);
+  private readonly brandingService = inject(CompanyBrandingService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -181,7 +183,7 @@ export class CollectionCreateComponent implements OnInit {
 
     this.isLoading = true;
     const formValue = this.collectionForm.getRawValue();
-    const collectionCode = `COL-${Date.now()}`;
+    const collectionCode = this.brandingService.formatCollectionCode(Date.now());
 
     this.http.post(`${this.config.rootUrl}/api/collections`, {
       collectionCode,

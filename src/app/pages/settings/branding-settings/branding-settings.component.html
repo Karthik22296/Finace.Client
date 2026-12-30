@@ -66,6 +66,33 @@
 
     <section class="branding-section">
       <div class="section-header">
+        <h3>ID Code Prefixes</h3>
+        <p class="hint-text">Customize prefixes used for customer codes, loan numbers, and collection receipts (alphanumeric, up to 10 characters).</p>
+      </div>
+
+      <div class="color-row">
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Customer Prefix</mat-label>
+          <input matInput formControlName="customerPrefix" maxlength="10" placeholder="CUST" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Loan Prefix</mat-label>
+          <input matInput formControlName="loanPrefix" maxlength="10" placeholder="LN" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Collection Prefix</mat-label>
+          <input matInput formControlName="collectionPrefix" maxlength="10" placeholder="COL" />
+        </mat-form-field>
+      </div>
+      <p class="logo-hint tabular-nums">
+        Sample: <strong>{{ (form.controls.customerPrefix.value || 'CUST').toUpperCase() }}-001</strong> ·
+        <strong>{{ (form.controls.loanPrefix.value || 'LN').toUpperCase() }}-1001</strong> ·
+        <strong>{{ (form.controls.collectionPrefix.value || 'COL').toUpperCase() }}-2026</strong>
+      </p>
+    </section>
+
+    <section class="branding-section">
+      <div class="section-header">
         <h3>Theme Presets</h3>
         <p class="hint-text">Pick a ready-made palette or customize individual colors below.</p>
       </div>
