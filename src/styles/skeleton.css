@@ -1,0 +1,47 @@
+/* Shared skeleton shimmer primitives — pure CSS, theme-aware, reduced-motion safe */
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-block {
+  display: block;
+  border-radius: var(--radius-sm, 6px);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-muted, #f1f5f9) 25%,
+    var(--color-border-light, #e2e8f0) 50%,
+    var(--color-surface-muted, #f1f5f9) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-circle {
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.skeleton-line {
+  height: 12px;
+}
+
+.skeleton-line--sm {
+  height: 10px;
+}
+
+.skeleton-line--lg {
+  height: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
+    background: var(--color-surface-muted, #f1f5f9);
+  }
+}

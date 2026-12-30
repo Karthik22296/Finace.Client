@@ -17,7 +17,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
@@ -28,6 +27,7 @@ import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { Customer } from '../../../../api/models/customer';
 import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
@@ -143,10 +143,10 @@ function formatCreatedDate(value?: string): { label: string; timestamp: number }
     MatAutocompleteModule,
     MatButtonModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     MatDialogModule,
     MatMenuModule,
     PageBreadcrumbComponent,
+    SkeletonTableComponent,
     VtableColSettingsMenuComponent,
     VtableColHeaderDirective
   ],

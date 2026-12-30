@@ -66,7 +66,9 @@
           <span class="section-title">Collection Trend</span>
         </div>
         @if (isLoading) {
-          <output class="state-panel state-panel--dashed panel-state">Loading trend data…</output>
+          <output class="state-panel state-panel--dashed panel-state" aria-label="Loading trend data" aria-busy="true">
+            <app-skeleton-list [rows]="3" [showAvatar]="false" label="Loading trend data"></app-skeleton-list>
+          </output>
         } @else if (hasDashboardError) {
           <div class="state-panel state-panel--dashed panel-state">
             <mat-icon>error_outline</mat-icon>
@@ -110,7 +112,9 @@
           <span class="section-title">Loan Portfolio</span>
         </div>
         @if (isLoading) {
-          <output class="state-panel state-panel--dashed panel-state">Loading portfolio data…</output>
+          <output class="state-panel state-panel--dashed panel-state" aria-label="Loading portfolio data" aria-busy="true">
+            <app-skeleton-list [rows]="3" [showAvatar]="true" label="Loading portfolio data"></app-skeleton-list>
+          </output>
         } @else if (hasDashboardError) {
           <div class="state-panel state-panel--dashed panel-state">
             <mat-icon>error_outline</mat-icon>
@@ -209,7 +213,11 @@
             </thead>
             <tbody>
               @if (isLoading) {
-                <tr><td colspan="5" class="activity-empty">Loading recent activity…</td></tr>
+                <tr>
+                  <td colspan="5" class="activity-empty">
+                    <app-skeleton-table [columns]="5" [rows]="4" [showHeader]="false" label="Loading recent activity"></app-skeleton-table>
+                  </td>
+                </tr>
               } @else if (hasDashboardError) {
                 <tr><td colspan="5" class="activity-empty">Activity data is unavailable.</td></tr>
               } @else if (recentActivities.length === 0) {
@@ -252,7 +260,7 @@
         </div>
         <div class="reminder-list">
           @if (isRemindersLoading) {
-            <output class="state-panel state-panel--dashed panel-state"><mat-spinner diameter="24"></mat-spinner><span>Loading reminders…</span></output>
+            <app-skeleton-list [rows]="4" [showAvatar]="true" label="Loading reminders"></app-skeleton-list>
           } @else if (remindersError) {
             <div class="state-panel state-panel--dashed panel-state"><mat-icon>error_outline</mat-icon><p>Reminders are unavailable.</p></div>
           } @else if (reminders.length === 0) {
