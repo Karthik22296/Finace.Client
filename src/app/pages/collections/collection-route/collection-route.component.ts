@@ -15,8 +15,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { forkJoin, from, of } from 'rxjs';
+import { catchError, map, mergeMap, toArray } from 'rxjs/operators';
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { collectionGetAll } from '../../../../api/fn/collection/collection-get-all';
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
@@ -183,6 +183,35 @@ export class CollectionRouteComponent implements OnInit {
     this.setCollectedAmount(row.loanId, Number.isFinite(parsed) ? parsed : 0);
   }
 
+  private recomputeSummary(): void {
+    const total = this.filteredRows.reduce((sum, row) => sum + row.dailyDue, 0);
+    const collected = this.filteredRows.reduce((sum, row) => sum + row.collectedAmount, 0);
+    this.dailyTargetTotal = Math.round(total * 100) / 100;
+    this.totalCollected = Math.round(collected * 100) / 100;
+    this.pendingSaveCount = this.allRows.filter(
+      row => row.loanId !== null && row.customerId !== null && row.collectedAmount > 0
+    ).length;
+    this.hasInvalidAmounts = this.allRows.some(row => row.isInvalidAmount);
+    this.cdr.markForCheck();
+  }
+
+  private refreshFilteredRowsPreserveScroll(): void {
+    const loanTerm = this.loanFilter.trim().toLowerCase();
+    const customerTerm = this.customerFilter.trim().toLowerCase();
+    this.filteredRows = !loanTerm && !customerTerm
+      ? this.allRows
+      : this.allRows.filter(row => {
+          const matchesLoan = !loanTerm
+            || row.loanNumberLower.includes(loanTerm)
+            || row.loanIdText.includes(loanTerm);
+          const matchesCustomer = !customerTerm
+            || row.customerNameLower.includes(customerTerm)
+            || row.customerIdText.includes(customerTerm);
+          return matchesLoan && matchesCustomer;
+        });
+    this.recomputeSummary();
+  }
+
   setCollectedAmount(loanId: number | null, amount: number): void {
     if (loanId === null) return;
     const normalized = Math.round(amount * 100) / 100;
@@ -192,12 +221,12 @@ export class CollectionRouteComponent implements OnInit {
       this.collectedByLoanId.set(loanId, normalized);
     }
     this.allRows = this.allRows.map(row => (row.loanId === loanId ? this.updateRowAmount(row, normalized) : row));
-    this.applyFilters();
+    this.refreshFilteredRowsPreserveScroll();
   }
 
   fillAllDue(): void {
     for (const row of this.filteredRows) {
-      if (row.loanId === null) continue;
+      if (row.loanId === null || row.customerId === null) continue;
       const fillAmount = row.balance > 0 ? Math.min(row.dailyDue, row.balance) : row.dailyDue;
       if (fillAmount > 0) {
         this.collectedByLoanId.set(row.loanId, Math.round(fillAmount * 100) / 100);
@@ -207,13 +236,13 @@ export class CollectionRouteComponent implements OnInit {
       const next = row.loanId !== null ? (this.collectedByLoanId.get(row.loanId) ?? 0) : 0;
       return this.updateRowAmount(row, next);
     });
-    this.applyFilters();
+    this.refreshFilteredRowsPreserveScroll();
   }
 
   clearAllAmounts(): void {
     this.collectedByLoanId.clear();
     this.allRows = this.allRows.map(row => this.updateRowAmount(row, 0));
-    this.applyFilters();
+    this.refreshFilteredRowsPreserveScroll();
   }
 
   saveCollectedBatch(): void {
@@ -234,24 +263,27 @@ export class CollectionRouteComponent implements OnInit {
     const nowIso = new Date().toISOString();
     const stamp = Date.now();
 
-    const requests = entries.map((row, idx) =>
-      this.http.post(`${this.config.rootUrl}/api/collections`, {
-        collectionCode: `COL-${stamp}-${row.loanId}-${idx}`,
-        loanId: row.loanId,
-        customerId: row.customerId,
-        amountPaid: row.collectedAmount,
-        paymentMode: 'Cash',
-        collectionDate: nowIso,
-        remarks: null,
-        entryType: 'Payment',
-        missedVisitReason: null
-      }).pipe(
-        map(() => ({ loanId: row.loanId!, ok: true })),
-        catchError(() => of({ loanId: row.loanId!, ok: false }))
-      )
-    );
-
-    forkJoin(requests).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(results => {
+    from(entries).pipe(
+      mergeMap((row, idx) =>
+        this.http.post(`${this.config.rootUrl}/api/collections`, {
+          collectionCode: `COL-${stamp}-${row.loanId}-${idx}`,
+          loanId: row.loanId,
+          customerId: row.customerId,
+          amountPaid: row.collectedAmount,
+          paymentMode: 'Cash',
+          collectionDate: nowIso,
+          remarks: null,
+          entryType: 'Payment',
+          missedVisitReason: null
+        }).pipe(
+          map(() => ({ loanId: row.loanId!, ok: true })),
+          catchError(() => of({ loanId: row.loanId!, ok: false }))
+        ),
+        4
+      ),
+      toArray(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(results => {
       const saved = results.filter(r => r.ok);
       const failed = results.filter(r => !r.ok);
       for (const item of saved) {
@@ -365,31 +397,8 @@ export class CollectionRouteComponent implements OnInit {
   }
 
   applyFilters(): void {
-    const loanTerm = this.loanFilter.trim().toLowerCase();
-    const customerTerm = this.customerFilter.trim().toLowerCase();
-
-    if (!loanTerm && !customerTerm) {
-      this.filteredRows = this.allRows;
-    } else {
-      this.filteredRows = this.allRows.filter(row => {
-        const matchesLoan = !loanTerm
-          || row.loanNumberLower.includes(loanTerm)
-          || row.loanIdText.includes(loanTerm);
-        const matchesCustomer = !customerTerm
-          || row.customerNameLower.includes(customerTerm)
-          || row.customerIdText.includes(customerTerm);
-        return matchesLoan && matchesCustomer;
-      });
-    }
-
-    const total = this.filteredRows.reduce((sum, row) => sum + row.dailyDue, 0);
-    const collected = this.filteredRows.reduce((sum, row) => sum + row.collectedAmount, 0);
-    this.dailyTargetTotal = Math.round(total * 100) / 100;
-    this.totalCollected = Math.round(collected * 100) / 100;
-    this.pendingSaveCount = this.allRows.filter(row => row.collectedAmount > 0).length;
-    this.hasInvalidAmounts = this.allRows.some(row => row.isInvalidAmount);
+    this.refreshFilteredRowsPreserveScroll();
     this.viewport?.scrollToIndex(0);
-    this.cdr.markForCheck();
   }
 
   trackByRow(_index: number, row: CollectionRouteRow): number | string {

@@ -119,12 +119,12 @@
                       type="number"
                       min="0"
                       [attr.max]="row.balance > 0 ? row.balance : null"
-                      step="1"
+                      step="0.01"
                       class="collected-input tabular-nums"
                       [class.collected-input--invalid]="row.isInvalidAmount"
                       [class.collected-input--filled]="row.collectedAmount > 0 && !row.isInvalidAmount"
                       [value]="row.collectedAmount"
-                      [disabled]="row.loanId === null || isSavingBatch"
+                      [disabled]="row.loanId === null || row.customerId === null || isSavingBatch"
                       [attr.aria-label]="'Amount collected for ' + row.loanNumber"
                       (input)="onCollectedAmountInput(row, $event)" />
                   </div>
@@ -137,7 +137,7 @@
                       type="button"
                       class="vtable-action-pill"
                       (click)="openCollectDialog(row.loan)"
-                      [attr.aria-label]="'More options for ' + row.loanNumber">
+                      [attr.aria-label]="'Record collection details for ' + row.loanNumber">
                       Record
                     </button>
                   </div>
