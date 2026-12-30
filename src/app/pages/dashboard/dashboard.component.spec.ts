@@ -9,6 +9,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { AuthService } from '../../core/services/auth.service';
 import { CompanyConfigService, CompanySettingsDto } from '../../core/services/company-config.service';
+import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import { DashboardComponent } from './dashboard.component';
 
 describe('DashboardComponent', () => {
@@ -264,5 +265,26 @@ describe('DashboardComponent', () => {
   it('falls back to a generic subtitle when company name is unavailable', () => {
     settingsSignal.set(null);
     expect(component.companySubtitle).toBe("Today's portfolio and collection overview.");
+  });
+
+  it('opens the customer drawer for valid activity clicks and respects modifier/invalid clicks', () => {
+    const entityDrawer = TestBed.inject(EntityDrawerService);
+    const openSpy = spyOn(entityDrawer, 'openCustomer');
+    const normalEvent = { preventDefault: jasmine.createSpy('preventDefault'), metaKey: false, ctrlKey: false, shiftKey: false, button: 0 } as unknown as MouseEvent;
+    const ctrlEvent = { preventDefault: jasmine.createSpy('preventDefault'), metaKey: false, ctrlKey: true, shiftKey: false, button: 0 } as unknown as MouseEvent;
+
+    component.openCustomerDrawer('15', normalEvent);
+    expect(normalEvent.preventDefault).toHaveBeenCalled();
+    expect(openSpy).toHaveBeenCalledWith(15);
+
+    openSpy.calls.reset();
+    component.openCustomerDrawer('15', ctrlEvent);
+    expect(ctrlEvent.preventDefault).not.toHaveBeenCalled();
+    expect(openSpy).not.toHaveBeenCalled();
+
+    component.openCustomerDrawer(undefined, normalEvent);
+    component.openCustomerDrawer('0', normalEvent);
+    component.openCustomerDrawer('abc', normalEvent);
+    expect(openSpy).not.toHaveBeenCalled();
   });
 });

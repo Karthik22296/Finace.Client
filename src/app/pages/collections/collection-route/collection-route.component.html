@@ -85,14 +85,14 @@
                   <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell">{{ i + 1 }}</div>
                   <div class="vtable-td tabular-nums" role="cell">
                     @if (row.loanId !== null) {
-                      <a class="vtable-link truncate" [routerLink]="['/loans', row.loanId]" [title]="row.loanNumber" (click)="openLoanDrawer(row.loanId, $event)">{{ row.loanNumber }}</a>
+                      <a class="vtable-link truncate" [href]="'/loans/' + row.loanId" [title]="row.loanNumber" (click)="openLoanDrawer(row.loanId, $event)">{{ row.loanNumber }}</a>
                     } @else {
                       <span class="truncate">{{ row.loanNumber }}</span>
                     }
                   </div>
                   <div class="vtable-td" role="cell">
                     @if (row.customerId !== null) {
-                      <a class="vtable-link truncate" [routerLink]="['/customers', row.customerId]" [title]="row.customerName" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.customerName }}</a>
+                      <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" [title]="row.customerName" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.customerName }}</a>
                       <span class="customer-id tabular-nums">#{{ row.customerId }}</span>
                     } @else {
                       <span class="truncate" [title]="row.customerName">{{ row.customerName }}</span>

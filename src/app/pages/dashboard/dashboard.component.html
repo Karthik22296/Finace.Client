@@ -220,7 +220,7 @@
                     <td class="act-date tabular-nums">{{ act.date }}</td>
                     <td>
                       @if (act.customerId) {
-                        <a class="cust-link" [routerLink]="['/customers', act.customerId]">{{ act.customerName }}</a>
+                        <a class="cust-link" [href]="'/customers/' + act.customerId" (click)="openCustomerDrawer(act.customerId, $event)">{{ act.customerName }}</a>
                       } @else {
                         {{ act.customerName || 'N/A' }}
                       }

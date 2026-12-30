@@ -140,7 +140,7 @@
               <div class="vtable-td tabular-nums truncate" role="cell">{{ row.idCode }}</div>
               <div class="vtable-td" role="cell">
                 @if (row.customerId > 0) {
-                  <a class="vtable-link truncate" [routerLink]="['/customers', row.customerId]" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.fullName }}</a>
+                  <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.fullName }}</a>
                 } @else {
                   <span class="truncate text-muted">{{ row.fullName }}</span>
                 }

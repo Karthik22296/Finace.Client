@@ -16,6 +16,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../core/services/auth.service';
 import { CompanyConfigService } from '../../core/services/company-config.service';
+import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import { MANAGE_COLLECTIONS_AND_REPORTS_ROLES, formatRoleLabel } from '../../core/constants/roles';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
 
@@ -42,6 +43,7 @@ export class DashboardComponent implements OnInit {
   private readonly config = inject(ApiConfiguration);
   private readonly authService = inject(AuthService);
   private readonly companyConfig = inject(CompanyConfigService);
+  private readonly entityDrawer = inject(EntityDrawerService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
@@ -187,6 +189,14 @@ export class DashboardComponent implements OnInit {
   }
 
   // ── Action Handlers ───────────────────────────────────────
+
+  openCustomerDrawer(customerId: string | number | undefined, event?: MouseEvent): void {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
+    const id = Number(customerId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    event?.preventDefault();
+    this.entityDrawer.openCustomer(id);
+  }
 
   onKpiClick(type: 'customers' | 'loans' | 'collections' | 'portfolio'): void {
     const routes: Record<string, string> = {

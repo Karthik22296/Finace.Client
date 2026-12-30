@@ -8,7 +8,6 @@ import {
   inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatButtonModule } from '@angular/material/button';
@@ -51,7 +50,6 @@ export interface CollectionRouteRow {
   imports: [
     PageBreadcrumbComponent,
     CommonModule,
-    RouterLink,
     ScrollingModule,
     MatButtonModule,
     MatIconModule,
