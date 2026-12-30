@@ -2,15 +2,21 @@
   <div class="app-page-toolbar verify-toolbar">
     <app-page-breadcrumb></app-page-breadcrumb>
 
-    <div class="date-picker">
+    <div class="date-picker" (click)="picker.open()">
       <label class="visually-hidden" for="verification-date">Collection date</label>
       <input
         id="verification-date"
-        type="date"
+        type="text"
+        readonly
         class="tabular-nums"
-        [value]="selectedDate"
-        (change)="onVerificationDateInput($event)"
+        [matDatepicker]="picker"
+        [value]="selectedDateValue"
+        (dateChange)="onVerificationMatDateChange($event)"
+        (keydown.enter)="picker.open()"
+        (keydown.space)="$event.preventDefault(); picker.open()"
         aria-label="Collection date">
+      <mat-icon aria-hidden="true">calendar_today</mat-icon>
+      <mat-datepicker #picker></mat-datepicker>
     </div>
   </div>
 

@@ -11,12 +11,14 @@
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  gap: 8px;
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--color-border-strong, #cbd5e1);
   border-radius: 6px;
   background: var(--color-surface, #fff);
   color: var(--color-text, #111);
+  cursor: pointer;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
@@ -29,6 +31,7 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary, #111) 14%, transparent);
 }
 
+.date-picker mat-icon,
 .mode-chip mat-icon {
   width: 15px;
   height: 15px;
@@ -36,7 +39,13 @@
   color: var(--color-text-secondary, #64748b);
 }
 
+.date-picker mat-icon {
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
 .date-picker input {
+  width: 90px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -47,17 +56,6 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   cursor: pointer;
-}
-
-.date-picker input::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.65;
-  margin-left: 6px;
-  transition: opacity 120ms ease;
-}
-
-.date-picker input::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
 }
 
 .row-code { flex: 0 0 auto; font-size: 11px; color: var(--color-text-secondary, #64748b); }
