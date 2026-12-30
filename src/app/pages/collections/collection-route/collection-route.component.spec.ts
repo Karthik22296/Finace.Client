@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { CollectionRouteComponent } from './collection-route.component';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void> {
   const startedAt = Date.now();
@@ -23,6 +24,7 @@ describe('CollectionRouteComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<CollectionRouteComponent>>;
   let component: CollectionRouteComponent;
   let auth: { currentUser: jasmine.Spy };
+  let toast: jasmine.SpyObj<ToastService>;
   let dialog: jasmine.SpyObj<MatDialog>;
   const rootUrl = 'https://api.example.test';
 
@@ -59,6 +61,7 @@ describe('CollectionRouteComponent', () => {
 
   beforeEach(() => {
     auth = { currentUser: jasmine.createSpy('currentUser').and.returnValue({ branchId: 7 }) };
+    toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     TestBed.configureTestingModule({
       imports: [CollectionRouteComponent],
@@ -68,6 +71,7 @@ describe('CollectionRouteComponent', () => {
         provideRouter([]),
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: AuthService, useValue: auth },
+        { provide: ToastService, useValue: toast },
         { provide: MatDialog, useValue: dialog }
       ]
     });
@@ -317,5 +321,79 @@ describe('CollectionRouteComponent', () => {
     await waitFor(() => !component.isLoading);
 
     expect(component.activeLoans.map(loan => loan.loanId)).toEqual([2]);
+  });
+
+  it('updates inline collected amounts, live status pills, totals, and fill/clear helpers', async () => {
+    createFixture();
+    await loadRouteData(
+      [
+        { loanId: 10, loanNumber: 'LN-010', customerId: 1, isClosed: false, balanceAmount: 1000, dailyDueAmount: 500 },
+        { loanId: 11, loanNumber: 'LN-011', customerId: 2, isClosed: false, balanceAmount: 300, dailyDueAmount: 500 }
+      ],
+      [],
+      [
+        { customerId: 1, fullName: 'Arun' },
+        { customerId: 2, fullName: 'Meena' }
+      ]
+    );
+
+    expect(component.filteredRows.every(r => r.statusLabel === 'Pending')).toBeTrue();
+    component.onCollectedAmountInput(component.filteredRows[0], { target: { value: '300' } } as unknown as Event);
+    expect(component.filteredRows[0].statusLabel).toBe('Partial');
+    expect(component.totalCollected).toBe(300);
+    expect(component.pendingSaveCount).toBe(1);
+
+    component.setCollectedAmount(10, 500);
+    expect(component.filteredRows[0].statusLabel).toBe('Paid');
+    expect(component.totalCollected).toBe(500);
+
+    component.setCollectedAmount(11, 400);
+    expect(component.filteredRows[1].isInvalidAmount).toBeTrue();
+    expect(component.hasInvalidAmounts).toBeTrue();
+
+    component.fillAllDue();
+    expect(component.filteredRows[1].collectedAmount).toBe(300);
+    expect(component.hasInvalidAmounts).toBeFalse();
+    expect(component.totalCollected).toBe(800);
+
+    component.clearAllAmounts();
+    expect(component.totalCollected).toBe(0);
+    expect(component.pendingSaveCount).toBe(0);
+  });
+
+  it('submits entered inline amounts in batch and reloads the route', async () => {
+    createFixture();
+    await loadRouteData(
+      [
+        { loanId: 10, loanNumber: 'LN-010', customerId: 1, isClosed: false, balanceAmount: 1000, dailyDueAmount: 500 },
+        { loanId: 11, loanNumber: 'LN-011', customerId: 2, isClosed: false, balanceAmount: 1000, dailyDueAmount: 500 }
+      ],
+      [],
+      [
+        { customerId: 1, fullName: 'Arun' },
+        { customerId: 2, fullName: 'Meena' }
+      ]
+    );
+
+    component.saveCollectedBatch();
+    expect(toast.error).toHaveBeenCalledWith('Enter an amount for at least one loan before saving.');
+
+    component.setCollectedAmount(10, 500);
+    component.saveCollectedBatch();
+
+    const postReq = http.expectOne(`${rootUrl}/api/collections`);
+    expect(postReq.request.method).toBe('POST');
+    expect(postReq.request.body.loanId).toBe(10);
+    expect(postReq.request.body.amountPaid).toBe(500);
+    expect(postReq.request.body.paymentMode).toBe('Cash');
+    expect(postReq.request.body.entryType).toBe('Payment');
+    postReq.flush({});
+
+    expect(toast.success).toHaveBeenCalledWith('Saved 1 collection.');
+    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob(['[]']));
+    http.expectOne(req => req.url === `${rootUrl}/api/collections`).flush(new Blob(['[]']));
+    http.expectOne(req => req.url === `${rootUrl}/api/customers`).flush(new Blob(['[]']));
+    await waitFor(() => !component.isLoading);
+    expect(component.pendingSaveCount).toBe(0);
   });
 });
