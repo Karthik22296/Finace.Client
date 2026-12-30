@@ -2,7 +2,9 @@ import { Component, DestroyRef, OnInit, ChangeDetectionStrategy, effect, inject,
 import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 import { HeaderComponent } from '../header/header.component';
 import { SidenavComponent } from '../sidenav/sidenav.component';
 import { FooterComponent } from '../footer/footer.component';
@@ -29,10 +31,15 @@ export class MainLayoutComponent implements OnInit {
   private readonly companyConfig = inject(CompanyConfigService);
   private readonly titleService = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly breakpointObserver = inject(BreakpointObserver);
   readonly entityDrawer = inject(EntityDrawerService);
   private readonly _navHistory = inject(NavigationHistoryService);
 
   readonly isSidenavOpen = signal(false);
+  readonly isMobile = toSignal(
+    this.breakpointObserver.observe('(max-width: 959px)').pipe(map(result => result.matches)),
+    { initialValue: false }
+  );
 
   constructor() {
     effect(() => {
@@ -58,6 +65,12 @@ export class MainLayoutComponent implements OnInit {
     this.isSidenavOpen.set(open);
     if (open) {
       this.entityDrawer.close();
+    }
+  }
+
+  onNavClick(): void {
+    if (this.isMobile()) {
+      this.isSidenavOpen.set(false);
     }
   }
 
