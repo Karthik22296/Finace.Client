@@ -2,16 +2,16 @@
   <div class="app-page-toolbar verify-toolbar">
     <app-page-breadcrumb></app-page-breadcrumb>
 
-    <label class="date-picker" for="verification-date">
-      <mat-icon>calendar_today</mat-icon>
-      <span class="visually-hidden">Collection date</span>
+    <div class="date-picker">
+      <label class="visually-hidden" for="verification-date">Collection date</label>
       <input
         id="verification-date"
         type="date"
+        class="tabular-nums"
         [value]="selectedDate"
         (change)="onVerificationDateInput($event)"
         aria-label="Collection date">
-    </label>
+    </div>
   </div>
 
   <div class="vtable-card">
