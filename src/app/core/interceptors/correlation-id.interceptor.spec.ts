@@ -31,4 +31,17 @@ describe('correlationIdInterceptor', () => {
     expect(req2.request.headers.get(CORRELATION_ID_HEADER)).toBe('custom-id-123');
     req2.flush({});
   });
+
+  it('falls back to crypto.getRandomValues when randomUUID is unavailable', () => {
+    const orig = (crypto as unknown as { randomUUID?: () => string }).randomUUID;
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+    try {
+      http.get('/api/test-fallback').subscribe();
+      const req = controller.expectOne('/api/test-fallback');
+      expect(req.request.headers.get(CORRELATION_ID_HEADER)).toMatch(/^[0-9a-f]{32}$/);
+      req.flush({});
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { value: orig, configurable: true });
+    }
+  });
 });
