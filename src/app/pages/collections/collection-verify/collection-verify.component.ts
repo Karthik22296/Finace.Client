@@ -18,7 +18,6 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Observable, forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
@@ -41,6 +40,7 @@ import { TableLayoutController } from '../../../shared/utils/table-layout-contro
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 
 const COLLECTION_VERIFY_COLUMNS: readonly TableColumnDef[] = [
@@ -118,7 +118,7 @@ export interface CollectionVerifyRow {
     MatIconModule,
     MatMenuModule,
     MatDialogModule,
-    MatProgressSpinnerModule,
+    SkeletonTableComponent,
     VtableColHeaderDirective
   ],
   templateUrl: './collection-verify.component.html',

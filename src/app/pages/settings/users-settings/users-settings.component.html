@@ -96,11 +96,8 @@
     </form>
   }
 
-  @if (loading()) {
-    <div class="state-panel">
-      <mat-spinner diameter="28"></mat-spinner>
-      <p class="state-caption">Loading staff accounts…</p>
-    </div>
+  @if (loading() && users().length === 0) {
+    <app-skeleton-table [columns]="5" [rows]="5" [showHeader]="true" label="Loading staff accounts"></app-skeleton-table>
   } @else if (loadError()) {
     <div class="state-panel" role="alert">
       <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>

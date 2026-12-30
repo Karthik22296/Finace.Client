@@ -153,10 +153,7 @@
           </div>
 
           @if (isPendingLoading()) {
-            <output class="state-panel state-panel--dashed">
-              <mat-spinner diameter="26"></mat-spinner>
-              <span>Loading pending collections…</span>
-            </output>
+            <app-skeleton-table [columns]="7" [rows]="6" [showHeader]="true" label="Loading pending collections"></app-skeleton-table>
           } @else if (pendingError()) {
             <div class="state-panel state-panel--dashed">
               <mat-icon>error_outline</mat-icon>
@@ -292,10 +289,7 @@
           </div>
 
           @if (isLoanSummaryLoading()) {
-            <output class="state-panel state-panel--dashed">
-              <mat-spinner diameter="26"></mat-spinner>
-              <span>Loading loan summary…</span>
-            </output>
+            <app-skeleton-table [columns]="7" [rows]="6" [showHeader]="true" label="Loading loan summary"></app-skeleton-table>
           } @else if (loanSummaryError()) {
             <div class="state-panel state-panel--dashed">
               <mat-icon>error_outline</mat-icon>
@@ -435,10 +429,7 @@
 
           <div class="no-print">
             @if (isCollectorLoading()) {
-              <output class="state-panel state-panel--dashed">
-                <mat-spinner diameter="26"></mat-spinner>
-                <span>Loading collector performance…</span>
-              </output>
+              <app-skeleton-table [columns]="6" [rows]="5" [showHeader]="true" label="Loading collector performance"></app-skeleton-table>
             } @else if (collectorError()) {
               <div class="state-panel state-panel--dashed">
                 <mat-icon>error_outline</mat-icon>

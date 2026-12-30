@@ -4,9 +4,8 @@
   </div>
 
   @if (loading() && !hasLoadedConfig()) {
-    <div class="app-card state-panel">
-      <mat-spinner diameter="32"></mat-spinner>
-      <p class="state-caption">Loading configuration…</p>
+    <div class="app-card">
+      <app-skeleton-detail [cards]="4" [showKpis]="false" label="Loading configuration"></app-skeleton-detail>
     </div>
   } @else if (loadError() && !hasLoadedConfig()) {
     <mat-card class="app-card state-panel" role="alert">

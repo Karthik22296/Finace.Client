@@ -2,12 +2,6 @@
 
 <mat-dialog-content>
   <div class="form-container">
-    @if (isLoading) {
-      <div class="loading-shade">
-        <mat-spinner diameter="40"></mat-spinner>
-      </div>
-    }
-
     <form [formGroup]="collectionForm" class="customer-form">
       <div class="loan-summary">
         <div class="summary-header">

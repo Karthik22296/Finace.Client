@@ -22,10 +22,8 @@
   </div>
 
   <div class="vtable-card">
-    @if (isLoading) {
-      <div class="loading-shade" aria-live="polite">
-        <mat-spinner diameter="36"></mat-spinner>
-      </div>
+    @if (isLoading && filteredRows.length === 0) {
+      <app-skeleton-table [columns]="7" [rows]="8" [showHeader]="true" label="Loading collections"></app-skeleton-table>
     } @else if (hasError) {
       <div class="vtable-empty" role="alert">
         <mat-icon>error_outline</mat-icon>

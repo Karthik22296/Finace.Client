@@ -7,7 +7,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { ApiConfiguration } from '../../../../api/api-configuration';
@@ -17,6 +16,7 @@ import { licenseRenew } from '../../../../api/fn/license/license-renew';
 import { CompanyConfigService } from '../../../core/services/company-config.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 
 export interface LicenseResponseDto {
   licenseId: number;
@@ -48,9 +48,9 @@ import {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     MatDatepickerModule,
-    MatNativeDateModule
+    MatNativeDateModule,
+    SkeletonTableComponent
   ],
   templateUrl: './license-settings.component.html',
   styleUrl: './license-settings.component.css',

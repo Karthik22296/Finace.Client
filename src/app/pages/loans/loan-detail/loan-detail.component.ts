@@ -6,7 +6,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { loanGetById } from '../../../../api/fn/loan/loan-get-by-id';
 import { ApiConfiguration } from '../../../../api/api-configuration';
@@ -17,6 +16,7 @@ import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { SkeletonDetailComponent } from '../../../shared/components/skeleton';
 import {
   EditLoanDialogComponent,
   EditLoanDialogData,
@@ -51,8 +51,8 @@ interface StatusMeta {
     MatCardModule,
     MatButtonModule,
     MatIconModule,
-    MatProgressSpinnerModule,
-    MatDialogModule
+    MatDialogModule,
+    SkeletonDetailComponent
   ],
   templateUrl: './loan-detail.component.html',
   styleUrl: './loan-detail.component.css',

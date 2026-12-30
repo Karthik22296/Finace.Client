@@ -65,11 +65,8 @@
     </form>
   }
 
-  @if (loading()) {
-    <div class="state-panel">
-      <mat-spinner diameter="28"></mat-spinner>
-      <p class="state-caption">Loading branches…</p>
-    </div>
+  @if (loading() && branches().length === 0) {
+    <app-skeleton-table [columns]="4" [rows]="5" [showHeader]="true" label="Loading branches"></app-skeleton-table>
   } @else if (loadError()) {
     <div class="state-panel" role="alert">
       <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>

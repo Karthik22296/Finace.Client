@@ -18,6 +18,7 @@ import { branchGetAll } from '../../../../api/fn/branch/branch-get-all';
 import { branchUpdate } from '../../../../api/fn/branch/branch-update';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 
 export interface BranchResponse {
   branchId: number;
@@ -42,7 +43,8 @@ type StatusFilter = 'all' | 'active' | 'inactive';
     MatProgressSpinnerModule,
     MatSelectModule,
     MatSlideToggleModule,
-    MatTooltipModule
+    MatTooltipModule,
+    SkeletonTableComponent
   ],
   templateUrl: './branches-settings.component.html',
   styleUrl: './branches-settings.component.css',

@@ -36,6 +36,7 @@ import { downloadBlob } from '../../shared/utils/download.util';
 import { ToastService } from '../../core/services/toast.service';
 import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
+import { SkeletonTableComponent } from '../../shared/components/skeleton';
 import { EodHandoverCalculatorComponent } from './eod-handover-calculator.component';
 
 export interface PendingReportRow {
@@ -139,7 +140,8 @@ function mapLoanStatus(status: string | undefined, isClosed = false): StatusPres
     MatNativeDateModule,
     MatSelectModule,
     MatIconModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    SkeletonTableComponent
   ],
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.css',

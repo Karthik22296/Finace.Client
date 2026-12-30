@@ -8,10 +8,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { auditLogGetAll } from '../../../api/fn/audit-log/audit-log-get-all';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
+import { SkeletonTableComponent } from '../../shared/components/skeleton';
 
 export interface AuditLogEntry {
   auditLogId: number;
@@ -64,8 +64,8 @@ export const AUDIT_ACTION_SUGGESTIONS: readonly string[] = [
     MatDatepickerModule,
     MatIconModule,
     MatNativeDateModule,
-    MatProgressSpinnerModule,
-    PageBreadcrumbComponent
+    PageBreadcrumbComponent,
+    SkeletonTableComponent
   ],
   templateUrl: './audit-logs.component.html',
   styleUrl: './audit-logs.component.css',

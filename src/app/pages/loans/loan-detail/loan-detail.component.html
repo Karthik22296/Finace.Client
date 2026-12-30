@@ -6,9 +6,8 @@
   }
 
   @if (isLoading) {
-    <div class="app-card state-panel">
-      <mat-spinner diameter="32"></mat-spinner>
-      <p class="state-caption">Loading loan details…</p>
+    <div class="app-card">
+      <app-skeleton-detail [cards]="3" [showKpis]="true" label="Loading loan details"></app-skeleton-detail>
     </div>
   } @else if (error) {
     <mat-card class="app-card state-panel" role="alert">
