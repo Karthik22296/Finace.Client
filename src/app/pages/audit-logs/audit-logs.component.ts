@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -26,6 +27,14 @@ export interface FormattedValue {
   text: string;
   isJson: boolean;
   isEmpty: boolean;
+}
+
+export interface AuditLogRowView {
+  log: AuditLogEntry;
+  actionTone: ActionTone;
+  changedKeysCount: number | null;
+  oldVal: FormattedValue;
+  newVal: FormattedValue;
 }
 
 export type ActionTone = 'success' | 'info' | 'danger' | 'neutral';
@@ -90,6 +99,18 @@ export class AuditLogsComponent implements OnInit {
   readonly page = signal(1);
   readonly expandedLogId = signal<number | null>(null);
   private readonly appliedFilters = signal(this.filterForm.getRawValue());
+  private loadSub?: Subscription;
+  private requestSeq = 0;
+
+  readonly logRows = computed<AuditLogRowView[]>(() =>
+    this.logs().map(log => ({
+      log,
+      actionTone: this.getActionTone(log.actionType),
+      changedKeysCount: this.getChangedKeysCount(log),
+      oldVal: this.formatValue(log.oldValue),
+      newVal: this.formatValue(log.newValue)
+    }))
+  );
 
   readonly hasPrevPage = computed(() => this.page() > 1);
   readonly hasNextPage = computed(() => this.logs().length === this.pageSize);
@@ -220,12 +241,14 @@ export class AuditLogsComponent implements OnInit {
   }
 
   loadLogs(): void {
+    this.loadSub?.unsubscribe();
+    const seq = ++this.requestSeq;
     const f = this.appliedFilters();
     this.isLoading.set(true);
     this.hasError.set(false);
     this.errorMessage.set('');
 
-    auditLogGetAll(this.http, this.config.rootUrl, {
+    this.loadSub = auditLogGetAll(this.http, this.config.rootUrl, {
       moduleName: f.moduleName.trim() || undefined,
       actionType: f.actionType.trim() || undefined,
       changedBy: f.changedBy.trim() || undefined,
@@ -237,9 +260,10 @@ export class AuditLogsComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
-          void this.handleResponseBlob(res.body);
+          void this.handleResponseBlob(res.body, seq);
         },
         error: (err: unknown) => {
+          if (seq !== this.requestSeq) return;
           this.isLoading.set(false);
           this.hasError.set(true);
           this.errorMessage.set(this.extractErrorMessage(err));
@@ -247,20 +271,23 @@ export class AuditLogsComponent implements OnInit {
       });
   }
 
-  private async handleResponseBlob(blob: Blob | null | undefined): Promise<void> {
+  private async handleResponseBlob(blob: Blob | null | undefined, seq: number): Promise<void> {
     try {
       if (!blob) {
+        if (seq !== this.requestSeq) return;
         this.logs.set([]);
         this.isLoading.set(false);
         return;
       }
       const rawText = await blob.text();
+      if (seq !== this.requestSeq) return;
       if (!rawText.trim()) {
         this.logs.set([]);
         this.isLoading.set(false);
         return;
       }
       const parsed: unknown = JSON.parse(rawText);
+      if (seq !== this.requestSeq) return;
       if (Array.isArray(parsed)) {
         this.logs.set(parsed as AuditLogEntry[]);
       } else {
@@ -268,6 +295,7 @@ export class AuditLogsComponent implements OnInit {
       }
       this.isLoading.set(false);
     } catch {
+      if (seq !== this.requestSeq) return;
       this.isLoading.set(false);
       this.hasError.set(true);
       this.errorMessage.set('Received an invalid audit log response from the server.');

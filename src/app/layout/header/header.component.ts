@@ -35,7 +35,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, of } from 'rxjs';
+import { Subject, Subscription, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { authChangePassword } from '../../../api/fn/auth/auth-change-password';
@@ -105,6 +105,8 @@ export class HeaderComponent implements OnInit {
   readonly authService = inject(AuthService);
   readonly companyConfig = inject(CompanyConfigService);
   private readonly entityDrawer = inject(EntityDrawerService);
+  private passwordSub?: Subscription;
+  private passwordRequestSeq = 0;
 
   readonly companyName = computed(() => this.companyConfig.settings()?.companyName?.trim() || 'Daily Finance');
 
@@ -389,29 +391,36 @@ export class HeaderComponent implements OnInit {
       return;
     }
 
+    this.passwordSub?.unsubscribe();
+    const seq = ++this.passwordRequestSeq;
     const { currentPassword, newPassword } = this.passwordForm.getRawValue();
     this.isChangingPassword.set(true);
     this.passwordSuccess.set('');
     this.passwordError.set('');
 
-    authChangePassword(this.http, this.config.rootUrl, {
+    this.passwordSub = authChangePassword(this.http, this.config.rootUrl, {
       body: { currentPassword, newPassword }
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          if (seq !== this.passwordRequestSeq) return;
           this.isChangingPassword.set(false);
           this.passwordForm.reset();
           this.passwordSuccess.set('Password changed successfully.');
         },
         error: (err: unknown) => {
+          if (seq !== this.passwordRequestSeq) return;
           this.isChangingPassword.set(false);
-          void this.resolvePasswordError(err);
+          void this.resolvePasswordError(err, seq);
         }
       });
   }
 
   private resetPasswordSection(): void {
+    this.passwordSub?.unsubscribe();
+    this.passwordSub = undefined;
+    this.passwordRequestSeq += 1;
     this.showPasswordForm.set(false);
     this.isChangingPassword.set(false);
     this.passwordSuccess.set('');
@@ -419,10 +428,10 @@ export class HeaderComponent implements OnInit {
     this.passwordForm.reset();
   }
 
-  private async resolvePasswordError(err: unknown): Promise<void> {
+  private async resolvePasswordError(err: unknown, seq: number): Promise<void> {
     const fallback = 'Failed to change password. Please verify your current password and try again.';
     if (!(err instanceof HttpErrorResponse)) {
-      this.passwordError.set(fallback);
+      if (seq === this.passwordRequestSeq) this.passwordError.set(fallback);
       return;
     }
 
@@ -432,10 +441,11 @@ export class HeaderComponent implements OnInit {
         const text = await payload.text();
         payload = text.trim() ? JSON.parse(text) : null;
       } catch {
-        this.passwordError.set(fallback);
+        if (seq === this.passwordRequestSeq) this.passwordError.set(fallback);
         return;
       }
     }
+    if (seq !== this.passwordRequestSeq) return;
 
     if (payload && typeof payload === 'object') {
       if ('errors' in payload && Array.isArray((payload as { errors?: unknown }).errors)) {

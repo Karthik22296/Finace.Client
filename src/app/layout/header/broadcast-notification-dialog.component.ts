@@ -12,6 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { notificationCreateNotification } from '../../../api/fn/notification/notification-create-notification';
 import { CreateNotificationRequest } from '../../../api/models/create-notification-request';
+import { parseBlobJson } from '../../shared/utils/api-response.util';
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'error';
 
@@ -203,21 +204,35 @@ export class BroadcastNotificationDialogComponent {
         },
         error: (err: unknown) => {
           this.isSubmitting.set(false);
-          this.errorMessage.set(this.extractErrorMessage(err));
+          void this.resolveErrorMessage(err);
         }
       });
   }
 
-  private extractErrorMessage(err: unknown): string {
+  private async resolveErrorMessage(err: unknown): Promise<void> {
+    const fallback = 'Unable to send notification. Please try again.';
     if (err instanceof HttpErrorResponse) {
-      const payload: unknown = err.error;
-      if (payload && typeof payload === 'object' && 'message' in payload) {
-        const message = (payload as { message?: unknown }).message;
-        if (typeof message === 'string' && message.trim()) {
-          return message;
+      let payload: unknown = err.error;
+      if (payload instanceof Blob) {
+        try {
+          payload = await parseBlobJson<{ message?: unknown; error?: unknown } | null>(payload, null);
+        } catch {
+          this.errorMessage.set(fallback);
+          return;
+        }
+      }
+      if (payload && typeof payload === 'object') {
+        const record = payload as { message?: unknown; error?: unknown };
+        if (typeof record.message === 'string' && record.message.trim()) {
+          this.errorMessage.set(record.message);
+          return;
+        }
+        if (typeof record.error === 'string' && record.error.trim()) {
+          this.errorMessage.set(record.error);
+          return;
         }
       }
     }
-    return 'Unable to send notification. Please try again.';
+    this.errorMessage.set(fallback);
   }
 }

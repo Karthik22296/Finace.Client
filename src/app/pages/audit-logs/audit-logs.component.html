@@ -148,7 +148,8 @@
                 }
               </div>
             } @else {
-              @for (log of logs(); track log.auditLogId) {
+              @for (row of logRows(); track row.log.auditLogId) {
+                @let log = row.log;
                 <div
                   class="vtable-row audit-grid audit-row"
                   [class.vtable-row--selected]="expandedLogId() === log.auditLogId"
@@ -177,10 +178,10 @@
                   <div class="vtable-td" role="cell">
                     <span
                       class="status-pill"
-                      [class.status-pill--success]="getActionTone(log.actionType) === 'success'"
-                      [class.status-pill--info]="getActionTone(log.actionType) === 'info'"
-                      [class.status-pill--danger]="getActionTone(log.actionType) === 'danger'"
-                      [class.status-pill--neutral]="getActionTone(log.actionType) === 'neutral'"
+                      [class.status-pill--success]="row.actionTone === 'success'"
+                      [class.status-pill--info]="row.actionTone === 'info'"
+                      [class.status-pill--danger]="row.actionTone === 'danger'"
+                      [class.status-pill--neutral]="row.actionTone === 'neutral'"
                     >
                       {{ log.actionType }}
                     </span>
@@ -203,7 +204,7 @@
                       <span class="truncate">{{ log.reason }}</span>
                     } @else if (log.oldValue || log.newValue) {
                       <span class="text-muted truncate">
-                        @if (getChangedKeysCount(log); as changedCount) {
+                        @if (row.changedKeysCount; as changedCount) {
                           {{ changedCount }} {{ changedCount === 1 ? 'field' : 'fields' }} updated
                         } @else {
                           State change recorded
@@ -216,39 +217,41 @@
                 </div>
 
                 @if (expandedLogId() === log.auditLogId) {
-                  @let oldVal = formatValue(log.oldValue);
-                  @let newVal = formatValue(log.newValue);
-                  <div class="audit-diff-panel" role="region" [attr.aria-label]="'Value changes for audit entry ' + log.auditLogId">
-                    <div class="audit-diff-meta">
-                      <span class="tabular-nums"><strong>Audit ID:</strong> #{{ log.auditLogId }}</span>
-                      @if (log.reason) {
-                        <span><strong>Reason:</strong> {{ log.reason }}</span>
-                      }
-                    </div>
-
-                    <div class="audit-diff-grid">
-                      <div class="audit-diff-box audit-diff-box--old">
-                        <div class="audit-diff-header">
-                          <span>Old Value</span>
-                          @if (oldVal.isJson) {
-                            <span class="audit-format-tag">JSON</span>
-                          }
-                        </div>
-                        <pre class="audit-diff-content" [class.audit-diff-content--empty]="oldVal.isEmpty">{{ oldVal.text }}</pre>
+                  @let oldVal = row.oldVal;
+                  @let newVal = row.newVal;
+                  <div role="row">
+                    <div role="cell" class="audit-diff-panel" [attr.aria-label]="'Value changes for audit entry ' + log.auditLogId">
+                      <div class="audit-diff-meta">
+                        <span class="tabular-nums"><strong>Audit ID:</strong> #{{ log.auditLogId }}</span>
+                        @if (log.reason) {
+                          <span><strong>Reason:</strong> {{ log.reason }}</span>
+                        }
                       </div>
 
-                      <div class="audit-diff-arrow" aria-hidden="true">
-                        <mat-icon>arrow_forward</mat-icon>
-                      </div>
-
-                      <div class="audit-diff-box audit-diff-box--new">
-                        <div class="audit-diff-header">
-                          <span>New Value</span>
-                          @if (newVal.isJson) {
-                            <span class="audit-format-tag">JSON</span>
-                          }
+                      <div class="audit-diff-grid">
+                        <div class="audit-diff-box audit-diff-box--old">
+                          <div class="audit-diff-header">
+                            <span>Old Value</span>
+                            @if (oldVal.isJson) {
+                              <span class="audit-format-tag">JSON</span>
+                            }
+                          </div>
+                          <pre class="audit-diff-content" [class.audit-diff-content--empty]="oldVal.isEmpty">{{ oldVal.text }}</pre>
                         </div>
-                        <pre class="audit-diff-content" [class.audit-diff-content--empty]="newVal.isEmpty">{{ newVal.text }}</pre>
+
+                        <div class="audit-diff-arrow" aria-hidden="true">
+                          <mat-icon>arrow_forward</mat-icon>
+                        </div>
+
+                        <div class="audit-diff-box audit-diff-box--new">
+                          <div class="audit-diff-header">
+                            <span>New Value</span>
+                            @if (newVal.isJson) {
+                              <span class="audit-format-tag">JSON</span>
+                            }
+                          </div>
+                          <pre class="audit-diff-content" [class.audit-diff-content--empty]="newVal.isEmpty">{{ newVal.text }}</pre>
+                        </div>
                       </div>
                     </div>
                   </div>

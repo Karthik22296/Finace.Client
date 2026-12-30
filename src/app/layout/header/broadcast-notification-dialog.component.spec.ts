@@ -93,7 +93,7 @@ describe('BroadcastNotificationDialogComponent', () => {
     expect(dialogRef.close).toHaveBeenCalledWith(true);
   });
 
-  it('shows inline error message and stays open when the API fails', () => {
+  it('shows inline error message and stays open when the API fails', async () => {
     component.form.setValue({
       title: 'Alert',
       message: 'Something needs attention.',
@@ -105,10 +105,20 @@ describe('BroadcastNotificationDialogComponent', () => {
 
     const req = http.expectOne(`${rootUrl}/api/notifications`);
     req.flush(new Blob([''], { type: 'text/plain' }), { status: 500, statusText: 'Server Error' });
+    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve, 60));
 
     expect(component.isSubmitting()).toBeFalse();
     expect(component.errorMessage()).toBe('Unable to send notification. Please try again.');
     expect(dialogRef.close).not.toHaveBeenCalled();
+
+    component.submit();
+    const req2 = http.expectOne(`${rootUrl}/api/notifications`);
+    req2.flush(new Blob([JSON.stringify({ message: 'Title is required by server.' })], { type: 'application/json' }), { status: 400, statusText: 'Bad Request' });
+    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve, 60));
+
+    expect(component.errorMessage()).toBe('Title is required by server.');
   });
 
   it('rejects titles over 120 characters and messages over 500 characters', () => {
