@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import {
   CompanyBrandingService,
   DEFAULT_BRANDING,
-  isValidLogoUrl
+  isValidLogoUrl,
+  sanitizeCodePrefix
 } from './company-branding.service';
 
 describe('CompanyBrandingService', () => {
@@ -111,7 +112,10 @@ describe('CompanyBrandingService', () => {
       primaryColor: '#123456',
       accentColor: DEFAULT_BRANDING.accentColor,
       goldColor: '#abcdef',
-      presetId: 'custom'
+      presetId: 'custom',
+      customerPrefix: DEFAULT_BRANDING.customerPrefix,
+      loanPrefix: DEFAULT_BRANDING.loanPrefix,
+      collectionPrefix: DEFAULT_BRANDING.collectionPrefix
     });
 
     localStorage.setItem(
@@ -147,5 +151,29 @@ describe('CompanyBrandingService', () => {
 
     expect(() => service.saveBranding({ companyName: 'Safe' })).not.toThrow();
     expect(() => service.resetBranding()).not.toThrow();
+  });
+
+  it('sanitizes and formats configurable ID prefixes', () => {
+    expect(sanitizeCodePrefix('  kf- ', 'CUST')).toBe('KF');
+    expect(sanitizeCodePrefix('bad prefix!', 'CUST')).toBe('CUST');
+    expect(sanitizeCodePrefix(123, 'LN')).toBe('LN');
+
+    expect(service.formatCustomerCode(0)).toBe('CUST-000');
+    expect(service.formatCustomerCode(7)).toBe('CUST-007');
+    expect(service.formatLoanNumber(1234)).toBe('LN-1234');
+    expect(service.formatCollectionCode('99')).toBe('COL-99');
+
+    service.saveBranding({
+      customerPrefix: 'kf-',
+      loanPrefix: 'kfl',
+      collectionPrefix: 'rcpt'
+    });
+    expect(service.branding().customerPrefix).toBe('KF');
+    expect(service.branding().loanPrefix).toBe('KFL');
+    expect(service.branding().collectionPrefix).toBe('RCPT');
+    expect(service.formatCustomerCode(42)).toBe('KF-042');
+    expect(service.formatCustomerCode(null)).toBe('KF-000');
+    expect(service.formatLoanNumber('S0001')).toBe('KFL-S0001');
+    expect(service.formatCollectionCode(123456)).toBe('RCPT-123456');
   });
 });

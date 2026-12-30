@@ -22,6 +22,7 @@ import { collectionGetAll } from '../../../../api/fn/collection/collection-get-a
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 import { Loan } from '../../../../api/models/loan';
 import { Customer } from '../../../../api/models/customer';
 import { Collection } from '../../../../api/models/collection';
@@ -82,6 +83,7 @@ export class CollectionRouteComponent implements OnInit {
     this.entityDrawer.openCustomer(customerId);
   }
   private readonly config = inject(ApiConfiguration);
+  private readonly brandingService = inject(CompanyBrandingService);
   private readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
@@ -124,7 +126,7 @@ export class CollectionRouteComponent implements OnInit {
   private buildRow(loan: Loan, index: number): CollectionRouteRow {
     const loanId = loan.loanId ?? null;
     const customerId = loan.customerId ?? null;
-    const loanNumber = loan.loanNumber || (loanId !== null ? `LN-${loanId}` : '—');
+    const loanNumber = loan.loanNumber || (loanId !== null ? this.brandingService.formatLoanNumber(loanId) : '—');
     const customerName = loan.customer?.fullName
       || (customerId !== null ? `Customer #${customerId}` : 'Customer unavailable');
 
@@ -266,7 +268,7 @@ export class CollectionRouteComponent implements OnInit {
     from(entries).pipe(
       mergeMap((row, idx) =>
         this.http.post(`${this.config.rootUrl}/api/collections`, {
-          collectionCode: `COL-${stamp}-${row.loanId}-${idx}`,
+          collectionCode: this.brandingService.formatCollectionCode(`${stamp}-${row.loanId}-${idx}`),
           loanId: row.loanId,
           customerId: row.customerId,
           amountPaid: row.collectedAmount,

@@ -17,6 +17,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { Customer } from '../../../../api/models/customer';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { CompanyConfigService, InterestCalculationMode } from '../../../core/services/company-config.service';
+import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 
 @Component({
   selector: 'app-loan-create',
@@ -41,6 +42,7 @@ export class LoanCreateComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfiguration);
   private readonly companyConfig = inject(CompanyConfigService);
+  private readonly brandingService = inject(CompanyBrandingService);
   private readonly dialogRef = inject(MatDialogRef<LoanCreateComponent>, { optional: true });
   private readonly data = inject<{ customerId?: number } | null>(MAT_DIALOG_DATA, { optional: true });
   private readonly toastService = inject(ToastService);
@@ -65,7 +67,7 @@ export class LoanCreateComponent implements OnInit {
   ];
 
   todayDate = this.toLocalDateString(new Date());
-  defaultLoanNumber = 'LN-' + Math.floor(1000 + Math.random() * 9000);
+  defaultLoanNumber = this.brandingService.formatLoanNumber(Math.floor(1000 + Math.random() * 9000));
 
   loanForm = this.fb.group({
     customerId: [null as number | null, [Validators.required]],

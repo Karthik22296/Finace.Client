@@ -62,6 +62,18 @@ export class BrandingSettingsComponent {
     goldColor: [
       this.brandingService.branding().goldColor,
       [Validators.required, Validators.pattern(HEX_COLOR_RE)]
+    ],
+    customerPrefix: [
+      this.brandingService.branding().customerPrefix,
+      [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]
+    ],
+    loanPrefix: [
+      this.brandingService.branding().loanPrefix,
+      [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]
+    ],
+    collectionPrefix: [
+      this.brandingService.branding().collectionPrefix,
+      [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]
     ]
   });
 
@@ -174,7 +186,10 @@ export class BrandingSettingsComponent {
       primaryColor: raw.primaryColor,
       accentColor: raw.accentColor,
       goldColor: raw.goldColor,
-      presetId: this.selectedPresetId()
+      presetId: this.selectedPresetId(),
+      customerPrefix: raw.customerPrefix,
+      loanPrefix: raw.loanPrefix,
+      collectionPrefix: raw.collectionPrefix
     });
     this.toast.success('Company branding & theme applied.');
   }
@@ -191,7 +206,10 @@ export class BrandingSettingsComponent {
       logoUrl: '',
       primaryColor: defaults.primaryColor,
       accentColor: defaults.accentColor,
-      goldColor: defaults.goldColor
+      goldColor: defaults.goldColor,
+      customerPrefix: defaults.customerPrefix,
+      loanPrefix: defaults.loanPrefix,
+      collectionPrefix: defaults.collectionPrefix
     });
     this.toast.success('Branding reset to default monochrome theme.');
   }

@@ -8,6 +8,9 @@ export interface CompanyBranding {
   accentColor: string;
   goldColor: string;
   presetId: string;
+  customerPrefix: string;
+  loanPrefix: string;
+  collectionPrefix: string;
 }
 
 export interface BrandThemePreset {
@@ -66,14 +69,24 @@ export const DEFAULT_BRANDING: CompanyBranding = {
   primaryColor: '#111111',
   accentColor: '#16a34a',
   goldColor: '#d97706',
-  presetId: 'monochrome'
+  presetId: 'monochrome',
+  customerPrefix: 'CUST',
+  loanPrefix: 'LN',
+  collectionPrefix: 'COL'
 };
 
 const STORAGE_KEY = 'finance_company_branding_v1';
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const PREFIX_RE = /^[A-Za-z0-9]{1,10}$/;
 
 function sanitizeColor(value: unknown, fallback: string): string {
   return typeof value === 'string' && HEX_COLOR_RE.test(value.trim()) ? value.trim() : fallback;
+}
+
+export function sanitizeCodePrefix(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const cleaned = value.trim().replace(/-+$/, '').toUpperCase();
+  return PREFIX_RE.test(cleaned) ? cleaned : fallback;
 }
 
 export function isValidLogoUrl(value: string | null | undefined): boolean {
@@ -117,11 +130,30 @@ export class CompanyBrandingService {
       primaryColor: sanitizeColor(next.primaryColor, current.primaryColor),
       accentColor: sanitizeColor(next.accentColor, current.accentColor),
       goldColor: sanitizeColor(next.goldColor, current.goldColor),
-      presetId: next.presetId ?? current.presetId
+      presetId: next.presetId ?? current.presetId,
+      customerPrefix: sanitizeCodePrefix(next.customerPrefix, current.customerPrefix),
+      loanPrefix: sanitizeCodePrefix(next.loanPrefix, current.loanPrefix),
+      collectionPrefix: sanitizeCodePrefix(next.collectionPrefix, current.collectionPrefix)
     };
 
     this._branding.set(updated);
     this.writeToStorage(updated);
+  }
+
+  formatCustomerCode(id?: number | null): string {
+    const prefix = this._branding().customerPrefix || DEFAULT_BRANDING.customerPrefix;
+    if (!id) return `${prefix}-000`;
+    return `${prefix}-${String(id).padStart(3, '0')}`;
+  }
+
+  formatLoanNumber(idOrSuffix: number | string): string {
+    const prefix = this._branding().loanPrefix || DEFAULT_BRANDING.loanPrefix;
+    return `${prefix}-${idOrSuffix}`;
+  }
+
+  formatCollectionCode(suffix: number | string): string {
+    const prefix = this._branding().collectionPrefix || DEFAULT_BRANDING.collectionPrefix;
+    return `${prefix}-${suffix}`;
   }
 
   applyPreset(presetId: string): void {
@@ -171,7 +203,10 @@ export class CompanyBrandingService {
         primaryColor: sanitizeColor(record['primaryColor'], DEFAULT_BRANDING.primaryColor),
         accentColor: sanitizeColor(record['accentColor'], DEFAULT_BRANDING.accentColor),
         goldColor: sanitizeColor(record['goldColor'], DEFAULT_BRANDING.goldColor),
-        presetId: typeof record['presetId'] === 'string' ? record['presetId'] : DEFAULT_BRANDING.presetId
+        presetId: typeof record['presetId'] === 'string' ? record['presetId'] : DEFAULT_BRANDING.presetId,
+        customerPrefix: sanitizeCodePrefix(record['customerPrefix'], DEFAULT_BRANDING.customerPrefix),
+        loanPrefix: sanitizeCodePrefix(record['loanPrefix'], DEFAULT_BRANDING.loanPrefix),
+        collectionPrefix: sanitizeCodePrefix(record['collectionPrefix'], DEFAULT_BRANDING.collectionPrefix)
       };
     } catch {
       return { ...DEFAULT_BRANDING };
