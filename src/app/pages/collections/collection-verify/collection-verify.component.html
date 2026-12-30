@@ -2,7 +2,7 @@
   <div class="app-page-toolbar verify-toolbar">
     <app-page-breadcrumb></app-page-breadcrumb>
 
-    <div class="date-picker" (click)="picker.open()">
+    <div class="date-picker">
       <label class="visually-hidden" for="verification-date">Collection date</label>
       <input
         id="verification-date"
@@ -12,7 +12,8 @@
         [matDatepicker]="picker"
         [value]="selectedDateValue"
         (dateChange)="onVerificationMatDateChange($event)"
-        (keydown.enter)="picker.open()"
+        (click)="picker.open()"
+        (keydown.enter)="$event.preventDefault(); picker.open()"
         (keydown.space)="$event.preventDefault(); picker.open()"
         aria-label="Collection date">
       <mat-icon aria-hidden="true">calendar_today</mat-icon>

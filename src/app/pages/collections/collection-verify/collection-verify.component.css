@@ -8,17 +8,15 @@
 .verify-toolbar { flex-wrap: nowrap; }
 
 .date-picker {
+  position: relative;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 8px;
   height: 32px;
-  padding: 0 10px;
   border: 1px solid var(--color-border-strong, #cbd5e1);
   border-radius: 6px;
   background: var(--color-surface, #fff);
   color: var(--color-text, #111);
-  cursor: pointer;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
@@ -40,12 +38,15 @@
 }
 
 .date-picker mat-icon {
-  flex: 0 0 auto;
+  position: absolute;
+  right: 8px;
   pointer-events: none;
 }
 
 .date-picker input {
-  width: 90px;
+  width: 122px;
+  height: 100%;
+  padding: 0 28px 0 10px;
   border: 0;
   outline: 0;
   background: transparent;
