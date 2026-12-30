@@ -1,8 +1,8 @@
 <app-header class="shell-header" [sidenavOpen]="isSidenavOpen()" (toggleSidenav)="sidenav.toggle()"></app-header>
 
 <mat-sidenav-container class="app-sidenav-container">
-  <mat-sidenav #sidenav mode="over" [opened]="isSidenavOpen()" (openedChange)="onNavToggle($event)" class="app-sidenav">
-    <app-sidenav (navClick)="sidenav.close()"></app-sidenav>
+  <mat-sidenav #sidenav [mode]="isMobile() ? 'over' : 'side'" [opened]="isSidenavOpen()" (openedChange)="onNavToggle($event)" class="app-sidenav">
+    <app-sidenav (navClick)="onNavClick()"></app-sidenav>
   </mat-sidenav>
 
   <mat-sidenav
