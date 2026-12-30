@@ -25,6 +25,7 @@ import {
 } from '../../core/services/company-config.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
+import { LicenseSettingsComponent } from './license-settings/license-settings.component';
 
 const FIELD_LABELS: Record<string, string> = {
   companyName: 'Company Name',
@@ -66,7 +67,8 @@ const FIELD_LABELS: Record<string, string> = {
     MatIconModule,
     MatCheckboxModule,
     MatProgressSpinnerModule,
-    PageBreadcrumbComponent
+    PageBreadcrumbComponent,
+    LicenseSettingsComponent
   ],
   templateUrl: './setup.component.html',
   styleUrl: './setup.component.css',
