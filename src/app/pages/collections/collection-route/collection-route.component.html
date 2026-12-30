@@ -20,22 +20,148 @@
       </div>
     } @else {
       <div class="vtable-x-scroll">
-        <div class="vtable-inner" role="table" aria-label="Today's collection route" [attr.aria-rowcount]="filteredRows.length + 2">
+        <div
+          class="vtable-inner"
+          role="table"
+          aria-label="Today's collection route"
+          [attr.aria-rowcount]="filteredRows.length + 2"
+          [style.--vtable-cols]="colLayout.gridCols()"
+          [style.--vtable-min-width]="colLayout.minTableWidth()">
           <div class="vtable-head-group" role="rowgroup">
             <div class="vtable-head-row" role="row">
-              <div class="vtable-th vtable-th--center" role="columnheader">#</div>
-              <div class="vtable-th" role="columnheader">Loan No.</div>
-              <div class="vtable-th" role="columnheader">Customer</div>
-              <div class="vtable-th vtable-th--right" role="columnheader">Balance (₹)</div>
-              <div class="vtable-th vtable-th--right" role="columnheader">Due Amount (₹)</div>
-              <div class="vtable-th vtable-th--right" role="columnheader">Amount Collected <span class="required-star" aria-hidden="true">*</span></div>
-              <div class="vtable-th vtable-th--center" role="columnheader">Status</div>
-              <div class="vtable-th vtable-th--center" role="columnheader">Action</div>
+              <div class="vtable-th vtable-th--center" role="columnheader" [style.order]="colLayout.orderOf('index')">#</div>
+              <div
+                class="vtable-th vtable-th--draggable"
+                role="columnheader"
+                [style.order]="colLayout.orderOf('loanNumber')"
+                [class.is-dragging]="colLayout.isDragging('loanNumber')"
+                [class.is-drop-target]="colLayout.isDropTarget('loanNumber')"
+                draggable="true"
+                (dragstart)="colLayout.onDragStart('loanNumber', $event)"
+                (dragover)="colLayout.onDragOver('loanNumber', $event)"
+                (dragleave)="colLayout.onDragLeave('loanNumber')"
+                (drop)="colLayout.onDrop('loanNumber', $event)"
+                (dragend)="colLayout.onDragEnd()">
+                Loan No.
+                <span
+                  class="vtable-col-resizer"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize column"
+                  (pointerdown)="colLayout.onResizeStart('loanNumber', $event)"
+                  (dblclick)="colLayout.resetColumnWidth('loanNumber', $event)"></span>
+              </div>
+              <div
+                class="vtable-th vtable-th--draggable"
+                role="columnheader"
+                [style.order]="colLayout.orderOf('customerName')"
+                [class.is-dragging]="colLayout.isDragging('customerName')"
+                [class.is-drop-target]="colLayout.isDropTarget('customerName')"
+                draggable="true"
+                (dragstart)="colLayout.onDragStart('customerName', $event)"
+                (dragover)="colLayout.onDragOver('customerName', $event)"
+                (dragleave)="colLayout.onDragLeave('customerName')"
+                (drop)="colLayout.onDrop('customerName', $event)"
+                (dragend)="colLayout.onDragEnd()">
+                Customer
+                <span
+                  class="vtable-col-resizer"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize column"
+                  (pointerdown)="colLayout.onResizeStart('customerName', $event)"
+                  (dblclick)="colLayout.resetColumnWidth('customerName', $event)"></span>
+              </div>
+              <div
+                class="vtable-th vtable-th--right vtable-th--draggable"
+                role="columnheader"
+                [style.order]="colLayout.orderOf('balance')"
+                [class.is-dragging]="colLayout.isDragging('balance')"
+                [class.is-drop-target]="colLayout.isDropTarget('balance')"
+                draggable="true"
+                (dragstart)="colLayout.onDragStart('balance', $event)"
+                (dragover)="colLayout.onDragOver('balance', $event)"
+                (dragleave)="colLayout.onDragLeave('balance')"
+                (drop)="colLayout.onDrop('balance', $event)"
+                (dragend)="colLayout.onDragEnd()">
+                Balance (₹)
+                <span
+                  class="vtable-col-resizer"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize column"
+                  (pointerdown)="colLayout.onResizeStart('balance', $event)"
+                  (dblclick)="colLayout.resetColumnWidth('balance', $event)"></span>
+              </div>
+              <div
+                class="vtable-th vtable-th--right vtable-th--draggable"
+                role="columnheader"
+                [style.order]="colLayout.orderOf('dailyDue')"
+                [class.is-dragging]="colLayout.isDragging('dailyDue')"
+                [class.is-drop-target]="colLayout.isDropTarget('dailyDue')"
+                draggable="true"
+                (dragstart)="colLayout.onDragStart('dailyDue', $event)"
+                (dragover)="colLayout.onDragOver('dailyDue', $event)"
+                (dragleave)="colLayout.onDragLeave('dailyDue')"
+                (drop)="colLayout.onDrop('dailyDue', $event)"
+                (dragend)="colLayout.onDragEnd()">
+                Due Amount (₹)
+                <span
+                  class="vtable-col-resizer"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize column"
+                  (pointerdown)="colLayout.onResizeStart('dailyDue', $event)"
+                  (dblclick)="colLayout.resetColumnWidth('dailyDue', $event)"></span>
+              </div>
+              <div
+                class="vtable-th vtable-th--right vtable-th--draggable"
+                role="columnheader"
+                [style.order]="colLayout.orderOf('amountCollected')"
+                [class.is-dragging]="colLayout.isDragging('amountCollected')"
+                [class.is-drop-target]="colLayout.isDropTarget('amountCollected')"
+                draggable="true"
+                (dragstart)="colLayout.onDragStart('amountCollected', $event)"
+                (dragover)="colLayout.onDragOver('amountCollected', $event)"
+                (dragleave)="colLayout.onDragLeave('amountCollected')"
+                (drop)="colLayout.onDrop('amountCollected', $event)"
+                (dragend)="colLayout.onDragEnd()">
+                Amount Collected <span class="required-star" aria-hidden="true">*</span>
+                <span
+                  class="vtable-col-resizer"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize column"
+                  (pointerdown)="colLayout.onResizeStart('amountCollected', $event)"
+                  (dblclick)="colLayout.resetColumnWidth('amountCollected', $event)"></span>
+              </div>
+              <div
+                class="vtable-th vtable-th--center vtable-th--draggable"
+                role="columnheader"
+                [style.order]="colLayout.orderOf('status')"
+                [class.is-dragging]="colLayout.isDragging('status')"
+                [class.is-drop-target]="colLayout.isDropTarget('status')"
+                draggable="true"
+                (dragstart)="colLayout.onDragStart('status', $event)"
+                (dragover)="colLayout.onDragOver('status', $event)"
+                (dragleave)="colLayout.onDragLeave('status')"
+                (drop)="colLayout.onDrop('status', $event)"
+                (dragend)="colLayout.onDragEnd()">
+                Status
+                <span
+                  class="vtable-col-resizer"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize column"
+                  (pointerdown)="colLayout.onResizeStart('status', $event)"
+                  (dblclick)="colLayout.resetColumnWidth('status', $event)"></span>
+              </div>
+              <div class="vtable-th vtable-th--center" role="columnheader" [style.order]="colLayout.orderOf('action')">Action</div>
             </div>
 
             <div class="vtable-filter-row" role="row">
-              <div class="vtable-filter-cell" role="columnheader"></div>
-              <div class="vtable-filter-cell" role="columnheader">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanNumber')">
                 <input
                   type="search"
                   class="unified-filter-input"
@@ -44,7 +170,7 @@
                   [value]="loanFilter"
                   (input)="onLoanFilterInput($event)">
               </div>
-              <div class="vtable-filter-cell" role="columnheader">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('customerName')">
                 <input
                   type="search"
                   class="unified-filter-input"
@@ -53,9 +179,9 @@
                   [value]="customerFilter"
                   (input)="onCustomerFilterInput($event)">
               </div>
-              <div class="vtable-filter-cell" role="columnheader"></div>
-              <div class="vtable-filter-cell" role="columnheader"></div>
-              <div class="vtable-filter-cell vtable-filter-cell--actions" role="columnheader">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('balance')"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('dailyDue')"></div>
+              <div class="vtable-filter-cell vtable-filter-cell--actions" role="columnheader" [style.order]="colLayout.orderOf('amountCollected')">
                 <button type="button" class="quick-fill-btn" (click)="fillAllDue()" [disabled]="filteredRows.length === 0 || isSavingBatch">
                   Fill Due
                 </button>
@@ -65,8 +191,8 @@
                   </button>
                 }
               </div>
-              <div class="vtable-filter-cell" role="columnheader"></div>
-              <div class="vtable-filter-cell" role="columnheader"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('status')"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('action')"></div>
             </div>
           </div>
 
@@ -93,28 +219,28 @@
                   role="row"
                   *cdkVirtualFor="let row of filteredRows; let i = index; trackBy: trackByRow"
                   [attr.aria-rowindex]="i + 3">
-                  <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell">{{ i + 1 }}</div>
-                  <div class="vtable-td tabular-nums" role="cell">
+                  <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')">{{ i + 1 }}</div>
+                  <div class="vtable-td tabular-nums" role="cell" [style.order]="colLayout.orderOf('loanNumber')">
                     @if (row.loanId !== null) {
                       <a class="vtable-link truncate" [href]="'/loans/' + row.loanId" [title]="row.loanNumber" (click)="openLoanDrawer(row.loanId, $event)">{{ row.loanNumber }}</a>
                     } @else {
                       <span class="truncate">{{ row.loanNumber }}</span>
                     }
                   </div>
-                  <div class="vtable-td" role="cell">
+                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('customerName')">
                     @if (row.customerId !== null) {
                       <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" [title]="row.customerName" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.customerName }}</a>
                     } @else {
                       <span class="truncate" [title]="row.customerName">{{ row.customerName }}</span>
                     }
                   </div>
-                  <div class="vtable-td vtable-td--right tabular-nums" role="cell">
+                  <div class="vtable-td vtable-td--right tabular-nums" role="cell" [style.order]="colLayout.orderOf('balance')">
                     {{ row.balance | currency:'INR':'symbol':'1.2-2' }}
                   </div>
-                  <div class="vtable-td vtable-td--right tabular-nums font-semibold" role="cell">
+                  <div class="vtable-td vtable-td--right tabular-nums font-semibold" role="cell" [style.order]="colLayout.orderOf('dailyDue')">
                     {{ row.dailyDue | currency:'INR':'symbol':'1.2-2' }}
                   </div>
-                  <div class="vtable-td vtable-td--right" role="cell">
+                  <div class="vtable-td vtable-td--right" role="cell" [style.order]="colLayout.orderOf('amountCollected')">
                     <input
                       type="number"
                       min="0"
@@ -128,10 +254,10 @@
                       [attr.aria-label]="'Amount collected for ' + row.loanNumber"
                       (input)="onCollectedAmountInput(row, $event)" />
                   </div>
-                  <div class="vtable-td vtable-td--center" role="cell">
+                  <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('status')">
                     <span [class]="row.statusPillClass">{{ row.statusLabel }}</span>
                   </div>
-                  <div class="vtable-td vtable-td--center" role="cell">
+                  <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('action')">
                     <button
                       mat-stroked-button
                       type="button"
@@ -159,6 +285,16 @@
           <span class="vtable-footer-stat route-total-collected tabular-nums">
             Total Collected <strong>{{ totalCollected | currency:'INR':'symbol':'1.2-2' }}</strong>
           </span>
+          @if (colLayout.isCustomized()) {
+            <button
+              type="button"
+              class="vtable-reset-cols-btn"
+              (click)="colLayout.resetAll()"
+              title="Reset column order and widths">
+              <mat-icon aria-hidden="true">restart_alt</mat-icon>
+              Reset columns
+            </button>
+          }
         </div>
 
         <button

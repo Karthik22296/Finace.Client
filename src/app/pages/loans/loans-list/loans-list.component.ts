@@ -21,10 +21,12 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
+import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 
 type LoanApiRecord = Loan & {
   customerName?: string | null;
@@ -84,6 +86,21 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric'
 });
 
+const LOAN_TABLE_COLUMNS: readonly TableColumnDef[] = [
+  { key: 'index', defaultWidth: 48, fixed: true },
+  { key: 'loanNumber', defaultWidth: 125, minWidth: 90 },
+  { key: 'customerName', defaultWidth: 200, minWidth: 120 },
+  { key: 'principal', defaultWidth: 115, minWidth: 85 },
+  { key: 'collected', defaultWidth: 115, minWidth: 85 },
+  { key: 'balance', defaultWidth: 115, minWidth: 85 },
+  { key: 'dailyDue', defaultWidth: 105, minWidth: 80 },
+  { key: 'startDate', defaultWidth: 110, minWidth: 85 },
+  { key: 'endDate', defaultWidth: 110, minWidth: 85 },
+  { key: 'progress', defaultWidth: 120, minWidth: 85 },
+  { key: 'statusLabel', defaultWidth: 115, minWidth: 85 },
+  { key: 'actions', defaultWidth: 52, fixed: true }
+];
+
 function formatDate(value?: string): { label: string; timestamp: number } {
   if (!value) {
     return { label: '—', timestamp: 0 };
@@ -142,6 +159,11 @@ export class LoansListComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   readonly entityDrawer = inject(EntityDrawerService);
+  readonly colLayout = new TableLayoutController('loans-list', LOAN_TABLE_COLUMNS, inject(TableLayoutService));
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.colLayout.destroy());
+  }
 
   openLoanDrawer(loanId: number, event?: MouseEvent): void {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;

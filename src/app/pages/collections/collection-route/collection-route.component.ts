@@ -28,8 +28,21 @@ import { Customer } from '../../../../api/models/customer';
 import { Collection } from '../../../../api/models/collection';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
+import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
+const COLLECTION_ROUTE_COLUMNS: readonly TableColumnDef[] = [
+  { key: 'index', defaultWidth: 48, fixed: true },
+  { key: 'loanNumber', defaultWidth: 130, minWidth: 90 },
+  { key: 'customerName', defaultWidth: 220, minWidth: 130 },
+  { key: 'balance', defaultWidth: 125, minWidth: 90 },
+  { key: 'dailyDue', defaultWidth: 125, minWidth: 90 },
+  { key: 'amountCollected', defaultWidth: 165, minWidth: 130 },
+  { key: 'status', defaultWidth: 115, minWidth: 85 },
+  { key: 'action', defaultWidth: 95, fixed: true }
+];
 
 export interface CollectionRouteRow {
   loan: Loan;
@@ -89,6 +102,15 @@ export class CollectionRouteComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
+  readonly colLayout = new TableLayoutController(
+    'collection-route',
+    COLLECTION_ROUTE_COLUMNS,
+    inject(TableLayoutService)
+  );
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.colLayout.destroy());
+  }
 
   @ViewChild(CdkVirtualScrollViewport) viewport?: CdkVirtualScrollViewport;
 

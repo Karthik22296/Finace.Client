@@ -19,59 +19,156 @@
 
   <div class="vtable-card customers-vtable">
     <div class="vtable-x-scroll">
-      <div class="vtable-inner" role="table" aria-label="Customers" [attr.aria-rowcount]="filteredRows().length + 2">
+      <div
+        class="vtable-inner"
+        role="table"
+        aria-label="Customers"
+        [attr.aria-rowcount]="filteredRows().length + 2"
+        [style.--vtable-cols]="colLayout.gridCols()"
+        [style.--vtable-min-width]="colLayout.minTableWidth()">
         <!-- 2-Row Sticky Header (outside virtual scroll viewport) -->
         <div class="vtable-head-group" role="rowgroup">
           <div class="vtable-head-row" role="row">
-            <div class="vtable-th vtable-th--center" role="columnheader">#</div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'idCode' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div class="vtable-th vtable-th--center" role="columnheader" [style.order]="colLayout.orderOf('index')">#</div>
+            <div
+              class="vtable-th vtable-th--draggable"
+              role="columnheader"
+              [style.order]="colLayout.orderOf('idCode')"
+              [class.is-dragging]="colLayout.isDragging('idCode')"
+              [class.is-drop-target]="colLayout.isDropTarget('idCode')"
+              draggable="true"
+              (dragstart)="colLayout.onDragStart('idCode', $event)"
+              (dragover)="colLayout.onDragOver('idCode', $event)"
+              (dragleave)="colLayout.onDragLeave('idCode')"
+              (drop)="colLayout.onDrop('idCode', $event)"
+              (dragend)="colLayout.onDragEnd()"
+              [attr.aria-sort]="sortKey() === 'idCode' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('idCode')">
                 Customer ID
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
+              <span class="vtable-col-resizer" role="separator" aria-orientation="vertical" aria-label="Resize column" (pointerdown)="colLayout.onResizeStart('idCode', $event)" (dblclick)="colLayout.resetColumnWidth('idCode', $event)"></span>
             </div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'fullName' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--draggable"
+              role="columnheader"
+              [style.order]="colLayout.orderOf('fullName')"
+              [class.is-dragging]="colLayout.isDragging('fullName')"
+              [class.is-drop-target]="colLayout.isDropTarget('fullName')"
+              draggable="true"
+              (dragstart)="colLayout.onDragStart('fullName', $event)"
+              (dragover)="colLayout.onDragOver('fullName', $event)"
+              (dragleave)="colLayout.onDragLeave('fullName')"
+              (drop)="colLayout.onDrop('fullName', $event)"
+              (dragend)="colLayout.onDragEnd()"
+              [attr.aria-sort]="sortKey() === 'fullName' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('fullName')">
                 Customer Name
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
+              <span class="vtable-col-resizer" role="separator" aria-orientation="vertical" aria-label="Resize column" (pointerdown)="colLayout.onResizeStart('fullName', $event)" (dblclick)="colLayout.resetColumnWidth('fullName', $event)"></span>
             </div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'formattedMobile' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--draggable"
+              role="columnheader"
+              [style.order]="colLayout.orderOf('formattedMobile')"
+              [class.is-dragging]="colLayout.isDragging('formattedMobile')"
+              [class.is-drop-target]="colLayout.isDropTarget('formattedMobile')"
+              draggable="true"
+              (dragstart)="colLayout.onDragStart('formattedMobile', $event)"
+              (dragover)="colLayout.onDragOver('formattedMobile', $event)"
+              (dragleave)="colLayout.onDragLeave('formattedMobile')"
+              (drop)="colLayout.onDrop('formattedMobile', $event)"
+              (dragend)="colLayout.onDragEnd()"
+              [attr.aria-sort]="sortKey() === 'formattedMobile' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('formattedMobile')">
                 Mobile Number
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
+              <span class="vtable-col-resizer" role="separator" aria-orientation="vertical" aria-label="Resize column" (pointerdown)="colLayout.onResizeStart('formattedMobile', $event)" (dblclick)="colLayout.resetColumnWidth('formattedMobile', $event)"></span>
             </div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'typeLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--draggable"
+              role="columnheader"
+              [style.order]="colLayout.orderOf('typeLabel')"
+              [class.is-dragging]="colLayout.isDragging('typeLabel')"
+              [class.is-drop-target]="colLayout.isDropTarget('typeLabel')"
+              draggable="true"
+              (dragstart)="colLayout.onDragStart('typeLabel', $event)"
+              (dragover)="colLayout.onDragOver('typeLabel', $event)"
+              (dragleave)="colLayout.onDragLeave('typeLabel')"
+              (drop)="colLayout.onDrop('typeLabel', $event)"
+              (dragend)="colLayout.onDragEnd()"
+              [attr.aria-sort]="sortKey() === 'typeLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('typeLabel')">
                 Type
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
+              <span class="vtable-col-resizer" role="separator" aria-orientation="vertical" aria-label="Resize column" (pointerdown)="colLayout.onResizeStart('typeLabel', $event)" (dblclick)="colLayout.resetColumnWidth('typeLabel', $event)"></span>
             </div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'loanStatusLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--draggable"
+              role="columnheader"
+              [style.order]="colLayout.orderOf('loanStatusLabel')"
+              [class.is-dragging]="colLayout.isDragging('loanStatusLabel')"
+              [class.is-drop-target]="colLayout.isDropTarget('loanStatusLabel')"
+              draggable="true"
+              (dragstart)="colLayout.onDragStart('loanStatusLabel', $event)"
+              (dragover)="colLayout.onDragOver('loanStatusLabel', $event)"
+              (dragleave)="colLayout.onDragLeave('loanStatusLabel')"
+              (drop)="colLayout.onDrop('loanStatusLabel', $event)"
+              (dragend)="colLayout.onDragEnd()"
+              [attr.aria-sort]="sortKey() === 'loanStatusLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('loanStatusLabel')">
                 Loan Status
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
+              <span class="vtable-col-resizer" role="separator" aria-orientation="vertical" aria-label="Resize column" (pointerdown)="colLayout.onResizeStart('loanStatusLabel', $event)" (dblclick)="colLayout.resetColumnWidth('loanStatusLabel', $event)"></span>
             </div>
-            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'outstanding' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--right vtable-th--draggable"
+              role="columnheader"
+              [style.order]="colLayout.orderOf('outstanding')"
+              [class.is-dragging]="colLayout.isDragging('outstanding')"
+              [class.is-drop-target]="colLayout.isDropTarget('outstanding')"
+              draggable="true"
+              (dragstart)="colLayout.onDragStart('outstanding', $event)"
+              (dragover)="colLayout.onDragOver('outstanding', $event)"
+              (dragleave)="colLayout.onDragLeave('outstanding')"
+              (drop)="colLayout.onDrop('outstanding', $event)"
+              (dragend)="colLayout.onDragEnd()"
+              [attr.aria-sort]="sortKey() === 'outstanding' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('outstanding')">
                 Outstanding
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
+              <span class="vtable-col-resizer" role="separator" aria-orientation="vertical" aria-label="Resize column" (pointerdown)="colLayout.onResizeStart('outstanding', $event)" (dblclick)="colLayout.resetColumnWidth('outstanding', $event)"></span>
             </div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'createdAt' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--draggable"
+              role="columnheader"
+              [style.order]="colLayout.orderOf('createdAt')"
+              [class.is-dragging]="colLayout.isDragging('createdAt')"
+              [class.is-drop-target]="colLayout.isDropTarget('createdAt')"
+              draggable="true"
+              (dragstart)="colLayout.onDragStart('createdAt', $event)"
+              (dragover)="colLayout.onDragOver('createdAt', $event)"
+              (dragleave)="colLayout.onDragLeave('createdAt')"
+              (drop)="colLayout.onDrop('createdAt', $event)"
+              (dragend)="colLayout.onDragEnd()"
+              [attr.aria-sort]="sortKey() === 'createdAt' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('createdAt')">
                 Created
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
+              <span class="vtable-col-resizer" role="separator" aria-orientation="vertical" aria-label="Resize column" (pointerdown)="colLayout.onResizeStart('createdAt', $event)" (dblclick)="colLayout.resetColumnWidth('createdAt', $event)"></span>
             </div>
-            <div class="vtable-th vtable-th--center" role="columnheader" aria-label="Actions"></div>
+            <div class="vtable-th vtable-th--center" role="columnheader" aria-label="Actions" [style.order]="colLayout.orderOf('actions')"></div>
           </div>
 
           <div class="vtable-filter-row" role="row">
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('idCode')">
               <input
                 type="search"
                 class="unified-filter-input"
@@ -80,7 +177,7 @@
                 [value]="idFilter()"
                 (input)="onTextFilterInput('idFilter', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('fullName')">
               <input
                 type="search"
                 class="unified-filter-input"
@@ -89,7 +186,7 @@
                 [value]="nameFilter()"
                 (input)="onTextFilterInput('nameFilter', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('formattedMobile')">
               <input
                 type="search"
                 class="unified-filter-input"
@@ -98,7 +195,7 @@
                 [value]="mobileFilter()"
                 (input)="onTextFilterInput('mobileFilter', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('typeLabel')">
               <input
                 type="text"
                 class="unified-filter-input"
@@ -108,7 +205,7 @@
                 [value]="selectedCustomerType()"
                 (input)="onOptionFilterInput('selectedCustomerType', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanStatusLabel')">
               <input
                 type="text"
                 class="unified-filter-input"
@@ -118,9 +215,9 @@
                 [value]="selectedStatus()"
                 (input)="onOptionFilterInput('selectedStatus', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('outstanding')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('createdAt')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('actions')"></div>
           </div>
         </div>
 
@@ -136,25 +233,25 @@
               [class.vtable-row--selected]="activeMenuRowId() === row.customerId || entityDrawer.activeCustomerId() === row.customerId"
               role="row"
               *cdkVirtualFor="let row of filteredRows(); let i = index; trackBy: trackByCustomerId">
-              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell">{{ i + 1 }}</div>
-              <div class="vtable-td tabular-nums truncate" role="cell">{{ row.idCode }}</div>
-              <div class="vtable-td" role="cell">
+              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')">{{ i + 1 }}</div>
+              <div class="vtable-td tabular-nums truncate" role="cell" [style.order]="colLayout.orderOf('idCode')">{{ row.idCode }}</div>
+              <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('fullName')">
                 @if (row.customerId > 0) {
                   <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.fullName }}</a>
                 } @else {
                   <span class="truncate text-muted">{{ row.fullName }}</span>
                 }
               </div>
-              <div class="vtable-td tabular-nums truncate" role="cell">{{ row.formattedMobile }}</div>
-              <div class="vtable-td truncate" role="cell">{{ row.typeLabel }}</div>
-              <div class="vtable-td" role="cell">
+              <div class="vtable-td tabular-nums truncate" role="cell" [style.order]="colLayout.orderOf('formattedMobile')">{{ row.formattedMobile }}</div>
+              <div class="vtable-td truncate" role="cell" [style.order]="colLayout.orderOf('typeLabel')">{{ row.typeLabel }}</div>
+              <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('loanStatusLabel')">
                 <span class="status-pill status-pill--dot" [ngClass]="'status-pill--' + row.loanStatusTone">
                   {{ row.loanStatusLabel }}
                 </span>
               </div>
-              <div class="vtable-td vtable-td--right tabular-nums font-medium" role="cell">{{ row.outstandingFormatted }}</div>
-              <div class="vtable-td tabular-nums text-muted truncate" role="cell">{{ row.createdDate }}</div>
-              <div class="vtable-td vtable-td--center" role="cell">
+              <div class="vtable-td vtable-td--right tabular-nums font-medium" role="cell" [style.order]="colLayout.orderOf('outstanding')">{{ row.outstandingFormatted }}</div>
+              <div class="vtable-td tabular-nums text-muted truncate" role="cell" [style.order]="colLayout.orderOf('createdAt')">{{ row.createdDate }}</div>
+              <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('actions')">
                 <button
                   type="button"
                   class="vtable-row-btn"
@@ -213,6 +310,12 @@
           Showing <strong>{{ filteredRows().length | number }}</strong> of <strong>{{ totalCount() | number }}</strong> customers
         </span>
       </div>
+      @if (colLayout.isCustomized()) {
+        <button type="button" class="vtable-reset-cols-btn" (click)="colLayout.resetAll()" title="Reset column order and widths">
+          <mat-icon aria-hidden="true">restart_alt</mat-icon>
+          Reset columns
+        </button>
+      }
       @if (hasActiveFilters()) {
         <button mat-button type="button" class="vtable-action-pill" (click)="resetFilters()">Clear filters</button>
       }

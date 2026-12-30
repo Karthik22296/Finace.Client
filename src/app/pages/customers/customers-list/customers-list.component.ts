@@ -21,12 +21,14 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
+import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { Customer } from '../../../../api/models/customer';
 import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 
 export type CustomerSortKey =
   | 'idCode'
@@ -71,6 +73,18 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
 });
 
 const DEFAULT_TYPE_OPTIONS = ['Individual', 'Self Employed', 'Business'] as const;
+
+const CUSTOMER_TABLE_COLUMNS: readonly TableColumnDef[] = [
+  { key: 'index', defaultWidth: 48, fixed: true },
+  { key: 'idCode', defaultWidth: 115, minWidth: 85 },
+  { key: 'fullName', defaultWidth: 220, minWidth: 130 },
+  { key: 'formattedMobile', defaultWidth: 150, minWidth: 110 },
+  { key: 'typeLabel', defaultWidth: 110, minWidth: 80 },
+  { key: 'loanStatusLabel', defaultWidth: 135, minWidth: 95 },
+  { key: 'outstanding', defaultWidth: 130, minWidth: 95 },
+  { key: 'createdAt', defaultWidth: 125, minWidth: 95 },
+  { key: 'actions', defaultWidth: 52, fixed: true }
+];
 
 function isOverdueLoan(loan: Loan): boolean {
   const status: unknown = loan.status;
@@ -141,6 +155,11 @@ export class CustomersListComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   readonly entityDrawer = inject(EntityDrawerService);
+  readonly colLayout = new TableLayoutController('customers-list', CUSTOMER_TABLE_COLUMNS, inject(TableLayoutService));
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.colLayout.destroy());
+  }
 
   openCustomerDrawer(customerId: number, event?: MouseEvent): void {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
