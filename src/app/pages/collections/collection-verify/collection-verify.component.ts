@@ -12,6 +12,8 @@ import { HttpClient } from '@angular/common/http';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerInputEvent, MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -94,6 +96,8 @@ export interface CollectionVerifyRow {
     ScrollingModule,
     PageBreadcrumbComponent,
     MatButtonModule,
+    MatDatepickerModule,
+    MatNativeDateModule,
     MatIconModule,
     MatMenuModule,
     MatDialogModule,
@@ -144,6 +148,7 @@ export class CollectionVerifyComponent implements OnInit {
 
   physicalCashCount: number | null = null;
   selectedDate = this.toLocalDateString(new Date());
+  selectedDateValue: Date = this.parseLocalDate(this.selectedDate);
 
   totalAmount = 0;
   pendingCount = 0;
@@ -177,6 +182,22 @@ export class CollectionVerifyComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 
+  private parseLocalDate(value: string): Date {
+    const [year, month, day] = value.split('-').map(Number);
+    if (!year || !month || !day) {
+      return new Date();
+    }
+    return new Date(year, month - 1, day);
+  }
+
+  onVerificationMatDateChange(event: MatDatepickerInputEvent<Date>): void {
+    const picked = event.value;
+    if (!picked || Number.isNaN(picked.getTime())) {
+      return;
+    }
+    this.onVerificationDateChange(this.toLocalDateString(picked));
+  }
+
   onVerificationDateInput(event: Event): void {
     this.onVerificationDateChange((event.target as HTMLInputElement).value);
   }
@@ -187,6 +208,7 @@ export class CollectionVerifyComponent implements OnInit {
     }
 
     this.selectedDate = value;
+    this.selectedDateValue = this.parseLocalDate(value);
     this.physicalCashCount = null;
     this.viewport?.scrollToIndex(0);
     this.loadCollections();

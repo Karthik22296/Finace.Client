@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerInputEvent } from '@angular/material/datepicker';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
@@ -56,6 +58,7 @@ describe('CollectionVerifyComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        provideNativeDateAdapter(),
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: AuthService, useValue: auth },
         { provide: ToastService, useValue: toast },
@@ -512,5 +515,18 @@ describe('CollectionVerifyComponent', () => {
     component.reverseCollection(component.filteredRows[1]);
     expect(toast.success).not.toHaveBeenCalled();
     http.expectNone(req => req.url === `${rootUrl}/api/collections`);
+  });
+
+  it('updates selected date and reloads when picking a date from Material datepicker', () => {
+    const target = new Date(2026, 11, 25);
+    component.onVerificationMatDateChange({ value: null } as MatDatepickerInputEvent<Date>);
+    http.expectNone(req => req.url === `${rootUrl}/api/collections`);
+
+    component.onVerificationMatDateChange({ value: target } as MatDatepickerInputEvent<Date>);
+    expect(component.selectedDate).toBe('2026-12-25');
+    expect(component.selectedDateValue.getFullYear()).toBe(2026);
+    expect(component.selectedDateValue.getMonth()).toBe(11);
+    expect(component.selectedDateValue.getDate()).toBe(25);
+    flushCollectionLoad([], []);
   });
 });
