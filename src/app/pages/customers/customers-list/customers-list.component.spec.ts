@@ -112,6 +112,7 @@ describe('CustomersListComponent', () => {
     fixture.detectChanges();
 
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify(customers)]));
+    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([])]));
     await waitFor(() => !component.isLoading());
     fixture.detectChanges();
   });
@@ -246,6 +247,7 @@ describe('CustomersListComponent', () => {
       status: 500,
       statusText: 'Server Error'
     });
+    http.match(`${rootUrl}/api/loans`);
 
     expect(component.isLoading()).toBeFalse();
     expect(component.hasError()).toBeTrue();
@@ -276,6 +278,7 @@ describe('CustomersListComponent', () => {
       { customerId: 11, fullName: 'Closed Loan', idProofNumber: 'ID-2', isActive: true, loans: [{ isClosed: true }] },
       { customerId: 12, fullName: 'Numeric Overdue', idProofNumber: 'ID-3', isActive: true, loans: [{ isClosed: false, status: 2 }] }
     ])]));
+    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([])]));
     await new Promise(resolve => setTimeout(resolve, 20));
 
     const statuses = component.allRows().map(r => r.loanStatusLabel);
@@ -293,5 +296,21 @@ describe('CustomersListComponent', () => {
     expect(component.selectedStatus()).toBe('Overdue');
     component.onOptionFilterSelected('selectedStatus', { option: { value: 'Any' } } as MatAutocompleteSelectedEvent);
     expect(component.selectedStatus()).toBe('');
+  });
+
+  it('joins loans from /api/loans when /api/customers omits nested loans', async () => {
+    component.loadCustomers();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
+      { customerId: 101, fullName: 'Joined User', idProofNumber: 'ID-101', isActive: true, createdAt: '2026-12-29T00:00:00Z' }
+    ])]));
+    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
+      { loanId: 1, customerId: 101, isClosed: false, balanceAmount: 4500, status: 'Green' },
+      { loanId: 2, customerId: 101, isClosed: false, balanceAmount: 1500, status: 'Green' }
+    ])]));
+    await waitFor(() => component.allRows().length === 1 && component.allRows()[0].customerId === 101);
+
+    expect(component.allRows()[0].loanStatusLabel).toBe('Active');
+    expect(component.allRows()[0].outstanding).toBe(6000);
+    expect(component.withLoansCount()).toBe(1);
   });
 });
