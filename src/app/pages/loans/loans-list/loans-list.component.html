@@ -14,72 +14,129 @@
 
   <div class="vtable-card loans-vtable">
     <div class="vtable-x-scroll">
-      <div class="vtable-inner" role="table" aria-label="Loans" [attr.aria-rowcount]="filteredRows().length + 2">
+      <div
+        class="vtable-inner"
+        role="table"
+        aria-label="Loans"
+        [attr.aria-rowcount]="filteredRows().length + 2"
+        [style.--vtable-cols]="colLayout.gridCols()"
+        [style.--vtable-min-width]="colLayout.minTableWidth()">
         <!-- 2-Row Sticky Header (outside virtual scroll viewport) -->
         <div class="vtable-head-group" role="rowgroup">
           <div class="vtable-head-row" role="row">
-            <div class="vtable-th vtable-th--center" role="columnheader">#</div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'loanNumber' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div class="vtable-th vtable-th--center" role="columnheader" [appVtableColHeader]="colLayout" colKey="index">#</div>
+            <div
+              class="vtable-th"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="loanNumber"
+              [attr.aria-sort]="sortKey() === 'loanNumber' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('loanNumber')">
                 Loan No.
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'customerName' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="customerName"
+              [attr.aria-sort]="sortKey() === 'customerName' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('customerName')">
                 Customer
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'principal' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--right"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="principal"
+              [attr.aria-sort]="sortKey() === 'principal' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('principal')">
                 Principal
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'collected' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--right"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="collected"
+              [attr.aria-sort]="sortKey() === 'collected' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('collected')">
                 Collected
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'balance' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--right"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="balance"
+              [attr.aria-sort]="sortKey() === 'balance' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('balance')">
                 Balance
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'dailyDue' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--right"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="dailyDue"
+              [attr.aria-sort]="sortKey() === 'dailyDue' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('dailyDue')">
                 Daily Due
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'startDate' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="startDate"
+              [attr.aria-sort]="sortKey() === 'startDate' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('startDate')">
                 Start
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'endDate' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="endDate"
+              [attr.aria-sort]="sortKey() === 'endDate' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('endDate')">
                 End
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th vtable-th--center" role="columnheader">Progress</div>
-            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'statusLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <div
+              class="vtable-th vtable-th--center"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="progress">
+              Progress
+            </div>
+            <div
+              class="vtable-th"
+              role="columnheader"
+              [appVtableColHeader]="colLayout"
+              colKey="statusLabel"
+              [attr.aria-sort]="sortKey() === 'statusLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
               <button type="button" class="vtable-sort-btn" (click)="toggleSort('statusLabel')">
                 Status
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th vtable-th--center" role="columnheader" aria-label="Actions"></div>
+            <div class="vtable-th vtable-th--center" role="columnheader" aria-label="Actions" [appVtableColHeader]="colLayout" colKey="actions"></div>
           </div>
 
           <div class="vtable-filter-row" role="row">
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanNumber')">
               <input
                 type="search"
                 class="unified-filter-input"
@@ -88,7 +145,7 @@
                 [value]="loanNumberFilter()"
                 (input)="onTextFilterInput('loanNumberFilter', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('customerName')">
               <input
                 type="search"
                 class="unified-filter-input"
@@ -97,14 +154,14 @@
                 [value]="customerNameFilter()"
                 (input)="onTextFilterInput('customerNameFilter', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
-            <div class="vtable-filter-cell" role="columnheader">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('principal')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('collected')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('balance')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('dailyDue')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('startDate')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('endDate')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('progress')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('statusLabel')">
               <input
                 type="text"
                 class="unified-filter-input"
@@ -114,7 +171,7 @@
                 [value]="statusFilter()"
                 (input)="onStatusFilterInput($event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('actions')"></div>
           </div>
         </div>
 
@@ -130,34 +187,34 @@
               [class.vtable-row--selected]="entityDrawer.activeLoanId() === row.loanId"
               role="row"
               *cdkVirtualFor="let row of filteredRows(); let i = index; trackBy: trackByLoanId">
-              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell">{{ i + 1 }}</div>
-              <div class="vtable-td tabular-nums" role="cell">
+              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')">{{ i + 1 }}</div>
+              <div class="vtable-td tabular-nums" role="cell" [style.order]="colLayout.orderOf('loanNumber')">
                 @if (row.loanId > 0) {
                   <a class="vtable-link truncate" [href]="'/loans/' + row.loanId" (click)="openLoanDrawer(row.loanId, $event)">{{ row.loanNumber }}</a>
                 } @else {
                   <span class="truncate">{{ row.loanNumber }}</span>
                 }
               </div>
-              <div class="vtable-td" role="cell">
+              <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('customerName')">
                 @if (row.customerId) {
                   <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.customerName }}</a>
                 } @else {
                   <span class="truncate text-muted">{{ row.customerName }}</span>
                 }
               </div>
-              <div class="vtable-td vtable-td--right tabular-nums" role="cell">{{ row.principalFormatted }}</div>
-              <div class="vtable-td vtable-td--right tabular-nums text-success" role="cell">{{ row.collectedFormatted }}</div>
-              <div class="vtable-td vtable-td--right tabular-nums font-medium" role="cell">{{ row.balanceFormatted }}</div>
-              <div class="vtable-td vtable-td--right tabular-nums text-muted" role="cell">{{ row.dailyDueFormatted }}</div>
-              <div class="vtable-td tabular-nums text-muted truncate" role="cell">{{ row.startDate }}</div>
-              <div class="vtable-td tabular-nums text-muted truncate" role="cell">{{ row.endDate }}</div>
-              <div class="vtable-td vtable-td--center tabular-nums text-muted truncate" role="cell">{{ row.dayProgress || '—' }}</div>
-              <div class="vtable-td" role="cell">
+              <div class="vtable-td vtable-td--right tabular-nums" role="cell" [style.order]="colLayout.orderOf('principal')">{{ row.principalFormatted }}</div>
+              <div class="vtable-td vtable-td--right tabular-nums text-success" role="cell" [style.order]="colLayout.orderOf('collected')">{{ row.collectedFormatted }}</div>
+              <div class="vtable-td vtable-td--right tabular-nums font-medium" role="cell" [style.order]="colLayout.orderOf('balance')">{{ row.balanceFormatted }}</div>
+              <div class="vtable-td vtable-td--right tabular-nums text-muted" role="cell" [style.order]="colLayout.orderOf('dailyDue')">{{ row.dailyDueFormatted }}</div>
+              <div class="vtable-td tabular-nums text-muted truncate" role="cell" [style.order]="colLayout.orderOf('startDate')">{{ row.startDate }}</div>
+              <div class="vtable-td tabular-nums text-muted truncate" role="cell" [style.order]="colLayout.orderOf('endDate')">{{ row.endDate }}</div>
+              <div class="vtable-td vtable-td--center tabular-nums text-muted truncate" role="cell" [style.order]="colLayout.orderOf('progress')">{{ row.dayProgress || '—' }}</div>
+              <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('statusLabel')">
                 <span class="status-pill status-pill--dot" [ngClass]="'status-pill--' + row.statusTone">
                   {{ row.statusLabel }}
                 </span>
               </div>
-              <div class="vtable-td vtable-td--center" role="cell">
+              <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('actions')">
                 <button
                   type="button"
                   class="vtable-row-btn"
@@ -210,6 +267,12 @@
           Total Outstanding <strong>{{ totalOutstandingFormatted() }}</strong>
         </span>
       </div>
+      @if (colLayout.isCustomized()) {
+        <button type="button" class="vtable-reset-cols-btn" (click)="colLayout.resetAll()" title="Reset column order and widths">
+          <mat-icon aria-hidden="true">restart_alt</mat-icon>
+          Reset columns
+        </button>
+      }
       @if (hasActiveFilters()) {
         <button mat-button type="button" class="vtable-action-pill" (click)="resetFilters()">Clear filters</button>
       }

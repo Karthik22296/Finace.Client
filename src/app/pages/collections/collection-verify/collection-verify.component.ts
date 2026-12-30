@@ -36,8 +36,21 @@ import { STAFF_ROLES } from '../../../core/constants/roles';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
+import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
+import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
+const COLLECTION_VERIFY_COLUMNS: readonly TableColumnDef[] = [
+  { key: 'index', defaultWidth: 48, fixed: true },
+  { key: 'customerName', defaultWidth: 220, minWidth: 130 },
+  { key: 'loanNumber', defaultWidth: 130, minWidth: 90 },
+  { key: 'amount', defaultWidth: 135, minWidth: 95 },
+  { key: 'paymentMode', defaultWidth: 125, minWidth: 90 },
+  { key: 'status', defaultWidth: 125, minWidth: 90 },
+  { key: 'actions', defaultWidth: 52, fixed: true }
+];
 import { RejectCollectionDialogComponent } from './reject-collection-dialog.component';
 import {
   ReverseCollectionDialogComponent,
@@ -103,7 +116,8 @@ export interface CollectionVerifyRow {
     MatIconModule,
     MatMenuModule,
     MatDialogModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    VtableColHeaderDirective
   ],
   templateUrl: './collection-verify.component.html',
   styleUrls: ['./collection-verify.component.css'],
@@ -119,6 +133,15 @@ export class CollectionVerifyComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   readonly entityDrawer = inject(EntityDrawerService);
   private readonly brandingService = inject(CompanyBrandingService);
+  readonly colLayout = new TableLayoutController(
+    'collection-verify',
+    COLLECTION_VERIFY_COLUMNS,
+    inject(TableLayoutService)
+  );
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.colLayout.destroy());
+  }
 
   openLoanDrawer(loanId: number, event?: MouseEvent): void {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
