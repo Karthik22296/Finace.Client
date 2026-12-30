@@ -19,10 +19,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
+import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { Customer } from '../../../../api/models/customer';
 import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
@@ -277,12 +279,40 @@ export class CustomersListComponent implements OnInit {
     this.hasError.set(false);
     this.errorMessage.set(null);
 
-    customerGetAll(this.http, this.config.rootUrl)
+    forkJoin({
+      customers: customerGetAll(this.http, this.config.rootUrl),
+      loans: loanGetAll(this.http, this.config.rootUrl).pipe(catchError(() => of(null)))
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: async response => {
-          const customers = await parseBlobJson<Customer[]>(response.body, []);
-          this.allRows.set(customers.map(customer => this.toRowVM(customer)));
+        next: async ({ customers: customersResponse, loans: loansResponse }) => {
+          const [customers, loans] = await Promise.all([
+            parseBlobJson<Customer[]>(customersResponse.body, []),
+            loansResponse ? parseBlobJson<Loan[]>(loansResponse.body, []) : Promise.resolve<Loan[]>([])
+          ]);
+
+          const loansByCustomerId = new Map<number, Loan[]>();
+          for (const loan of loans) {
+            const cid = loan.customerId;
+            if (cid === undefined || cid === null) continue;
+            const list = loansByCustomerId.get(cid);
+            if (list) {
+              list.push(loan);
+            } else {
+              loansByCustomerId.set(cid, [loan]);
+            }
+          }
+
+          const enrichedCustomers = customers.map(customer => {
+            if (customer.loans && customer.loans.length > 0) {
+              return customer;
+            }
+            const cid = customer.customerId;
+            const customerLoans = cid !== undefined && cid !== null ? (loansByCustomerId.get(cid) ?? []) : [];
+            return { ...customer, loans: customerLoans };
+          });
+
+          this.allRows.set(enrichedCustomers.map(customer => this.toRowVM(customer)));
           this.isLoading.set(false);
           this.resetScroll();
         },
