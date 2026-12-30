@@ -11,7 +11,6 @@ import { FooterComponent } from '../footer/footer.component';
 import { EntityDrawerComponent } from '../../shared/components/entity-drawer/entity-drawer.component';
 import { CompanyConfigService } from '../../core/services/company-config.service';
 import { EntityDrawerService } from '../../core/services/entity-drawer.service';
-import { NavigationHistoryService } from '../../core/services/navigation-history.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -33,7 +32,6 @@ export class MainLayoutComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly breakpointObserver = inject(BreakpointObserver);
   readonly entityDrawer = inject(EntityDrawerService);
-  private readonly _navHistory = inject(NavigationHistoryService);
 
   readonly isSidenavOpen = signal(false);
   readonly isMobile = toSignal(
