@@ -65,6 +65,20 @@
               </div>
               <div class="vtable-th vtable-th--center" role="columnheader" [appVtableColHeader]="colLayout" colKey="actions">
                 <span class="visually-hidden">Actions</span>
+                <button
+                  type="button"
+                  class="vtable-row-btn"
+                  [matMenuTriggerFor]="colSettingsMenu"
+                  aria-label="Table column settings"
+                  title="Column settings">
+                  <mat-icon aria-hidden="true">settings</mat-icon>
+                </button>
+                <mat-menu #colSettingsMenu="matMenu">
+                  <button mat-menu-item type="button" (click)="colLayout.resetAll()" [disabled]="!colLayout.isCustomized()">
+                    <mat-icon aria-hidden="true">restart_alt</mat-icon>
+                    <span>Reset columns</span>
+                  </button>
+                </mat-menu>
               </div>
             </div>
 
@@ -196,7 +210,7 @@
                       [matMenuTriggerFor]="menu"
                       [disabled]="row.isActionPending || (!row.isPending && !row.isVerified && !row.canReverse)"
                       [attr.aria-label]="'Actions for ' + row.customerName">
-                      <mat-icon>more_vert</mat-icon>
+                      <mat-icon>menu</mat-icon>
                     </button>
                     <mat-menu #menu="matMenu">
                       @if (row.isPending) {
