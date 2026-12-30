@@ -78,7 +78,7 @@
               <mat-icon>edit</mat-icon>
             </button>
           </div>
-        } @else if (loanForm.controls.customerId.touched && loanForm.controls.customerId.hasError('required')) {
+} @else if ((loanForm.controls.customerId.touched || customerSearchControl.touched) && loanForm.controls.customerId.hasError('required')) {
           <p class="inline-error">Please select an active customer from the search results.</p>
         }
       </div>
