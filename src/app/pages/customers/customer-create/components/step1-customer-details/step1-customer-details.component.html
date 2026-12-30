@@ -15,18 +15,31 @@
       </div>
 
       <div class="section-card-body">
-        <div class="field-col">
-          <span id="customer-type-label" class="field-label required">Customer Type</span>
-          <div class="radio-field-box">
-            <mat-radio-group formControlName="customerType" class="custom-radio-group" aria-labelledby="customer-type-label">
-              <mat-radio-button value="Individual">Individual</mat-radio-button>
-              <mat-radio-button value="Self Employed">Self Employed</mat-radio-button>
-              <mat-radio-button value="Business">Business</mat-radio-button>
-            </mat-radio-group>
+        <div class="radio-pair-row">
+          <div class="field-col">
+            <span id="customer-type-label" class="field-label required">Customer Type</span>
+            <div class="radio-field-box">
+              <mat-radio-group formControlName="customerType" class="custom-radio-group" aria-labelledby="customer-type-label">
+                <mat-radio-button value="Individual">Individual</mat-radio-button>
+                <mat-radio-button value="Self Employed">Self Employed</mat-radio-button>
+                <mat-radio-button value="Business">Business</mat-radio-button>
+              </mat-radio-group>
+            </div>
+          </div>
+
+          <div class="field-col">
+            <span id="customer-gender-label" class="field-label required">Gender</span>
+            <div class="radio-field-box">
+              <mat-radio-group formControlName="gender" class="custom-radio-group" aria-labelledby="customer-gender-label">
+                <mat-radio-button value="Male">Male</mat-radio-button>
+                <mat-radio-button value="Female">Female</mat-radio-button>
+                <mat-radio-button value="Other">Other</mat-radio-button>
+              </mat-radio-group>
+            </div>
           </div>
         </div>
 
-        <div class="field-row">
+        <div class="identity-row">
           <div class="field-col title-col">
             <label class="field-label required" for="customer-title">Title</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
@@ -54,10 +67,8 @@
               }
             </mat-form-field>
           </div>
-        </div>
 
-        <div class="field-row">
-          <div class="field-col half-width">
+          <div class="field-col dob-col">
             <label class="field-label required" for="customer-dob">Date of Birth</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
               <input
@@ -75,25 +86,14 @@
               }
             </mat-form-field>
           </div>
-
-          <div class="field-col half-width">
-            <span id="customer-gender-label" class="field-label required">Gender</span>
-            <div class="radio-field-box">
-              <mat-radio-group formControlName="gender" class="custom-radio-group" aria-labelledby="customer-gender-label">
-                <mat-radio-button value="Male">Male</mat-radio-button>
-                <mat-radio-button value="Female">Female</mat-radio-button>
-                <mat-radio-button value="Other">Other</mat-radio-button>
-              </mat-radio-group>
-            </div>
-          </div>
         </div>
 
-        <div class="field-row">
-          <div class="field-col half-width">
+        <div class="phone-row">
+          <div class="field-col phone-col">
             <label class="field-label required" for="customer-mobile">Mobile Number</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
               <span matPrefix class="prefix-badge tabular-nums">+91</span>
-              <input id="customer-mobile" matInput type="tel" inputmode="numeric" formControlName="mobileNumber" placeholder="10 digit mobile number">
+              <input id="customer-mobile" matInput type="tel" inputmode="numeric" formControlName="mobileNumber" placeholder="10 digit number">
               <mat-icon matSuffix class="field-icon">phone_iphone</mat-icon>
               @if (customerForm.get('mobileNumber')?.hasError('required')) {
                 <mat-error>Mobile number is required</mat-error>
@@ -104,11 +104,11 @@
             </mat-form-field>
           </div>
 
-          <div class="field-col half-width">
+          <div class="field-col phone-col">
             <label class="field-label" for="customer-alt-mobile">Alternate Number</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
               <span matPrefix class="prefix-badge tabular-nums">+91</span>
-              <input id="customer-alt-mobile" matInput type="tel" inputmode="numeric" formControlName="alternateNumber" placeholder="Optional 10 digit number">
+              <input id="customer-alt-mobile" matInput type="tel" inputmode="numeric" formControlName="alternateNumber" placeholder="Optional 10 digits">
               <mat-icon matSuffix class="field-icon">contact_phone</mat-icon>
               @if (customerForm.get('alternateNumber')?.hasError('pattern')) {
                 <mat-error>Must be 10 digits</mat-error>
