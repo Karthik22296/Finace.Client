@@ -102,7 +102,7 @@
               <input
                 type="text"
                 class="unified-filter-input"
-                list="customer-type-options"
+                [matAutocomplete]="customerTypeAuto"
                 placeholder="Any"
                 aria-label="Filter by customer type"
                 [value]="selectedCustomerType()"
@@ -112,7 +112,7 @@
               <input
                 type="text"
                 class="unified-filter-input"
-                list="customer-status-options"
+                [matAutocomplete]="customerStatusAuto"
                 placeholder="Any"
                 aria-label="Filter by loan status"
                 [value]="selectedStatus()"
@@ -219,19 +219,15 @@
     </div>
   </div>
 
-  <datalist id="customer-type-options">
-    <option value="Any"></option>
+  <mat-autocomplete #customerTypeAuto="matAutocomplete" (optionSelected)="onOptionFilterSelected('selectedCustomerType', $event)">
+    <mat-option value="Any">Any</mat-option>
     @for (option of typeOptions(); track option) {
-      <option [value]="option"></option>
+      <mat-option [value]="option">{{ option }}</mat-option>
     }
-  </datalist>
-  <datalist id="customer-status-options">
-    <option value="Any"></option>
-    <option value="Active"></option>
-    <option value="Overdue"></option>
-    <option value="Pending KYC"></option>
-    <option value="Closed"></option>
-    <option value="Inactive"></option>
-    <option value="No Loan"></option>
-  </datalist>
+  </mat-autocomplete>
+  <mat-autocomplete #customerStatusAuto="matAutocomplete" (optionSelected)="onOptionFilterSelected('selectedStatus', $event)">
+    @for (option of statusOptions; track option) {
+      <mat-option [value]="option">{{ option }}</mat-option>
+    }
+  </mat-autocomplete>
 </div>

@@ -82,7 +82,7 @@ describe('HolidaysSettingsComponent', () => {
     );
     await flushAsync();
 
-    expect(component.holidayForm.controls.holidayDate.value).toBe('2026-12-30');
+    expect(component.holidayForm.controls.holidayDate.value).toEqual(new Date(2026, 11, 30));
     expect(component.scheduleUsesHolidays()).toBeTrue();
     const rows = component.holidayRows();
     expect(rows.length).toBe(2);

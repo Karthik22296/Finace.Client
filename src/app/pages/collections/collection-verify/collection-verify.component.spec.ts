@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -181,6 +182,13 @@ describe('CollectionVerifyComponent', () => {
 
     component.onStatusAutocomplete('');
     expect(component.filteredRows).toHaveSize(4);
+
+    component.onPaymentModeOptionSelected({ option: { value: 'UPI' } } as MatAutocompleteSelectedEvent);
+    expect(component.filteredRows.map(row => row.collectionId)).toEqual([2]);
+
+    component.onPaymentModeOptionSelected({ option: { value: 'Any' } } as MatAutocompleteSelectedEvent);
+    component.onStatusOptionSelected({ option: { value: 'Approved' } } as MatAutocompleteSelectedEvent);
+    expect(component.filteredRows.map(row => row.collectionId)).toEqual([4]);
   });
 
   it('maps backend PaymentMode enum, status pill classes and icons accurately', () => {

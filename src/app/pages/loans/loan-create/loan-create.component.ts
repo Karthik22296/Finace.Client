@@ -10,6 +10,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { ApiConfiguration } from '../../../../api/api-configuration';
@@ -30,7 +32,9 @@ import { CompanyConfigService, InterestCalculationMode } from '../../../core/ser
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatDialogModule
+    MatDialogModule,
+    MatDatepickerModule,
+    MatNativeDateModule
   ],
   templateUrl: './loan-create.component.html',
   styleUrls: ['./loan-create.component.css'],
@@ -74,14 +78,27 @@ export class LoanCreateComponent implements OnInit {
     interestMode: ['UpfrontDeduction' as InterestCalculationMode, [Validators.required]],
     interestRate: [5, [Validators.required, Validators.min(0), Validators.max(100)]],
     tenureDays: [100, [Validators.required, Validators.min(1), Validators.max(3650)]],
-    startDate: [this.todayDate, [Validators.required]]
+    startDate: [this.parseLocalDate(this.todayDate) as Date | string | null, [Validators.required]]
   });
 
-  private toLocalDateString(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+  private toLocalDateString(value: Date | string | null | undefined): string {
+    if (!value) return '';
+    if (typeof value === 'string') return value.slice(0, 10);
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private parseLocalDate(value: Date | string | null | undefined): Date | null {
+    if (!value) return null;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    if (match) {
+      return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    }
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
   }
 
   ngOnInit(): void {
@@ -197,9 +214,10 @@ export class LoanCreateComponent implements OnInit {
     }
     this.dailyDueAmount = Math.round((this.totalPayable / tenure) * 100) / 100;
 
-    if (raw.startDate) {
-      const start = new Date(`${raw.startDate}T00:00:00`);
-      if (!Number.isNaN(start.getTime())) {
+    const startDateStr = this.toLocalDateString(raw.startDate);
+    if (startDateStr) {
+      const start = this.parseLocalDate(startDateStr);
+      if (start) {
         const end = new Date(start);
         end.setDate(end.getDate() + tenure);
         this.expectedEndDate = end;
@@ -218,7 +236,7 @@ export class LoanCreateComponent implements OnInit {
 
     this.isLoading = true;
     const raw = this.loanForm.getRawValue();
-    const dateStr = raw.startDate + 'T00:00:00Z';
+    const dateStr = this.toLocalDateString(raw.startDate) + 'T00:00:00Z';
 
     this.http.post(`${this.config.rootUrl}/api/loans`, {
       customerId: raw.customerId!,

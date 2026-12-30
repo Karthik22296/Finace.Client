@@ -26,6 +26,29 @@
   color: var(--color-text-secondary, #64748b);
 }
 
+.audit-date-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.audit-date-input {
+  width: 100%;
+  padding-right: 28px !important;
+  cursor: pointer;
+}
+
+.audit-date-icon {
+  position: absolute;
+  right: 8px;
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  color: var(--color-text-secondary, #64748b);
+  pointer-events: none;
+}
+
 .filter-actions {
   display: flex;
   align-items: center;

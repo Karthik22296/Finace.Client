@@ -11,6 +11,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { branchGetAll } from '../../../../api/fn/branch/branch-get-all';
 import { CompanyConfigService, HolidayCalendarDto } from '../../../core/services/company-config.service';
@@ -34,12 +36,29 @@ interface CreateHolidayPayload {
   branchId: number | null;
 }
 
-function todayDateInputValue(): string {
+function todayLocalDate(): Date {
   const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function toLocalDateString(value: Date | string | null | undefined): string {
+  if (!value) return '';
+  if (typeof value === 'string') return value.slice(0, 10);
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function parseLocalDate(value: Date | string | null | undefined): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 @Component({
@@ -54,7 +73,9 @@ function todayDateInputValue(): string {
     MatInputModule,
     MatSelectModule,
     MatProgressSpinnerModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatDatepickerModule,
+    MatNativeDateModule
   ],
   templateUrl: './holidays-settings.component.html',
   styleUrl: './holidays-settings.component.css',
@@ -103,7 +124,7 @@ export class HolidaysSettingsComponent implements OnInit {
   });
 
   readonly holidayForm = this.fb.group({
-    holidayDate: this.fb.nonNullable.control(todayDateInputValue(), [Validators.required]),
+    holidayDate: this.fb.control<Date | string | null>(todayLocalDate(), [Validators.required]),
     name: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(120)]),
     branchId: this.fb.control<number | null>(null)
   });
@@ -111,7 +132,7 @@ export class HolidaysSettingsComponent implements OnInit {
   ngOnInit(): void {
     const businessDate = this.companyConfig.activeConfig()?.currentBusinessDate;
     if (businessDate) {
-      this.holidayForm.controls.holidayDate.setValue(businessDate);
+      this.holidayForm.controls.holidayDate.setValue(parseLocalDate(businessDate));
     }
     this.loadBranches();
   }
@@ -146,8 +167,15 @@ export class HolidaysSettingsComponent implements OnInit {
       return;
     }
 
+    const holidayDate = toLocalDateString(raw.holidayDate);
+    if (!holidayDate) {
+      this.holidayForm.controls.holidayDate.setErrors({ required: true });
+      this.toast.error('Please enter a valid holiday date and name.');
+      return;
+    }
+
     const payload: CreateHolidayPayload = {
-      holidayDate: raw.holidayDate,
+      holidayDate,
       name,
       branchId: raw.branchId
     };

@@ -28,7 +28,18 @@
   <form [formGroup]="holidayForm" (ngSubmit)="addHoliday()" class="holiday-form" aria-label="Add holiday">
     <mat-form-field appearance="outline" class="field-no-subscript date-field">
       <mat-label>Holiday Date</mat-label>
-      <input matInput type="date" formControlName="holidayDate" class="tabular-nums" />
+      <input
+        matInput
+        [matDatepicker]="holidayDatePicker"
+        formControlName="holidayDate"
+        class="tabular-nums"
+        readonly
+        (click)="holidayDatePicker.open()"
+        (keydown.enter)="holidayDatePicker.open()"
+        (keydown.space)="$event.preventDefault(); holidayDatePicker.open()"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="holidayDatePicker"></mat-datepicker-toggle>
+      <mat-datepicker #holidayDatePicker></mat-datepicker>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="field-no-subscript name-field">

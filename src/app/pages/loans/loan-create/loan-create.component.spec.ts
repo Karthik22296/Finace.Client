@@ -170,13 +170,14 @@ describe('LoanCreateComponent', () => {
       interestMode: 'AddOn',
       interestRate: 10,
       tenureDays: 100,
-      startDate: '2026-12-28'
+      startDate: new Date(2026, 11, 28)
     });
 
     component.onSubmit();
 
     const req = http.expectOne(`${rootUrl}/api/loans`);
     expect(req.request.method).toBe('POST');
+    expect(req.request.body.startDate).toBe('2026-12-28T00:00:00Z');
     expect(req.request.body.interestMode).toBe('AddOn');
     expect(req.request.body.interestRate).toBe(10);
     expect(req.request.body.tenureDays).toBe(100);

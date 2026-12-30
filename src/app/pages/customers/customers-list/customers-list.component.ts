@@ -12,6 +12,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -121,6 +122,7 @@ function formatCreatedDate(value?: string): { label: string; timestamp: number }
     CommonModule,
     RouterModule,
     ScrollingModule,
+    MatAutocompleteModule,
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
@@ -169,6 +171,16 @@ export class CustomersListComponent implements OnInit {
   readonly totalCount = computed(() => this.allRows().length);
   readonly activeCount = computed(() => this.allRows().filter(row => row.isActive).length);
   readonly withLoansCount = computed(() => this.allRows().filter(row => row.hasActiveLoan).length);
+
+  readonly statusOptions: readonly string[] = [
+    'Any',
+    'Active',
+    'Overdue',
+    'Pending KYC',
+    'Closed',
+    'Inactive',
+    'No Loan'
+  ];
 
   readonly typeOptions = computed(() => {
     const options = new Set<string>(DEFAULT_TYPE_OPTIONS);
@@ -297,6 +309,12 @@ export class CustomersListComponent implements OnInit {
 
   onOptionFilterInput(column: 'selectedCustomerType' | 'selectedStatus', event: Event): void {
     const value = (event.target as HTMLInputElement).value;
+    this[column].set(value.trim() === 'Any' ? '' : value);
+    this.resetScroll();
+  }
+
+  onOptionFilterSelected(column: 'selectedCustomerType' | 'selectedStatus', event: MatAutocompleteSelectedEvent): void {
+    const value = String(event.option.value ?? '');
     this[column].set(value.trim() === 'Any' ? '' : value);
     this.resetScroll();
   }
