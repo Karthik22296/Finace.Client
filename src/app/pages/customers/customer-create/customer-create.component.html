@@ -1,110 +1,139 @@
 <div class="page-container add-customer-page app-page">
 
-  <div class="app-page-toolbar page-header-row">
+  <div class="app-page-toolbar">
     <app-page-breadcrumb></app-page-breadcrumb>
 
-    <!-- Wizard Stepper Indicator -->
-    <div class="wizard-stepper">
-      <!-- Step 1 -->
-      <div class="step-item" [class.step-active]="currentStep === 1" [class.step-completed]="currentStep > 1" (click)="goToStep(1)">
-        <div class="step-number-badge">
+    <nav class="wizard-stepper" aria-label="New customer steps">
+      <button
+        type="button"
+        class="step-btn"
+        [class.step-active]="currentStep === 1"
+        [class.step-completed]="currentStep > 1"
+        [attr.aria-current]="currentStep === 1 ? 'step' : null"
+        (click)="goToStep(1)">
+        <span class="step-badge" aria-hidden="true">
           @if (currentStep > 1) {
-            <mat-icon class="chk-step-icon">check</mat-icon>
+            <mat-icon class="step-check-icon">check</mat-icon>
           } @else {
-            <span>1</span>
+            1
           }
-        </div>
-        <div class="step-text">
-          <span class="step-title">Customer Details</span>
-          <span class="step-sub">Basic information</span>
-        </div>
-      </div>
+        </span>
+        <span class="step-label">Customer Details</span>
+      </button>
 
-      <div class="step-connector">→</div>
+      <span class="step-connector" [class.step-connector-done]="currentStep > 1" aria-hidden="true"></span>
 
-      <!-- Step 2 -->
-      <div class="step-item" [class.step-active]="currentStep === 2" [class.step-completed]="currentStep > 2" (click)="goToStep(2)">
-        <div class="step-number-badge">
+      <button
+        type="button"
+        class="step-btn"
+        [class.step-active]="currentStep === 2"
+        [class.step-completed]="currentStep > 2"
+        [attr.aria-current]="currentStep === 2 ? 'step' : null"
+        (click)="goToStep(2)">
+        <span class="step-badge" aria-hidden="true">
           @if (currentStep > 2) {
-            <mat-icon class="chk-step-icon">check</mat-icon>
+            <mat-icon class="step-check-icon">check</mat-icon>
           } @else {
-            <span>2</span>
+            2
           }
-        </div>
-        <div class="step-text">
-          <span class="step-title">Documents</span>
-          <span class="step-sub">Upload KYC</span>
-        </div>
-      </div>
+        </span>
+        <span class="step-label">Documents</span>
+      </button>
 
-      <div class="step-connector">→</div>
+      <span class="step-connector" [class.step-connector-done]="currentStep > 2" aria-hidden="true"></span>
 
-      <!-- Step 3 -->
-      <div class="step-item" [class.step-active]="currentStep === 3" (click)="goToStep(3)">
-        <div class="step-number-badge">3</div>
-        <div class="step-text">
-          <span class="step-title">Review & Save</span>
-          <span class="step-sub">Confirm details</span>
-        </div>
-      </div>
-    </div>
+      <button
+        type="button"
+        class="step-btn"
+        [class.step-active]="currentStep === 3"
+        [disabled]="currentStep === 1"
+        [attr.aria-current]="currentStep === 3 ? 'step' : null"
+        (click)="goToStep(3)">
+        <span class="step-badge" aria-hidden="true">3</span>
+        <span class="step-label">Review</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- ── 2-COLUMN MAIN CONTENT GRID ───────────────────────────── -->
-  <form [formGroup]="customerForm" (ngSubmit)="onSubmit()">
-    <div class="create-grid-container">
-
-      <!-- ── STEP 1: CUSTOMER DETAILS ────────────────────────────── -->
+  <form class="wizard-form" [formGroup]="customerForm" (ngSubmit)="onSubmit()">
+    <div class="wizard-content" [class.wizard-content--split]="currentStep === 1">
       @if (currentStep === 1) {
-      <app-step1-customer-details 
-        [customerForm]="customerForm"
-        [branches]="branches"
-        [statesList]="statesList"
-        [profilePhotoUrl]="profilePhotoUrl"
-        [registrationDate]="registrationDate"
-        [selectedBranchName]="selectedBranchName"
-        (next)="nextStep()"
-        (cancel)="onCancel()"
-        (photoSelected)="onPhotoSelected($event)">
-      </app-step1-customer-details>
+        <app-step1-customer-details
+          [customerForm]="customerForm"
+          [branches]="branches"
+          [statesList]="statesList"
+          [profilePhotoUrl]="profilePhotoUrl"
+          (photoSelected)="onPhotoSelected($event)">
+        </app-step1-customer-details>
       }
 
-      <!-- ── STEP 2: DOCUMENTS (UPLOAD KYC) ───────────────────────── -->
       @if (currentStep === 2) {
-      <app-step2-documents
-        [customerForm]="customerForm"
-        [idTypes]="idTypes"
-        [additionalDocTypes]="additionalDocTypes"
-        [idProofFile]="idProofFile"
-        [additionalDocs]="additionalDocs"
-        [profilePhotoUrl]="profilePhotoUrl"
-        [isIdNumberVisible]="isIdNumberVisible"
-        (next)="nextStep()"
-        (prev)="prevStep()"
-        (toggleIdNumber)="toggleIdNumberVisibility()"
-        (idProofSelected)="onIdProofSelected($event)"
-        (removeIdProof)="removeIdProof()"
-        (additionalDocSelected)="onAdditionalDocSelected($event.event, $event.index)"
-        (addAnotherDoc)="addAnotherDocument()"
-        (removeAdditionalDoc)="removeAdditionalDoc($event)"
-        (photoSelected)="onPhotoSelected($event)">
-      </app-step2-documents>
+        <app-step2-documents
+          [customerForm]="customerForm"
+          [idTypes]="idTypes"
+          [additionalDocTypes]="additionalDocTypes"
+          [idProofFile]="idProofFile"
+          [additionalDocs]="additionalDocs"
+          [profilePhotoUrl]="profilePhotoUrl"
+          [isIdNumberVisible]="isIdNumberVisible"
+          (toggleIdNumber)="toggleIdNumberVisibility()"
+          (idProofSelected)="onIdProofSelected($event)"
+          (removeIdProof)="removeIdProof()"
+          (additionalDocSelected)="onAdditionalDocSelected($event.event, $event.index)"
+          (addAnotherDoc)="addAnotherDocument()"
+          (removeAdditionalDoc)="removeAdditionalDoc($event)">
+        </app-step2-documents>
       }
 
-      <!-- ── STEP 3: REVIEW & SAVE ───────────────────────────────── -->
       @if (currentStep === 3) {
-      <app-step3-review
-        [customerForm]="customerForm"
-        [selectedBranchName]="selectedBranchName"
-        [idProofFile]="idProofFile"
-        [additionalDocs]="additionalDocs"
-        [profilePhotoUrl]="profilePhotoUrl"
-        [isLoading]="isLoading"
-        (prev)="prevStep()"
-        (editStep)="goToStep($event)">
-      </app-step3-review>
+        <app-step3-review
+          [customerForm]="customerForm"
+          [selectedBranchName]="selectedBranchName"
+          [idProofFile]="idProofFile"
+          [additionalDocs]="additionalDocs"
+          [profilePhotoUrl]="profilePhotoUrl"
+          (editStep)="goToStep($event)">
+        </app-step3-review>
       }
+    </div>
 
+    <div class="wizard-actions-bar app-card">
+      @if (currentStep === 1) {
+        <button mat-stroked-button type="button" class="wizard-btn" (click)="onCancel()">
+          Cancel
+        </button>
+        <button mat-flat-button color="primary" type="button" class="wizard-btn wizard-btn--primary" (click)="nextStep()">
+          Next: Documents
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </button>
+      } @else if (currentStep === 2) {
+        <button mat-stroked-button type="button" class="wizard-btn" (click)="prevStep()">
+          <mat-icon>arrow_back</mat-icon>
+          Back
+        </button>
+        <button mat-flat-button color="primary" type="button" class="wizard-btn wizard-btn--primary" (click)="nextStep()">
+          Next: Review
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </button>
+      } @else {
+        <button mat-stroked-button type="button" class="wizard-btn" (click)="prevStep()" [disabled]="isLoading">
+          <mat-icon>arrow_back</mat-icon>
+          Back
+        </button>
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          class="wizard-btn wizard-btn--primary action-button-with-spinner"
+          [disabled]="customerForm.invalid || isLoading">
+          @if (isLoading) {
+            <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+          } @else {
+            <mat-icon>check</mat-icon>
+          }
+          <span>{{ isLoading ? 'Saving...' : 'Save Customer' }}</span>
+        </button>
+      }
     </div>
   </form>
 

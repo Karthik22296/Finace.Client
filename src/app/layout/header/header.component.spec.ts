@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { fakeAsync, tick, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -5,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { AuthService } from '../../core/services/auth.service';
+import { CompanyConfigService } from '../../core/services/company-config.service';
 import { HeaderComponent } from './header.component';
 
 describe('HeaderComponent', () => {
@@ -14,13 +16,16 @@ describe('HeaderComponent', () => {
   let router: Router;
   let auth: jasmine.SpyObj<AuthService>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
+  let settingsSignal: ReturnType<typeof signal<{ companyName: string } | null>>;
   const rootUrl = 'https://api.example.test';
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['currentUser', 'getRole', 'logout']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['currentUser', 'getRole', 'logout', 'hasAnyRole']);
     auth.currentUser.and.returnValue({ fullName: 'Session User', roles: ['Collector'], role: 'Collector' } as never);
     auth.getRole.and.returnValue('Collector');
+    auth.hasAnyRole.and.returnValue(false);
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    settingsSignal = signal<{ companyName: string } | null>(null);
 
     TestBed.configureTestingModule({
       imports: [HeaderComponent],
@@ -30,6 +35,7 @@ describe('HeaderComponent', () => {
         provideRouter([]),
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: AuthService, useValue: auth },
+        { provide: CompanyConfigService, useValue: { settings: settingsSignal.asReadonly() } },
         { provide: MatSnackBar, useValue: snackBar }
       ]
     });
@@ -63,10 +69,22 @@ describe('HeaderComponent', () => {
 
     expect(component.userName).toBe('Profile User');
     expect(component.userInitials).toBe('PU');
-    expect(component.userRole).toBe('Admin, Manager');
+    expect(component.userRole).toBe('Administrator, Manager');
     expect(component.userAvatarUrl).toBe(`${rootUrl}/api/users/profile-photo/file?userId=4`);
     expect(component.unreadCount).toBe(2);
     expect(component.notifications.length).toBe(3);
+  });
+
+  it('falls back to default or configured company name', () => {
+    expect(component.companyName()).toBe('Daily Finance');
+    settingsSignal.set({ companyName: 'Metro Finance' });
+    expect(component.companyName()).toBe('Metro Finance');
+  });
+
+  it('uses AuthService.hasAnyRole for company setup access', () => {
+    expect(component.canConfigureCompany).toBeFalse();
+    auth.hasAnyRole.and.returnValue(true);
+    expect(component.canConfigureCompany).toBeTrue();
   });
 
   it('falls back to session identity, role display name and User when details are missing', () => {
@@ -78,7 +96,7 @@ describe('HeaderComponent', () => {
     auth.currentUser.and.returnValue(null);
     auth.getRole.and.returnValue('Admin');
     expect(component.userName).toBe('Administrator');
-    expect(component.userRole).toBe('Admin');
+    expect(component.userRole).toBe('Administrator');
 
     auth.getRole.and.returnValue(null);
     expect(component.userName).toBe('User');
@@ -118,7 +136,7 @@ describe('HeaderComponent', () => {
     expect(component.showSearchOverlay).toBeFalse();
   });
 
-  it('navigates to customers and loans and ignores missing identifiers', () => {
+  it('navigates to customers, loans, and collections and ignores missing identifiers', () => {
     const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
     component.searchQuery = 'alice';
     component.showSearchOverlay = true;
@@ -136,6 +154,33 @@ describe('HeaderComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/loans', 22]);
     expect(component.searchQuery).toBe('');
     expect(component.showSearchOverlay).toBeFalse();
+
+    component.searchQuery = 'RCPT-1';
+    component.showSearchOverlay = true;
+    component.navigateToCollections();
+    expect(navigate).toHaveBeenCalledWith(['/collections/verify']);
+    expect(component.searchQuery).toBe('');
+    expect(component.showSearchOverlay).toBeFalse();
+  });
+
+  it('closes search overlay on Escape and focuses search input on Ctrl+K / Cmd+K', () => {
+    const input = document.createElement('input');
+    const focusSpy = spyOn(input, 'focus');
+    const selectSpy = spyOn(input, 'select');
+    const blurSpy = spyOn(input, 'blur');
+    spyOn(component as unknown as { searchInput: () => { nativeElement: HTMLInputElement } }, 'searchInput')
+      .and.returnValue({ nativeElement: input });
+
+    const ctrlK = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true });
+    component.onGlobalKeydown(ctrlK);
+    expect(ctrlK.defaultPrevented).toBeTrue();
+    expect(focusSpy).toHaveBeenCalledTimes(1);
+    expect(selectSpy).toHaveBeenCalledTimes(1);
+    expect(component.showSearchOverlay).toBeTrue();
+
+    component.onGlobalKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.showSearchOverlay).toBeFalse();
+    expect(blurSpy).toHaveBeenCalledTimes(1);
   });
 
   it('debounces global search and skips queries shorter than two characters', fakeAsync(() => {

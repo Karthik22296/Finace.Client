@@ -1,80 +1,35 @@
-<div class="login-split-container">
-
-  <!-- Left Side: Branding Panel -->
-  <div class="login-brand-panel">
-    <div class="brand-content">
-      <!-- Logo Mark -->
-      <div class="brand-logo-mark">
-        <mat-icon class="brand-icon">account_balance</mat-icon>
+<main class="login-page">
+  <div class="login-shell">
+    <header class="login-brand">
+      <div class="icon-badge icon-badge--ink login-brand-mark" aria-hidden="true">
+        <mat-icon>account_balance</mat-icon>
       </div>
+      <span class="login-brand-name">Daily Finance</span>
+    </header>
 
-      <!-- Brand Name -->
-      <h1 class="brand-name">100-Day<br>Microfinance</h1>
-      <p class="brand-tagline">Empowering daily cash flow and seamless 100-day microfinance collections.</p>
-
-      <!-- Divider -->
-      <div class="brand-divider"></div>
-
-      <!-- Tagline dots -->
-      <p class="brand-dots">PEOPLE &nbsp;·&nbsp; PROGRESS &nbsp;·&nbsp; POSSIBILITIES</p>
-
-      <!-- Feature Pills -->
-      <div class="brand-features">
-        <span class="feature-pill">
-          <mat-icon class="pill-icon">verified_user</mat-icon>
-          Secure
-        </span>
-        <span class="feature-pill">
-          <mat-icon class="pill-icon">speed</mat-icon>
-          Fast
-        </span>
-        <span class="feature-pill">
-          <mat-icon class="pill-icon">devices</mat-icon>
-          Mobile-Ready
-        </span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Right Side: Login Form -->
-  <div class="login-form-panel">
-    <div class="login-form-wrapper">
-
-      <!-- Top Logo (mobile only) -->
-      <div class="mobile-brand">
-        <mat-icon class="mobile-brand-icon">account_balance</mat-icon>
-        <span class="mobile-brand-name">100-Day Microfinance</span>
-      </div>
-
-      <!-- Heading -->
+    <section class="login-card" aria-labelledby="login-title">
       <div class="form-heading">
-        <h2 class="form-title">Welcome Back</h2>
-        <p class="form-subtitle">Please enter your details to sign in.</p>
+        <h1 id="login-title" class="form-title">Sign in</h1>
+        <p class="form-subtitle">Enter your staff credentials to access your workspace.</p>
       </div>
 
-      <!-- Form -->
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
-
-        <!-- Username Field -->
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline" class="full-width login-field">
           <mat-label>Mobile Number / Employee ID</mat-label>
-          <mat-icon matPrefix class="field-prefix-icon">person_outline</mat-icon>
+          <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">person_outline</mat-icon>
           <input matInput
                  formControlName="username"
                  type="text"
                  placeholder="Enter mobile number or employee ID"
                  autocomplete="username">
           @if (loginForm.get('username')?.hasError('required')) {
-            <mat-error>
-              Mobile Number / Employee ID is required
-            </mat-error>
+            <mat-error>Mobile Number / Employee ID is required</mat-error>
           }
         </mat-form-field>
 
-        <!-- Password Field -->
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline" class="full-width login-field">
           <mat-label>Password</mat-label>
-          <mat-icon matPrefix class="field-prefix-icon">lock_outline</mat-icon>
+          <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">lock_outline</mat-icon>
           <input matInput
                  formControlName="password"
                  [type]="showPassword ? 'text' : 'password'"
@@ -84,66 +39,36 @@
                   (click)="togglePasswordVisibility()"
                   [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
                   class="password-toggle-btn">
-            <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            <mat-icon aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>
           @if (loginForm.get('password')?.hasError('required')) {
-            <mat-error>
-              Password is required
-            </mat-error>
+            <mat-error>Password is required</mat-error>
           }
         </mat-form-field>
 
-        <!-- Remember Me & Forgot Password Row -->
-        <div class="form-options-row">
-          <span class="forgot-link">Forgot password? Contact your administrator.</span>
-        </div>
+        <p class="forgot-hint">Forgot password? Contact your administrator.</p>
 
-        <!-- Error Banner -->
         @if (error) {
           <div class="error-banner" role="alert">
-            <mat-icon class="error-icon">error_outline</mat-icon>
+            <mat-icon class="error-icon" aria-hidden="true">error_outline</mat-icon>
             <span>{{ error }}</span>
           </div>
         }
 
-        <!-- Submit Button -->
         <button mat-flat-button
                 color="primary"
                 type="submit"
                 [disabled]="loginForm.invalid || isLoading"
-                class="login-btn"
+                class="login-btn action-button-with-spinner"
                 id="login-submit-btn">
-          <div class="btn-content">
-            @if (isLoading) {
-              <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
-            }
-            <span>{{ isLoading ? 'Signing in...' : 'Sign In' }}</span>
-          </div>
+          @if (isLoading) {
+            <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+          }
+          <span>{{ isLoading ? 'Signing in...' : 'Sign In' }}</span>
         </button>
-
       </form>
+    </section>
 
-      <!-- Trust Footer -->
-      <div class="trust-footer">
-        <span class="trust-item">
-          <mat-icon class="trust-icon">lock</mat-icon>
-          Secure
-        </span>
-        <span class="trust-divider">|</span>
-        <span class="trust-item">
-          <mat-icon class="trust-icon">check_circle</mat-icon>
-          Reliable
-        </span>
-        <span class="trust-divider">|</span>
-        <span class="trust-item">
-          <mat-icon class="trust-icon">groups</mat-icon>
-          Built for Field Teams
-        </span>
-      </div>
-
-      <!-- Copyright -->
-      <p class="copyright">© {{ currentYear }} 100-Day Microfinance. All rights reserved.</p>
-
-    </div>
+    <p class="copyright">© {{ currentYear }} Daily Finance. All rights reserved.</p>
   </div>
-</div>
+</main>

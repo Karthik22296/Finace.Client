@@ -1,0 +1,51 @@
+@if (drawer.current(); as entry) {
+  <div class="drawer-shell">
+    <header class="drawer-header">
+      <div class="drawer-header-left">
+        @if (drawer.canGoBack()) {
+          <button
+            mat-icon-button
+            type="button"
+            class="drawer-icon-btn"
+            aria-label="Back to previous record"
+            title="Back"
+            (click)="drawer.back()">
+            <mat-icon>arrow_back</mat-icon>
+          </button>
+        }
+        <h2 class="drawer-title">
+          {{ entry.type === 'customer' ? 'Customer Details' : 'Loan Details' }}
+        </h2>
+      </div>
+
+      <div class="drawer-header-actions">
+        <button
+          mat-button
+          type="button"
+          class="drawer-fullpage-btn"
+          aria-label="Open full page"
+          (click)="openFullPage()">
+          <mat-icon>open_in_new</mat-icon>
+          <span>Full page</span>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          class="drawer-icon-btn"
+          aria-label="Close details drawer"
+          title="Close (Esc)"
+          (click)="drawer.close()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    </header>
+
+    <div class="drawer-body">
+      @if (entry.type === 'customer') {
+        <app-customer-detail [entityId]="entry.id" [inDrawer]="true"></app-customer-detail>
+      } @else {
+        <app-loan-detail [entityId]="entry.id" [inDrawer]="true"></app-loan-detail>
+      }
+    </div>
+  </div>
+}

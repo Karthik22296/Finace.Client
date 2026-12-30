@@ -1,8 +1,8 @@
-/* Table styles have been refactored to src/styles/table-layout.css */
+:host {
+  display: block;
+}
 
-
-/* Loan list responsive table and toolbar. */
-.page-container { padding-inline: 0; gap: 16px; }
-.header-titles h1 { font-size: 24px; font-weight: 600; }
-@media (max-width: 959px) { .page-container { padding-inline: 0; } .page-header { flex-wrap: wrap; } }
-@media (max-width: 599px) { .page-container { padding-inline: 0; } .header-actions { width: 100%; flex-wrap: wrap; } .header-actions button { min-height: 44px; } }
+.loans-vtable {
+  --vtable-cols: 42px 118px minmax(160px, 1.4fr) 108px 108px 110px 96px 98px 98px 96px 106px 42px;
+  --vtable-min-width: 1182px;
+}

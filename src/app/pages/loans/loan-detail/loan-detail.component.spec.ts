@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { Subject } from 'rxjs';
-import { Location } from '@angular/common';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { Subject, of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { LoanDetailComponent } from './loan-detail.component';
 
@@ -19,8 +19,7 @@ async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void
 
 describe('LoanDetailComponent', () => {
   let http: HttpTestingController;
-  let router: Router;
-  let location: jasmine.SpyObj<Location>;
+  let dialog: jasmine.SpyObj<MatDialog>;
   let params: Subject<ReturnType<typeof convertToParamMap>>;
   let fixture: ReturnType<typeof TestBed.createComponent<LoanDetailComponent>>;
   let component: LoanDetailComponent;
@@ -28,7 +27,7 @@ describe('LoanDetailComponent', () => {
 
   beforeEach(() => {
     params = new Subject();
-    location = jasmine.createSpyObj<Location>('Location', ['back']);
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     TestBed.configureTestingModule({
       imports: [LoanDetailComponent],
       providers: [
@@ -37,13 +36,13 @@ describe('LoanDetailComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: params.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: ApiConfiguration, useValue: { rootUrl } },
-        { provide: Location, useValue: location }
+        { provide: MatDialog, useValue: dialog }
       ]
     });
     http = TestBed.inject(HttpTestingController);
-    router = TestBed.inject(Router);
     fixture = TestBed.createComponent(LoanDetailComponent);
     component = fixture.componentInstance;
+    (component as any).dialog = dialog;
   });
 
   afterEach(() => http.verify());
@@ -51,13 +50,16 @@ describe('LoanDetailComponent', () => {
   it('loads a loan and clears the loading state', async () => {
     fixture.detectChanges();
     params.next(convertToParamMap({ id: '42' }));
-    const loan = { loanId: 42, loanNumber: 'LN-042', customerId: 7, loanAmount: 5000 };
+    const loan = { loanId: 42, loanNumber: 'LN-042', customerId: 7, loanAmount: 5000, daysElapsed: 20, tenureDays: 100, totalCollected: 1000, totalPayable: 5000 };
     http.expectOne(`${rootUrl}/api/loans/42`).flush(new Blob([JSON.stringify(loan)]));
     await waitFor(() => !component.isLoading);
 
     expect(component.loan).toEqual(jasmine.objectContaining(loan));
     expect(component.error).toBe('');
     expect(component.isLoading).toBeFalse();
+    expect(component.tenureProgressPct).toBe(20);
+    expect(component.collectedPct).toBe(20);
+    expect(component.agingStatus.label).toBe('Green');
   });
 
   it('rejects invalid route IDs without making an API request', () => {
@@ -94,23 +96,6 @@ describe('LoanDetailComponent', () => {
     expect(component.isLoading).toBeFalse();
   });
 
-  it('uses browser history for the back action', () => {
-    fixture.detectChanges();
-    spyOnProperty(window.history, 'length', 'get').and.returnValue(2);
-    component.goBack();
-    expect(location.back).toHaveBeenCalled();
-  });
-
-  it('falls back to the loans list when there is no browser history', () => {
-    fixture.detectChanges();
-    spyOnProperty(window.history, 'length', 'get').and.returnValue(1);
-    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
-
-    component.goBack();
-
-    expect(navigate).toHaveBeenCalledWith(['/loans']);
-  });
-
   it('ignores invalid explicit loan IDs when loadLoan is called directly', () => {
     component.loadLoan(0);
     component.loadLoan(-1);
@@ -123,6 +108,59 @@ describe('LoanDetailComponent', () => {
     http.expectOne(`${rootUrl}/api/loans/1`).flush(new Blob([JSON.stringify({ loanId: 1, loanNumber: 'LN-001' })]));
     await waitFor(() => !component.isLoading);
     expect(component.loan?.loanId).toBe(1);
+    expect(component.customerDisplayName).toBe('N/A');
   });
 
+  it('falls back to flat customerName when nested customer object is absent', async () => {
+    fixture.detectChanges();
+    params.next(convertToParamMap({ id: '2' }));
+    const loan = { loanId: 2, loanNumber: 'LN-7307', customerId: 5, customerName: 'Mr. leo', loanAmount: 10000 };
+    http.expectOne(`${rootUrl}/api/loans/2`).flush(new Blob([JSON.stringify(loan)]));
+    await waitFor(() => !component.isLoading);
+
+    expect(component.customerDisplayName).toBe('Mr. leo');
+  });
+
+  it('maps aging status accurately for Closed, Yellow and Red loans', () => {
+    component.loan = { loanId: 1, loanNumber: 'LN-1', isClosed: true };
+    expect(component.agingStatus.label).toBe('Closed');
+
+    component.loan = { loanId: 2, loanNumber: 'LN-2', isClosed: false, status: 1 };
+    expect(component.agingStatus.label).toBe('Yellow');
+
+    component.loan = { loanId: 3, loanNumber: 'LN-3', isClosed: false, status: 2 };
+    expect(component.agingStatus.label).toBe('Red');
+
+    component.loan = { loanId: 4, loanNumber: 'LN-4', isClosed: false, daysElapsed: 120, tenureDays: 100 };
+    expect(component.agingStatus.label).toBe('Yellow');
+
+    component.loan = { loanId: 5, loanNumber: 'LN-5', isClosed: false, daysElapsed: 180, tenureDays: 100 };
+    expect(component.agingStatus.label).toBe('Red');
+  });
+
+  it('opens CollectionCreateComponent and reloads the loan on close(true)', async () => {
+    component.loan = { loanId: 9, loanNumber: 'LN-009', customerId: 3, customerName: 'Mr. leo', isClosed: false };
+    component.customerDisplayName = 'Mr. leo';
+    const ref = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    ref.afterClosed.and.returnValue(of(true));
+    dialog.open.and.returnValue(ref);
+
+    await component.openRecordCollection();
+
+    expect(dialog.open).toHaveBeenCalled();
+    http.expectOne(`${rootUrl}/api/loans/9`).flush(new Blob([JSON.stringify({ loanId: 9, loanNumber: 'LN-009', totalCollected: 500 })]));
+    await waitFor(() => !component.isLoading);
+    expect(component.loan?.totalCollected).toBe(500);
+  });
+
+  it('formats payment modes and verification statuses', () => {
+    expect(component.paymentModeLabel(0)).toBe('Cash');
+    expect(component.paymentModeLabel(1)).toBe('UPI');
+    expect(component.paymentModeLabel(2)).toBe('Bank');
+    expect(component.paymentModeLabel(3)).toBe('Other');
+    expect(component.verificationStatusMeta(0).label).toBe('Pending');
+    expect(component.verificationStatusMeta(1).label).toBe('Verified');
+    expect(component.verificationStatusMeta(2).label).toBe('Approved');
+    expect(component.verificationStatusMeta(3).label).toBe('Rejected');
+  });
 });

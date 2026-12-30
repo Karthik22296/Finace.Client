@@ -10,6 +10,4 @@ import { LoaderComponent } from './shared/components/loader/loader.component';
   styleUrls: ['./app.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class AppComponent {
-  title = 'finance.client';
-}
+export class AppComponent {}

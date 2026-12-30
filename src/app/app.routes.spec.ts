@@ -1,6 +1,7 @@
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 import { AuthGuard } from './core/guards/auth.guard';
 import { RoleGuard } from './core/guards/role.guard';
+import { CONFIGURE_COMPANY_ROLES, MANAGE_COLLECTIONS_AND_REPORTS_ROLES } from './core/constants/roles';
 import { routes } from './app.routes';
 
 describe('application routes', () => {
@@ -21,11 +22,11 @@ describe('application routes', () => {
     const setup = children.find(route => route.path === 'settings/setup');
 
     expect(verification?.canActivate).toContain(RoleGuard);
-    expect(verification?.data?.['roles']).toEqual(['SuperAdmin', 'Owner', 'Admin', 'Manager', 'Accountant']);
+    expect(verification?.data?.['roles']).toEqual(MANAGE_COLLECTIONS_AND_REPORTS_ROLES);
     expect(reports?.canActivate).toContain(RoleGuard);
-    expect(reports?.data?.['roles']).toEqual(['SuperAdmin', 'Owner', 'Admin', 'Manager', 'Accountant']);
+    expect(reports?.data?.['roles']).toEqual(MANAGE_COLLECTIONS_AND_REPORTS_ROLES);
     expect(setup?.canActivate).toContain(RoleGuard);
-    expect(setup?.data?.['roles']).toEqual(['SuperAdmin', 'Owner', 'Admin']);
+    expect(setup?.data?.['roles']).toEqual(CONFIGURE_COMPANY_ROLES);
   });
 
   it('provides lazy component loaders for each configured application page', async () => {

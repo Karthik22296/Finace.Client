@@ -1,59 +1,201 @@
-<div class="page-container app-page">
-  <div class="app-page-toolbar">
-    <app-page-breadcrumb [currentLabel]="loan?.loanNumber || 'Loan Details'"></app-page-breadcrumb>
-  </div>
+<div class="page-container app-page" [class.detail-in-drawer]="inDrawer()">
+  @if (!inDrawer()) {
+    <div class="app-page-toolbar">
+      <app-page-breadcrumb [currentLabel]="loan?.loanNumber || 'Loan Details'"></app-page-breadcrumb>
+    </div>
+  }
 
   @if (isLoading) {
-    <div class="loading-state"><mat-spinner diameter="40"></mat-spinner></div>
+    <div class="app-card state-panel">
+      <mat-spinner diameter="32"></mat-spinner>
+      <p class="state-caption">Loading loan details…</p>
+    </div>
   } @else if (error) {
-    <mat-card class="detail-card error-state">
-      <mat-card-content>
-        <mat-icon>error_outline</mat-icon>
-        <h2>Unable to load loan</h2>
-        <p>{{ error }}</p>
+    <mat-card class="app-card state-panel" role="alert">
+      <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>
+      <h3>Unable to load loan</h3>
+      <p>{{ error }}</p>
+      <div class="state-actions">
         <button mat-stroked-button (click)="loadLoan()">Retry</button>
-      </mat-card-content>
+      </div>
     </mat-card>
   } @else if (loan) {
-    <div class="loan-detail-grid">
-      <mat-card class="detail-card">
-        <mat-card-header><mat-card-title>Loan Summary</mat-card-title></mat-card-header>
-        <mat-card-content>
-          <div class="detail-grid">
-            <div><span class="info-label">Loan Number</span><strong>{{ loan.loanNumber }}</strong></div>
-            <div><span class="info-label">Status</span><strong>{{ loan.isClosed ? 'Closed' : 'Active' }}</strong></div>
-            <div><span class="info-label">Customer</span><strong>{{ loan.customer?.fullName || 'N/A' }}</strong></div>
-            <div><span class="info-label">Customer ID</span><strong>{{ loan.customerId || 'N/A' }}</strong></div>
-            <div><span class="info-label">Principal</span><strong>{{ loan.loanAmount | currency:'INR' }}</strong></div>
-            <div><span class="info-label">Total Collected</span><strong>{{ loan.totalCollected | currency:'INR' }}</strong></div>
-            <div><span class="info-label">Outstanding Balance</span><strong>{{ loan.balanceAmount | currency:'INR' }}</strong></div>
-            <div><span class="info-label">Daily Due</span><strong>{{ loan.dailyDueAmount | currency:'INR' }}</strong></div>
-            <div><span class="info-label">Start Date</span><strong>{{ loan.startDate | date:'mediumDate' }}</strong></div>
-            <div><span class="info-label">Expected End Date</span><strong>{{ loan.expectedEndDate ? (loan.expectedEndDate | date:'mediumDate') : 'N/A' }}</strong></div>
+    <div class="detail-content">
+      <mat-card class="hero-card">
+        <div class="hero-top">
+          <div class="hero-identity">
+            <span class="icon-badge icon-badge--lg icon-badge--ink" aria-hidden="true">
+              <mat-icon>account_balance_wallet</mat-icon>
+            </span>
+            <div class="hero-title-group">
+              <div class="hero-name-row">
+                <h1 class="hero-title tabular-nums">{{ loan.loanNumber }}</h1>
+                <span class="status-pill status-pill--dot" [ngClass]="agingStatus.cssClass">{{ agingStatus.label }}</span>
+              </div>
+              <div class="hero-meta-row">
+                @if (loan.customerId) {
+                  <a class="hero-meta-link" [routerLink]="['/customers', loan.customerId]" (click)="openCustomerDetail(loan.customerId, $event)">{{ customerDisplayName }}</a>
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span class="entity-code tabular-nums">ID {{ loan.customerId }}</span>
+                } @else {
+                  <span>{{ customerDisplayName }}</span>
+                }
+              </div>
+            </div>
           </div>
-          @if (loan.customerId) {
-            <div class="detail-actions"><button mat-stroked-button [routerLink]="['/customers', loan.customerId]">View Customer</button></div>
-          }
-        </mat-card-content>
+          <div class="hero-actions">
+            @if (loan.customerId) {
+              @if (inDrawer()) {
+                <button mat-stroked-button type="button" (click)="openCustomerDetail(loan.customerId)">
+                  <mat-icon>person_outline</mat-icon> View Customer
+                </button>
+              } @else {
+                <button mat-stroked-button [routerLink]="['/customers', loan.customerId]">
+                  <mat-icon>person_outline</mat-icon> View Customer
+                </button>
+              }
+            }
+            @if (!loan.isClosed) {
+              <button mat-flat-button color="primary" (click)="openRecordCollection()">
+                <mat-icon>payments</mat-icon> Record Collection
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="hero-divider" aria-hidden="true"></div>
+
+        <div class="hero-stats-strip">
+          <div class="hero-stat">
+            <span class="hero-stat-label">Total Collected</span>
+            <span class="hero-stat-value hero-stat-value--positive tabular-nums">{{ loan.totalCollected | currency:'INR' }}</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-label">Outstanding Balance</span>
+            <span class="hero-stat-value tabular-nums">{{ loan.balanceAmount | currency:'INR' }}</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-label">Daily Due</span>
+            <span class="hero-stat-value tabular-nums">{{ loan.dailyDueAmount | currency:'INR' }}</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-label">Repayment Progress</span>
+            <span class="hero-stat-value tabular-nums">{{ collectedPct }}%</span>
+          </div>
+        </div>
+
+        @if (tenureDays > 0) {
+          <div class="progress-strip">
+            <div class="progress-labels tabular-nums">
+              <span>Day {{ daysElapsed }} / {{ tenureDays }}</span>
+              <span>{{ tenureProgressPct }}% of tenure elapsed</span>
+            </div>
+            <div class="progress-track" role="progressbar" [attr.aria-valuenow]="tenureProgressPct" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-fill" [class.fill--yellow]="agingStatus.label === 'Yellow'" [class.fill--red]="agingStatus.label === 'Red'" [style.width.%]="tenureProgressPct"></div>
+            </div>
+          </div>
+        }
       </mat-card>
 
-      <mat-card class="detail-card">
-        <mat-card-header><mat-card-title>Recent Collections</mat-card-title></mat-card-header>
-        <mat-card-content>
-          @if (loan.collections?.length) {
-            <div class="collection-list">
-              @for (collection of loan.collections; track collection.collectionId) {
-                <div class="collection-row">
-                  <div><strong>{{ collection.collectionCode || 'Collection' }}</strong><small>{{ collection.collectionDate | date:'mediumDate' }}</small></div>
-                  <strong>{{ collection.amountPaid | currency:'INR' }}</strong>
-                </div>
-              }
+      <div class="loan-detail-grid">
+        <mat-card class="app-card">
+          <div class="section-card-header">
+            <div>
+              <h2 class="section-title">Loan Summary</h2>
+              <p class="section-subtitle">Contract terms and disbursement schedule</p>
             </div>
-          } @else {
-            <div class="empty-state"><mat-icon>receipt_long</mat-icon><p>No collection records are available for this loan.</p></div>
-          }
-        </mat-card-content>
-      </mat-card>
+          </div>
+          <mat-card-content class="section-card-body">
+            <div class="terms-grid">
+              <div class="info-group">
+                <span class="info-label">Interest Mode</span>
+                <p class="info-value">{{ interestModeLabel }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Interest Rate</span>
+                <p class="info-value tabular-nums">{{ loan.interestRate !== undefined ? (loan.interestRate + '%') : '—' }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Principal</span>
+                <p class="info-value tabular-nums">{{ (loan.principalAmount ?? loan.loanAmount) | currency:'INR' }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Cash Disbursed</span>
+                <p class="info-value tabular-nums">{{ loan.disbursedAmount !== undefined ? (loan.disbursedAmount | currency:'INR') : '—' }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Interest Amount</span>
+                <p class="info-value tabular-nums">{{ loan.interestAmount !== undefined ? (loan.interestAmount | currency:'INR') : '—' }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Processing Fee</span>
+                <p class="info-value tabular-nums">{{ loan.processingFeeAmount !== undefined ? (loan.processingFeeAmount | currency:'INR') : '—' }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Total Payable</span>
+                <p class="info-value tabular-nums">{{ loan.totalPayable !== undefined ? (loan.totalPayable | currency:'INR') : '—' }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Start Date</span>
+                <p class="info-value tabular-nums">{{ loan.startDate ? (loan.startDate | date:'mediumDate') : '—' }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Expected End Date</span>
+                <p class="info-value tabular-nums">{{ loan.expectedEndDate ? (loan.expectedEndDate | date:'mediumDate') : '—' }}</p>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="app-card">
+          <div class="section-card-header">
+            <div>
+              <h2 class="section-title">Recent Collections</h2>
+              <p class="section-subtitle">Latest repayments recorded against this loan</p>
+            </div>
+            @if (loan.collections?.length) {
+              <span class="count-badge tabular-nums">{{ loan.collections?.length }}</span>
+            }
+          </div>
+          <mat-card-content class="section-card-body">
+            @if (loan.collections?.length) {
+              <div class="collection-list">
+                @for (collection of loan.collections; track collection.collectionId || collection.collectionCode) {
+                  <div class="collection-row">
+                    <div class="collection-left">
+                      <span class="icon-badge icon-badge--sm" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span>
+                      <div class="collection-meta">
+                        <strong class="collection-code tabular-nums">{{ collection.collectionCode || 'Collection' }}</strong>
+                        <small class="collection-date tabular-nums">{{ collection.collectionDate | date:'mediumDate' }}</small>
+                        <div class="collection-pills">
+                          <span class="status-pill status-pill--neutral">{{ paymentModeLabel(collection.paymentMode) }}</span>
+                          <span class="status-pill" [ngClass]="verificationStatusMeta(collection.verificationStatus).cssClass">
+                            {{ verificationStatusMeta(collection.verificationStatus).label }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <strong class="collection-amount tabular-nums">{{ collection.amountPaid | currency:'INR' }}</strong>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="state-panel state-panel--dashed">
+                <span class="icon-badge icon-badge--lg" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span>
+                <h3>No collections yet</h3>
+                <p>Record the first repayment to start tracking progress.</p>
+                @if (!loan.isClosed) {
+                  <div class="state-actions">
+                    <button mat-flat-button color="primary" (click)="openRecordCollection()">
+                      <mat-icon>add</mat-icon> Record First Collection
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </mat-card-content>
+        </mat-card>
+      </div>
     </div>
   }
 </div>

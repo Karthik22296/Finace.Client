@@ -26,6 +26,30 @@ import {
 import { ToastService } from '../../core/services/toast.service';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
 
+const FIELD_LABELS: Record<string, string> = {
+  companyName: 'Company Name',
+  currencyCode: 'Currency Code',
+  timeZoneId: 'Timezone',
+  dayCutoffTime: 'Day Cutoff Time',
+  defaultLanguage: 'Default Language',
+  defaultTenureDays: 'Default Tenure (Days)',
+  defaultInterestMode: 'Default Interest Mode',
+  defaultInterestRate: 'Default Interest Rate',
+  minInterestRate: 'Min Interest Rate',
+  maxInterestRate: 'Max Interest Rate',
+  processingFeeType: 'Processing Fee Type',
+  processingFeeValue: 'Processing Fee Value',
+  maxActiveLoansPerCustomer: 'Max Active Loans / Customer',
+  collectionScheduleMode: 'Collection Schedule',
+  greenMaxDays: 'Green Status Max Days',
+  yellowMaxDays: 'Yellow Status Max Days',
+  latePenaltyRatePercent: 'Late Penalty Rate (%)',
+  approvalFlowMode: 'Approval Flow',
+  backdatedEntryPolicy: 'Backdated Entry Policy',
+  agentMaxBackdateDays: 'Agent Max Backdate Days',
+  routeAssignmentMode: 'Route Assignment Mode'
+};
+
 @Component({
   selector: 'app-setup',
   standalone: true,
@@ -189,6 +213,13 @@ export class SetupComponent implements OnInit {
     );
   }
 
+  onFieldLabelInput(fieldKey: string, lang: 'en' | 'ta', event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (input) {
+      this.updateFieldLabel(fieldKey, lang, input.value);
+    }
+  }
+
   updateFieldLabel(fieldKey: string, lang: 'en' | 'ta', value: string): void {
     this.editableFields.update(fields =>
       fields.map(field => {
@@ -206,9 +237,17 @@ export class SetupComponent implements OnInit {
     return fieldKey === 'fullName' || fieldKey === 'mobileNumber';
   }
 
+  getInvalidFieldLabels(): string[] {
+    return Object.entries(this.settingsForm.controls)
+      .filter(([, control]) => control.invalid)
+      .map(([key]) => FIELD_LABELS[key] ?? key);
+  }
+
   saveSettings(): void {
     if (this.settingsForm.invalid) {
       this.settingsForm.markAllAsTouched();
+      const invalidLabels = this.getInvalidFieldLabels();
+      this.toast.error(`Please fix invalid fields: ${invalidLabels.join(', ')}`);
       return;
     }
 

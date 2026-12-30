@@ -1,146 +1,364 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
-import { ActivatedRoute, RouterModule, Router } from '@angular/router';
-import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatSortModule } from '@angular/material/sort';
-import { MatInputModule } from '@angular/material/input';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatCardModule } from '@angular/material/card';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
-import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
-import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { ApiConfiguration } from '../../../../api/api-configuration';
+import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
+import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { Loan } from '../../../../api/models/loan';
-import { Customer } from '../../../../api/models/customer';
-import { BaseTableComponent } from '../../../shared/components/base-table.component';
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 
-import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+type LoanApiRecord = Loan & {
+  customerName?: string | null;
+  daysElapsed?: number | null;
+  tenureDays?: number | null;
+  status?: string | number | null;
+};
+
+export type LoanSortKey =
+  | 'loanNumber'
+  | 'customerName'
+  | 'principal'
+  | 'collected'
+  | 'balance'
+  | 'dailyDue'
+  | 'startDate'
+  | 'endDate'
+  | 'statusLabel';
+
+export type SortDirection = 'asc' | 'desc';
+
+export type LoanStatusTone = 'green' | 'yellow' | 'red' | 'closed' | 'neutral';
+
+export interface LoanRowVM {
+  loanId: number;
+  loanNumber: string;
+  customerId: number | null;
+  customerName: string;
+  principal: number;
+  principalFormatted: string;
+  collected: number;
+  collectedFormatted: string;
+  balance: number;
+  balanceFormatted: string;
+  dailyDue: number;
+  dailyDueFormatted: string;
+  startDate: string;
+  startTimestamp: number;
+  endDate: string;
+  endTimestamp: number;
+  statusLabel: string;
+  statusTone: LoanStatusTone;
+  dayProgress: string;
+  isClosed: boolean;
+}
+
+const INR_FORMAT = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2
+});
+
+const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric'
+});
+
+function formatDate(value?: string): { label: string; timestamp: number } {
+  if (!value) {
+    return { label: '—', timestamp: 0 };
+  }
+  const date = new Date(value);
+  const timestamp = date.getTime();
+  if (Number.isNaN(timestamp)) {
+    return { label: '—', timestamp: 0 };
+  }
+  return { label: DATE_FORMAT.format(date), timestamp };
+}
+
+function resolveLoanStatus(loan: LoanApiRecord): { label: string; tone: LoanStatusTone } {
+  if (loan.isClosed) {
+    return { label: 'Closed', tone: 'closed' };
+  }
+  const raw: unknown = loan.status;
+  if (typeof raw === 'string') {
+    const normalized = raw.trim().toLowerCase();
+    if (normalized === 'green') return { label: 'Green', tone: 'green' };
+    if (normalized === 'yellow') return { label: 'Yellow', tone: 'yellow' };
+    if (normalized === 'red') return { label: 'Red', tone: 'red' };
+    if (normalized === 'closed') return { label: 'Closed', tone: 'closed' };
+  } else if (typeof raw === 'number') {
+    if (raw === 0) return { label: 'Green', tone: 'green' };
+    if (raw === 1) return { label: 'Yellow', tone: 'yellow' };
+    if (raw === 2) return { label: 'Red', tone: 'red' };
+  }
+  return { label: 'Active', tone: 'green' };
+}
 
 @Component({
   selector: 'app-loans-list',
   standalone: true,
   imports: [
-    PageBreadcrumbComponent,
     CommonModule,
     RouterModule,
-    MatTableModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatInputModule,
+    ScrollingModule,
     MatButtonModule,
     MatIconModule,
+    MatProgressSpinnerModule,
     MatDialogModule,
     MatMenuModule,
-    MatCardModule
+    PageBreadcrumbComponent
   ],
   templateUrl: './loans-list.component.html',
-  styleUrls: ['./loans-list.component.css'],
+  styleUrl: './loans-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LoansListComponent extends BaseTableComponent<Loan> implements OnInit {
-  private http = inject(HttpClient);
-  private config = inject(ApiConfiguration);
-  private dialog = inject(MatDialog);
-  private location = inject(Location);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
+export class LoansListComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ApiConfiguration);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly entityDrawer = inject(EntityDrawerService);
 
-  customerIdFilter: number | null | undefined = undefined;
-
-  goBack(): void {
-    navigateBack(this.location, this.router, '/dashboard');
+  openLoanDrawer(loanId: number, event?: MouseEvent): void {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
+    event?.preventDefault();
+    this.entityDrawer.openLoan(loanId);
   }
 
-  displayedColumns: string[] = ['loanNumber', 'customerName', 'loanAmount', 'balanceAmount', 'startDate', 'status', 'actions'];
-  filterColumns: string[] = ['loanNumberFilter', 'customerNameFilter', 'loanAmountFilter', 'balanceAmountFilter', 'startDateFilter', 'statusFilter', 'actionsFilter'];
+  openCustomerDrawer(customerId: number, event?: MouseEvent): void {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
+    event?.preventDefault();
+    this.entityDrawer.openCustomer(customerId);
+  }
 
-  override filterValues = {
-    loanNumber: '',
-    customerName: ''
-  };
+  readonly viewport = viewChild(CdkVirtualScrollViewport);
 
-  ngOnInit(): void {
-    // Custom filter predicate for multi-column search
-    this.dataSource.filterPredicate = (data: Loan, filter: string) => {
-      const searchTerms = JSON.parse(filter);
-      const customerName = data.customer?.fullName || '';
-      return (data.loanNumber || '').toLowerCase().includes(searchTerms.loanNumber)
-          && customerName.toLowerCase().includes(searchTerms.customerName);
-    };
-    
-    this.dataSource.sortingDataAccessor = (item, property) => {
-      switch(property) {
-        case 'customerName': return item.customer?.fullName?.toLowerCase() || '';
-        case 'status': return item.isClosed ? 1 : 0;
-        default: return (item as unknown as Record<string, unknown>)[property] as string | number;
-      }
-    };
-    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
-      const customerId = Number(params.get('customerId'));
-      const nextFilter = Number.isInteger(customerId) && customerId > 0 ? customerId : null;
-      if (nextFilter !== this.customerIdFilter) {
-        this.customerIdFilter = nextFilter;
-        this.loadLoans();
-        this.cdr.markForCheck();
+  private customerIdFilterValue: number | null | undefined = undefined;
+  readonly customerIdFilter = signal<number | null>(null);
+
+  readonly isLoading = signal(true);
+  readonly hasError = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly allRows = signal<LoanRowVM[]>([]);
+
+  readonly loanNumberFilter = signal('');
+  readonly customerNameFilter = signal('');
+  readonly statusFilter = signal('');
+
+  readonly sortKey = signal<LoanSortKey>('loanNumber');
+  readonly sortDir = signal<SortDirection>('asc');
+
+  readonly hasActiveFilters = computed(() =>
+    Boolean(
+      this.loanNumberFilter().trim() ||
+      this.customerNameFilter().trim() ||
+      this.statusFilter().trim()
+    )
+  );
+
+  readonly filteredRows = computed(() => {
+    const loanQuery = this.loanNumberFilter().trim().toLowerCase();
+    const customerQuery = this.customerNameFilter().trim().toLowerCase();
+    const statusRaw = this.statusFilter().trim().toLowerCase();
+    const statusQuery = !statusRaw || statusRaw === 'any' || statusRaw === 'all' ? '' : statusRaw;
+
+    const filtered = this.allRows().filter(row => {
+      const matchesLoan = !loanQuery || row.loanNumber.toLowerCase().includes(loanQuery);
+      const matchesCustomer = !customerQuery || row.customerName.toLowerCase().includes(customerQuery);
+      const matchesStatus = !statusQuery ||
+        (statusQuery === 'active'
+          ? !row.isClosed
+          : row.statusLabel.toLowerCase().includes(statusQuery));
+      return matchesLoan && matchesCustomer && matchesStatus;
+    });
+
+    const key = this.sortKey();
+    const multiplier = this.sortDir() === 'asc' ? 1 : -1;
+
+    return [...filtered].sort((a, b) => {
+      switch (key) {
+        case 'loanNumber':
+          return a.loanNumber.localeCompare(b.loanNumber) * multiplier;
+        case 'customerName':
+          return a.customerName.localeCompare(b.customerName) * multiplier;
+        case 'principal':
+          return (a.principal - b.principal) * multiplier;
+        case 'collected':
+          return (a.collected - b.collected) * multiplier;
+        case 'balance':
+          return (a.balance - b.balance) * multiplier;
+        case 'dailyDue':
+          return (a.dailyDue - b.dailyDue) * multiplier;
+        case 'startDate':
+          return (a.startTimestamp - b.startTimestamp) * multiplier;
+        case 'endDate':
+          return (a.endTimestamp - b.endTimestamp) * multiplier;
+        case 'statusLabel':
+          return a.statusLabel.localeCompare(b.statusLabel) * multiplier;
       }
     });
-  }
+  });
 
-  loadLoans() {
-    this.startLoading();
-    forkJoin({
-      loans: loanGetAll(this.http, this.config.rootUrl, this.customerIdFilter ? { customerId: this.customerIdFilter } : undefined),
-      customers: customerGetAll(this.http, this.config.rootUrl)
-    }).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: async ({ loans, customers }) => {
-          const [loanRecords, customerRecords] = await Promise.all([
-            parseBlobJson<Loan[]>(loans.body, []),
-            parseBlobJson<Customer[]>(customers.body, [])
-          ]);
-          const customersById = new Map(customerRecords
-            .filter(customer => customer.customerId !== undefined)
-            .map(customer => [customer.customerId!, customer]));
-          this.dataSource.data = loanRecords.map(loan => ({
-            ...loan,
-            customer: loan.customer ?? customersById.get(loan.customerId ?? -1) ?? null
-          }));
-          this.isLoading = false;
-          this.clearError();
-          this.cdr.markForCheck();
-        },
-        error: (err) => {
-          this.setError(err, 'Failed to load loan records. Please verify your connection.');
-          this.cdr.markForCheck();
+  readonly totalOutstandingFormatted = computed(() => {
+    const total = this.filteredRows().reduce((sum, row) => sum + row.balance, 0);
+    return INR_FORMAT.format(total);
+  });
+
+  ngOnInit(): void {
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const customerId = Number(params.get('customerId'));
+        const nextFilter = Number.isInteger(customerId) && customerId > 0 ? customerId : null;
+        if (nextFilter !== this.customerIdFilterValue) {
+          this.customerIdFilterValue = nextFilter;
+          this.customerIdFilter.set(nextFilter);
+          this.loadLoans();
         }
       });
+  }
+
+  loadLoans(): void {
+    this.isLoading.set(true);
+    this.hasError.set(false);
+    this.errorMessage.set(null);
+
+    const customerId = this.customerIdFilter();
+    loanGetAll(this.http, this.config.rootUrl, customerId ? { customerId } : undefined)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: async response => {
+          const loans = await parseBlobJson<LoanApiRecord[]>(response.body, []);
+          this.allRows.set(loans.map(loan => this.toRowVM(loan)));
+          this.isLoading.set(false);
+          this.resetScroll();
+        },
+        error: (err: unknown) => {
+          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
+          this.isLoading.set(false);
+          this.hasError.set(true);
+          this.errorMessage.set(
+            typeof serverMessage === 'string' && serverMessage
+              ? serverMessage
+              : 'Failed to load loan records. Please verify your connection.'
+          );
+        }
+      });
+  }
+
+  private toRowVM(loan: LoanApiRecord): LoanRowVM {
+    const principal = loan.loanAmount ?? 0;
+    const collected = loan.totalCollected ?? 0;
+    const balance = loan.balanceAmount ?? 0;
+    const dailyDue = loan.dailyDueAmount ?? 0;
+    const start = formatDate(loan.startDate);
+    const end = formatDate(loan.expectedEndDate);
+    const status = resolveLoanStatus(loan);
+    const hasProgress =
+      typeof loan.daysElapsed === 'number' &&
+      typeof loan.tenureDays === 'number' &&
+      loan.tenureDays > 0;
+
+    return {
+      loanId: loan.loanId ?? 0,
+      loanNumber: loan.loanNumber || 'N/A',
+      customerId: loan.customerId ?? loan.customer?.customerId ?? null,
+      customerName: (loan as Loan & { customerName?: string }).customerName || loan.customer?.fullName || 'N/A',
+      principal,
+      principalFormatted: INR_FORMAT.format(principal),
+      collected,
+      collectedFormatted: INR_FORMAT.format(collected),
+      balance,
+      balanceFormatted: INR_FORMAT.format(balance),
+      dailyDue,
+      dailyDueFormatted: INR_FORMAT.format(dailyDue),
+      startDate: start.label,
+      startTimestamp: start.timestamp,
+      endDate: end.label,
+      endTimestamp: end.timestamp,
+      statusLabel: status.label,
+      statusTone: status.tone,
+      dayProgress: hasProgress ? `Day ${loan.daysElapsed}/${loan.tenureDays}` : '',
+      isClosed: Boolean(loan.isClosed)
+    };
+  }
+
+  onTextFilterInput(column: 'loanNumberFilter' | 'customerNameFilter', event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this[column].set(value);
+    this.resetScroll();
+  }
+
+  onStatusFilterInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.statusFilter.set(value.trim() === 'Any' ? '' : value);
+    this.resetScroll();
+  }
+
+  toggleSort(key: LoanSortKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortKey.set(key);
+      this.sortDir.set('asc');
+    }
+    this.resetScroll();
+  }
+
+  resetFilters(): void {
+    this.loanNumberFilter.set('');
+    this.customerNameFilter.set('');
+    this.statusFilter.set('');
+    this.resetScroll();
   }
 
   clearCustomerFilter(): void {
     void this.router.navigate(['/loans']);
   }
 
-  async openCreateLoanDialog() {
+  trackByLoanId(index: number, row: LoanRowVM): number {
+    return row.loanId || index;
+  }
+
+  async openCreateLoanDialog(): Promise<void> {
     const { LoanCreateComponent } = await import('../loan-create/loan-create.component');
     const dialogRef = this.dialog.open(LoanCreateComponent, {
       width: '600px',
       disableClose: true
     });
 
-    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
-      if (result === true) {
-        this.loadLoans();
-      }
-    });
+    dialogRef.afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        if (result === true) {
+          this.loadLoans();
+        }
+      });
+  }
+
+  private resetScroll(): void {
+    this.viewport()?.scrollToIndex(0);
   }
 }

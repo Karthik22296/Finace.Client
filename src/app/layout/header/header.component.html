@@ -1,28 +1,32 @@
 <mat-toolbar class="app-toolbar">
   <!-- Left: Menu Toggle + Brand -->
   <div class="toolbar-brand">
-    <button mat-icon-button (click)="onToggleSidenav()" aria-label="Toggle navigation" class="menu-btn">
-      <mat-icon>menu</mat-icon>
+    <button mat-icon-button
+            type="button"
+            (click)="onToggleSidenav()"
+            aria-label="Toggle navigation"
+            [attr.aria-expanded]="sidenavOpen()"
+            class="menu-btn">
+      <mat-icon aria-hidden="true">{{ sidenavOpen() ? 'menu_open' : 'menu' }}</mat-icon>
     </button>
-    <div class="brand-logo-wrap">
+    <div class="brand-logo-wrap" aria-hidden="true">
       <mat-icon class="brand-icon">account_balance</mat-icon>
     </div>
-    <div class="brand-text">
-      <span class="brand-name">Finance.Client</span>
-      <span class="brand-sub">Empowering Communities</span>
-    </div>
+    <span class="brand-name">{{ companyName() }}</span>
   </div>
 
   <!-- Center: Search Bar + Live Result Overlay -->
   <div class="toolbar-search" (focusout)="onSearchContainerFocusOut($event)">
     <div class="search-bar">
-      <mat-icon class="search-icon">search</mat-icon>
-      <input class="search-input"
+      <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
+      <input #searchInput
+             class="search-input"
              [(ngModel)]="searchQuery"
              (input)="onSearchInput()"
              (focus)="onSearchFocus()"
+             aria-label="Global search"
              placeholder="Search customer, loan, or receipt..." />
-      <span class="search-shortcut">Ctrl + K</span>
+      <span class="search-shortcut" aria-hidden="true">Ctrl + K</span>
     </div>
 
     <!-- Live Search Overlay Dropdown -->
@@ -65,12 +69,12 @@
           <!-- Collections -->
           @if (searchResults.collections?.length) {
             <div class="search-category">
-              <div class="category-header"><mat-icon>currency_rupee</mat-icon> Collections</div>
+              <div class="category-header"><mat-icon aria-hidden="true">currency_rupee</mat-icon> Collections</div>
               @for (col of searchResults.collections; track col.receiptNumber || $index) {
-                <div class="search-item">
-                  <div class="si-title">Receipt {{ col.receiptNumber }} – {{ col.customerName }}</div>
-                  <div class="si-sub">Paid: ₹{{ col.amountPaid | number }} on {{ col.collectionDate | date:'mediumDate' }}</div>
-                </div>
+                <button type="button" class="search-item" (click)="navigateToCollections()" [attr.aria-label]="'Open collection verification for receipt ' + col.receiptNumber">
+                  <span class="si-title">Receipt {{ col.receiptNumber }} – {{ col.customerName }}</span>
+                  <span class="si-sub tabular-nums">Paid: ₹{{ col.amountPaid | number }} on {{ col.collectionDate | date:'mediumDate' }}</span>
+                </button>
               }
             </div>
           }
@@ -94,35 +98,41 @@
       <mat-icon [matBadge]="unreadCount" [matBadgeHidden]="unreadCount === 0" matBadgeColor="warn" matBadgeSize="small">notifications</mat-icon>
     </button>
 
-    <mat-menu #notifMenu="matMenu" class="notif-dropdown-menu" xPosition="before">
-      <div class="notif-header" (click)="$event.stopPropagation()">
-        <span class="notif-title">Notifications</span>
+    <mat-menu #notifMenu="matMenu" class="notif-dropdown-menu" xPosition="before" yPosition="below">
+      <div class="notif-menu-header" (click)="$event.stopPropagation()">
+        <div class="notif-title-group">
+          <span class="notif-title">Notifications</span>
+          @if (unreadCount > 0) {
+            <span class="notif-count-pill">{{ unreadCount }}</span>
+          }
+        </div>
         @if (unreadCount > 0) {
-          <button mat-button class="mark-all-btn" (click)="onMarkAllRead()">Mark all read</button>
+          <button type="button" class="notif-mark-all-btn" (click)="onMarkAllRead()">Mark all read</button>
         }
       </div>
-      <mat-divider></mat-divider>
-      <div class="notif-list" (click)="$event.stopPropagation()">
+      <div class="notif-menu-divider"></div>
+      <div class="notif-menu-list" (click)="$event.stopPropagation()">
         @for (n of notifications; track n.id || $index) {
-          <div class="notif-item" [class.notif-item--unread]="!n.isRead">
-            <div class="notif-icon-wrap" [class]="'notif-type--' + n.type">
-              <mat-icon>info</mat-icon>
+          <div class="notif-menu-item" [class.notif-menu-item--unread]="!n.isRead">
+            <div class="notif-menu-icon" [class]="'notif-type--' + (n.type || 'info')">
+              <mat-icon>{{ n.type === 'success' ? 'check_circle' : n.type === 'warning' ? 'warning_amber' : n.type === 'error' ? 'error_outline' : 'info' }}</mat-icon>
             </div>
-            <div class="notif-body">
-              <div class="notif-item-title">{{ n.title }}</div>
-              <div class="notif-item-msg">{{ n.message }}</div>
-              <div class="notif-item-time">{{ n.createdAt | date:'shortTime' }}</div>
+            <div class="notif-menu-body">
+              <div class="notif-menu-item-title">{{ n.title }}</div>
+              <div class="notif-menu-item-msg">{{ n.message }}</div>
+              <div class="notif-menu-item-time">{{ n.createdAt | date:'shortTime' }}</div>
             </div>
             @if (!n.isRead) {
-              <button mat-icon-button class="notif-read-btn" (click)="onMarkRead(n, $event)" title="Mark as read">
+              <button type="button" class="notif-menu-read-btn" (click)="onMarkRead(n, $event)" aria-label="Mark notification as read" title="Mark as read">
                 <mat-icon>check_circle_outline</mat-icon>
               </button>
             }
           </div>
         }
         @if (!notifications.length) {
-          <div class="notif-empty">
-            No notifications to display.
+          <div class="notif-menu-empty">
+            <mat-icon>notifications_none</mat-icon>
+            <span>You're all caught up.</span>
           </div>
         }
       </div>
@@ -144,16 +154,46 @@
       <mat-icon class="user-caret">expand_more</mat-icon>
     </button>
 
-    <mat-menu #userMenu="matMenu" class="user-dropdown-menu">
-      <button mat-menu-item (click)="onViewProfile()">
-        <mat-icon>person</mat-icon>
-        <span>My Profile</span>
-      </button>
-      <mat-divider></mat-divider>
-      <button mat-menu-item (click)="logout()">
-        <mat-icon>logout</mat-icon>
-        <span>Sign Out</span>
-      </button>
+    <mat-menu #userMenu="matMenu" class="user-dropdown-menu" xPosition="before" yPosition="below">
+      <div class="user-menu-header" (click)="$event.stopPropagation()">
+        <div class="user-menu-avatar">
+          @if (userAvatarUrl) {
+            <img [src]="userAvatarUrl" alt="Avatar" class="avatar-img" />
+          } @else {
+            {{ userInitials }}
+          }
+        </div>
+        <div class="user-menu-meta">
+          <span class="user-menu-name">{{ userName }}</span>
+          <span class="user-menu-email">{{ userProfile?.email || userProfile?.branchName || 'Signed in' }}</span>
+          <span class="user-menu-role-pill">{{ userRole }}</span>
+        </div>
+      </div>
+
+      <div class="user-menu-divider"></div>
+
+      <div class="user-menu-section">
+        <button mat-menu-item class="user-menu-item" (click)="onViewProfile()">
+          <mat-icon>person_outline</mat-icon>
+          <span>My Profile</span>
+        </button>
+
+        @if (canConfigureCompany) {
+        <button mat-menu-item class="user-menu-item" (click)="onOpenSetup()">
+          <mat-icon>settings</mat-icon>
+          <span>Company Setup</span>
+        </button>
+        }
+      </div>
+
+      <div class="user-menu-divider"></div>
+
+      <div class="user-menu-section">
+        <button mat-menu-item class="user-menu-item user-menu-item--danger" (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          <span>Sign Out</span>
+        </button>
+      </div>
     </mat-menu>
   </div>
 </mat-toolbar>
@@ -170,8 +210,8 @@
           {{ userInitials }}
         }
         
-        <button mat-icon-button class="upload-photo-btn" (click)="fileInput.click()" title="Upload Photo">
-          <mat-icon>photo_camera</mat-icon>
+        <button mat-icon-button type="button" class="upload-photo-btn" (click)="fileInput.click()" aria-label="Upload profile photo" title="Upload Photo">
+          <mat-icon aria-hidden="true">photo_camera</mat-icon>
         </button>
         <input type="file" #fileInput hidden accept="image/*" (change)="onUploadPhoto($event)" />
       </div>
@@ -179,7 +219,7 @@
         <h2 id="profile-dialog-title">{{ userName }}</h2>
         <span class="profile-role-badge">{{ userRole }}</span>
       </div>
-      <button mat-icon-button class="close-btn" (click)="closeProfileModal()"><mat-icon>close</mat-icon></button>
+      <button mat-icon-button type="button" class="close-btn" (click)="closeProfileModal()" aria-label="Close profile dialog"><mat-icon aria-hidden="true">close</mat-icon></button>
     </div>
     <div class="profile-card-body">
       <div class="profile-row">

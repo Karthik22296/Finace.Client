@@ -129,6 +129,16 @@ describe('SetupComponent', () => {
     expect(toastSpy.success).toHaveBeenCalled();
   });
 
+  it('shows invalid field names in an error toast when saving an invalid form', () => {
+    component.settingsForm.controls.companyName.setValue('');
+    component.settingsForm.controls.defaultTenureDays.setValue(0);
+
+    component.saveSettings();
+
+    expect(configSpy.updateSettings).not.toHaveBeenCalled();
+    expect(toastSpy.error).toHaveBeenCalledWith('Please fix invalid fields: Company Name, Default Tenure (Days)');
+  });
+
   it('handles settings save errors cleanly', () => {
     configSpy.updateSettings.and.returnValue(throwError(() => ({ error: { message: 'Save failed' } })));
     component.saveSettings();

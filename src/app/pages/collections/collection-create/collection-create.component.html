@@ -10,39 +10,88 @@
 
     <form [formGroup]="collectionForm" class="customer-form">
       <div class="loan-summary">
-        <p><strong>Customer:</strong> {{ loan.customer?.fullName }}</p>
-        <p><strong>Loan Number:</strong> {{ loan.loanNumber }}</p>
-        <p><strong>Expected Daily Due:</strong> ₹{{ loan.dailyDueAmount | number:'1.2-2' }}</p>
-        <p><strong>Outstanding Balance:</strong> ₹{{ outstandingBalance | number:'1.2-2' }}</p>
+        <div class="summary-header">
+          <div class="summary-customer">
+            <span class="summary-meta-label">Customer</span>
+            <strong class="summary-customer-name">{{ customerDisplayName }}</strong>
+          </div>
+          <div class="summary-badges">
+            <span class="summary-loan-badge">{{ loan.loanNumber }}</span>
+            @if (agingStatus; as status) {
+              <span class="status-pill status-pill--dot" [ngClass]="status.cssClass">{{ status.label }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="summary-metrics">
+          <div class="summary-metric">
+            <span class="summary-meta-label">Expected Daily Due</span>
+            <strong class="summary-metric-value">₹{{ loan.dailyDueAmount | number:'1.2-2' }}</strong>
+          </div>
+          <div class="summary-metric summary-metric-emphasis">
+            <span class="summary-meta-label">Outstanding Balance</span>
+            <strong class="summary-metric-value summary-metric-balance">₹{{ outstandingBalance | number:'1.2-2' }}</strong>
+          </div>
+          @if (dayProgressLabel) {
+            <div class="summary-metric">
+              <span class="summary-meta-label">Tenure Progress</span>
+              <strong class="summary-metric-value">{{ dayProgressLabel }}</strong>
+            </div>
+          }
+        </div>
       </div>
 
-      <div class="form-row">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Amount Paid</mat-label>
-          <input matInput type="number" formControlName="amountPaid" placeholder="Amount collected" min="0.01" step="0.01" [max]="outstandingBalance">
-          @if (collectionForm.get('amountPaid')?.hasError('required')) {
-            <mat-error>Amount is required</mat-error>
-          }
-          @if (collectionForm.get('amountPaid')?.hasError('min')) {
-            <mat-error>Amount must be at least ₹0.01</mat-error>
-          }
-          @if (collectionForm.get('amountPaid')?.hasError('max')) {
-            <mat-error>Amount cannot exceed the outstanding balance</mat-error>
-          }
-        </mat-form-field>
-      </div>
+      @if (allowMissedVisits) {
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Entry Type</mat-label>
+            <mat-select formControlName="entryType">
+              <mat-option value="Payment">Payment Received</mat-option>
+              <mat-option value="MissedVisit">Missed Visit (₹0)</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      }
 
-      <div class="form-row">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Payment Mode</mat-label>
-          <mat-select formControlName="paymentMode">
-            <mat-option [value]="0">Cash</mat-option>
-            <mat-option [value]="1">UPI</mat-option>
-            <mat-option [value]="2">Bank Transfer</mat-option>
-            <mat-option [value]="3">Cheque</mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
+      @if (collectionForm.controls.entryType.value === 'Payment') {
+        <div class="form-row split-row">
+          <mat-form-field appearance="outline" class="half-width">
+            <mat-label>Amount Paid</mat-label>
+            <input matInput type="number" formControlName="amountPaid" placeholder="Amount collected" min="0.01" step="0.01" [max]="outstandingBalance">
+            @if (collectionForm.get('amountPaid')?.hasError('required')) {
+              <mat-error>Amount is required</mat-error>
+            }
+            @if (collectionForm.get('amountPaid')?.hasError('min')) {
+              <mat-error>Amount must be at least ₹0.01</mat-error>
+            }
+            @if (collectionForm.get('amountPaid')?.hasError('max')) {
+              <mat-error>Amount cannot exceed the outstanding balance</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="half-width">
+            <mat-label>Payment Mode</mat-label>
+            <mat-select formControlName="paymentMode">
+              @for (mode of paymentModeOptions; track mode.value) {
+                <mat-option [value]="mode.value">{{ mode.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      } @else {
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Missed Visit Reason</mat-label>
+            <input matInput formControlName="missedVisitReason" placeholder="e.g. Shop closed, Out of town">
+            @if (collectionForm.get('missedVisitReason')?.hasError('required')) {
+              <mat-error>Reason is required</mat-error>
+            }
+            @if (collectionForm.get('missedVisitReason')?.hasError('maxlength')) {
+              <mat-error>Reason cannot exceed 300 characters</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      }
 
       <div class="form-row">
         <mat-form-field appearance="outline" class="full-width">
@@ -50,6 +99,10 @@
           <textarea matInput formControlName="remarks" rows="2" placeholder="Any comments..."></textarea>
         </mat-form-field>
       </div>
+
+      @if (paymentPolicyNote) {
+        <p class="policy-note">{{ paymentPolicyNote }}</p>
+      }
     </form>
   </div>
 </mat-dialog-content>
@@ -58,11 +111,10 @@
   <button mat-button mat-dialog-close [disabled]="isLoading">Cancel</button>
   <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="collectionForm.invalid || isLoading || outstandingBalance <= 0" class="action-button-with-spinner">
     @if (isLoading) {
-      <mat-spinner diameter="20" class="btn-spinner"></mat-spinner>
-    }
-    @if (!isLoading) {
+      <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+    } @else {
       <mat-icon>receipt</mat-icon>
     }
-    <span>{{ isLoading ? 'Recording...' : 'Record Payment' }}</span>
+    <span>{{ isLoading ? 'Recording...' : (collectionForm.controls.entryType.value === 'MissedVisit' ? 'Record Missed Visit' : 'Record Payment') }}</span>
   </button>
 </mat-dialog-actions>

@@ -1,21 +1,108 @@
-.page-container{padding:0;width:100%;max-width:1440px;margin:0 auto}
-.loading-state,.empty-state{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:48px 16px;text-align:center}
-.loan-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.detail-card{border:1px solid var(--color-border,#e2e2e2);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:16px 0}
-.detail-grid .info-label{display:block;color:var(--color-text-secondary,#666);font-size:12px;margin-bottom:6px}
-.detail-grid strong{color:var(--color-text,#111);font-size:15px;overflow-wrap:anywhere}
-.detail-actions{display:flex;justify-content:flex-end;padding-top:12px}
-.collection-list{display:flex;flex-direction:column}
-.collection-row{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--color-border,#e2e2e2)}
-.collection-row:last-child{border-bottom:0}
-.collection-row small{display:block;color:var(--color-text-secondary,#666);margin-top:4px}
-.empty-state mat-icon{font-size:36px;width:36px;height:36px;color:var(--color-text-secondary,#777)}
-@media(max-width:760px){.loan-detail-grid{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:420px){.detail-grid{grid-template-columns:1fr}}
+.detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 
+.progress-strip {
+  padding: 10px 18px 14px;
+  background: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border-light);
+}
 
-/* Loan detail layout uses the same page spacing and compact cards. */
+.progress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: 6px;
+}
 
-:is(.detail-card) { border-radius: 8px; }
-@media (max-width: 599px) { :is(.page-container) { padding: 0; } .loan-detail-grid, .detail-grid { grid-template-columns: 1fr; gap: 12px; } .detail-actions { justify-content: stretch; } .detail-actions button { width: 100%; min-height: 44px; } }
+.progress-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-success);
+  transition: width 0.25s ease;
+}
+
+.progress-fill.fill--yellow { background: var(--color-warning); }
+.progress-fill.fill--red { background: var(--color-danger); }
+
+.loan-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.terms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+}
+
+.collection-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.collection-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.collection-row:last-child { border-bottom: none; }
+.collection-row:hover { background: var(--color-surface-subtle); border-radius: var(--radius-sm); }
+
+.collection-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.collection-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.collection-code { font-size: var(--text-base); color: var(--color-text); }
+.collection-date { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.collection-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.collection-amount { font-size: var(--text-md); color: var(--color-text); white-space: nowrap; }
+
+/* Compact single-column layout when rendered inside right-side Entity Drawer */
+.detail-in-drawer .hero-stats-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-in-drawer .loan-detail-grid {
+  grid-template-columns: 1fr;
+}
+
+.detail-in-drawer .progress-strip {
+  padding: 10px 14px 12px;
+}
+
+@media (max-width: 959px) {
+  .loan-detail-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 599px) {
+  .terms-grid { grid-template-columns: 1fr; }
+  .hero-actions { width: 100%; }
+  .hero-actions button { flex: 1; }
+}

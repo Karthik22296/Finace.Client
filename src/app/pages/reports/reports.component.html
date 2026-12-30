@@ -3,36 +3,40 @@
     <app-page-breadcrumb></app-page-breadcrumb>
   </div>
 
-  <mat-card class="app-card no-padding">
-    <mat-tab-group animationDuration="0ms">
+  <mat-card class="app-card reports-card">
+    <mat-tab-group class="app-tabs" animationDuration="0ms">
       <mat-tab label="Customer Ledger">
         <div class="tab-content">
           <div class="report-description">
-            <h3>Customer Ledger Statement</h3>
-            <p>Generates a detailed transaction statement for a specific customer over a given date range.</p>
-          </div>
-          <div class="form-container">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Customer ID *</mat-label>
-              <input matInput type="number" min="1" [(ngModel)]="ledgerForm.customerId" placeholder="Enter customer ID">
-            </mat-form-field>
-            <div class="date-row">
-              <mat-form-field appearance="outline" class="form-field half-width">
-                <mat-label>Start Date</mat-label>
-                <input matInput [matDatepicker]="pickerStart" [(ngModel)]="ledgerForm.fromDate">
-                <mat-datepicker-toggle matIconSuffix [for]="pickerStart"></mat-datepicker-toggle>
-                <mat-datepicker #pickerStart></mat-datepicker>
-              </mat-form-field>
-              <mat-form-field appearance="outline" class="form-field half-width">
-                <mat-label>End Date</mat-label>
-                <input matInput [matDatepicker]="pickerEnd" [(ngModel)]="ledgerForm.toDate">
-                <mat-datepicker-toggle matIconSuffix [for]="pickerEnd"></mat-datepicker-toggle>
-                <mat-datepicker #pickerEnd></mat-datepicker>
-              </mat-form-field>
+            <span class="icon-badge" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span>
+            <div>
+              <h3 class="section-title">Customer Ledger Statement</h3>
+              <p class="section-subtitle">Transaction statement by customer and date range.</p>
             </div>
-            <div class="form-actions">
-              <button mat-flat-button color="primary" (click)="downloadCustomerLedger()" [disabled]="isLedgerLoading || !ledgerForm.customerId || ledgerForm.customerId <= 0">
-                @if (!isLedgerLoading) { <mat-icon>download</mat-icon> } @else { <mat-spinner diameter="20" class="btn-spinner"></mat-spinner> }
+          </div>
+
+          <div class="filter-panel">
+            <div class="form-container">
+              <mat-form-field appearance="outline" class="form-field form-field--id field-no-subscript">
+                <mat-label>Customer ID *</mat-label>
+                <input matInput type="number" min="1" [(ngModel)]="ledgerForm.customerId" placeholder="Enter ID" class="tabular-nums">
+              </mat-form-field>
+              <div class="date-row">
+                <mat-form-field appearance="outline" class="form-field half-width field-no-subscript">
+                  <mat-label>Start Date</mat-label>
+                  <input matInput [matDatepicker]="pickerStart" [(ngModel)]="ledgerForm.fromDate" class="tabular-nums">
+                  <mat-datepicker-toggle matIconSuffix [for]="pickerStart"></mat-datepicker-toggle>
+                  <mat-datepicker #pickerStart></mat-datepicker>
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="form-field half-width field-no-subscript">
+                  <mat-label>End Date</mat-label>
+                  <input matInput [matDatepicker]="pickerEnd" [(ngModel)]="ledgerForm.toDate" class="tabular-nums">
+                  <mat-datepicker-toggle matIconSuffix [for]="pickerEnd"></mat-datepicker-toggle>
+                  <mat-datepicker #pickerEnd></mat-datepicker>
+                </mat-form-field>
+              </div>
+              <button mat-flat-button color="primary" class="download-btn action-button-with-spinner" (click)="downloadCustomerLedger()" [disabled]="isLedgerLoading || !ledgerForm.customerId || ledgerForm.customerId <= 0">
+                @if (!isLedgerLoading) { <mat-icon>download</mat-icon> } @else { <mat-spinner diameter="18" class="btn-spinner"></mat-spinner> }
                 <span>{{ isLedgerLoading ? 'Generating...' : 'Download PDF' }}</span>
               </button>
             </div>
@@ -43,22 +47,26 @@
       <mat-tab label="High Risk / Defaulters">
         <div class="tab-content">
           <div class="report-description">
-            <h3>High Risk & Defaulters List</h3>
-            <p>Generates a report of customers who have missed 3 or more consecutive daily payments.</p>
+            <span class="icon-badge icon-badge--amber" aria-hidden="true"><mat-icon>warning_amber</mat-icon></span>
+            <div>
+              <h3 class="section-title">High Risk &amp; Defaulters</h3>
+              <p class="section-subtitle">Customers with 3+ consecutive missed payments.</p>
+            </div>
           </div>
-          <div class="form-container">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Branch (Optional)</mat-label>
-              <mat-select [(ngModel)]="highRiskForm.branchId">
-                <mat-option [value]="null">All branches</mat-option>
-                @for (branch of branches; track branch.id) {
-                  <mat-option [value]="branch.id">{{ branch.name }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <div class="form-actions">
-              <button mat-flat-button color="primary" (click)="downloadHighRisk()" [disabled]="isHighRiskLoading">
-                @if (!isHighRiskLoading) { <mat-icon>download</mat-icon> } @else { <mat-spinner diameter="20" class="btn-spinner"></mat-spinner> }
+
+          <div class="filter-panel">
+            <div class="form-container form-container--compact">
+              <mat-form-field appearance="outline" class="form-field form-field--branch field-no-subscript">
+                <mat-label>Branch (Optional)</mat-label>
+                <mat-select [(ngModel)]="highRiskForm.branchId">
+                  <mat-option [value]="null">All branches</mat-option>
+                  @for (branch of branches; track branch.id) {
+                    <mat-option [value]="branch.id">{{ branch.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button mat-flat-button color="primary" class="download-btn action-button-with-spinner" (click)="downloadHighRisk()" [disabled]="isHighRiskLoading">
+                @if (!isHighRiskLoading) { <mat-icon>download</mat-icon> } @else { <mat-spinner diameter="18" class="btn-spinner"></mat-spinner> }
                 <span>{{ isHighRiskLoading ? 'Generating...' : 'Download PDF' }}</span>
               </button>
             </div>
@@ -69,28 +77,32 @@
       <mat-tab label="Daily Collection">
         <div class="tab-content">
           <div class="report-description">
-            <h3>Daily Collection Report</h3>
-            <p>Generates a summary of all collections received on a specific date, grouped by collector.</p>
+            <span class="icon-badge icon-badge--green" aria-hidden="true"><mat-icon>payments</mat-icon></span>
+            <div>
+              <h3 class="section-title">Daily Collection Report</h3>
+              <p class="section-subtitle">Daily receipts grouped by collector.</p>
+            </div>
           </div>
-          <div class="form-container">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Collection Date *</mat-label>
-              <input matInput [matDatepicker]="pickerCollection" [(ngModel)]="dailyCollectionForm.date">
-              <mat-datepicker-toggle matIconSuffix [for]="pickerCollection"></mat-datepicker-toggle>
-              <mat-datepicker #pickerCollection></mat-datepicker>
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Branch (Optional)</mat-label>
-              <mat-select [(ngModel)]="dailyCollectionForm.branchId">
-                <mat-option [value]="null">All branches</mat-option>
-                @for (branch of branches; track branch.id) {
-                  <mat-option [value]="branch.id">{{ branch.name }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <div class="form-actions">
-              <button mat-flat-button color="primary" (click)="downloadDailyCollection()" [disabled]="isDailyCollectionLoading || !dailyCollectionForm.date">
-                @if (!isDailyCollectionLoading) { <mat-icon>download</mat-icon> } @else { <mat-spinner diameter="20" class="btn-spinner"></mat-spinner> }
+
+          <div class="filter-panel">
+            <div class="form-container form-container--daily">
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>Collection Date *</mat-label>
+                <input matInput [matDatepicker]="pickerCollection" [(ngModel)]="dailyCollectionForm.date" class="tabular-nums">
+                <mat-datepicker-toggle matIconSuffix [for]="pickerCollection"></mat-datepicker-toggle>
+                <mat-datepicker #pickerCollection></mat-datepicker>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>Branch (Optional)</mat-label>
+                <mat-select [(ngModel)]="dailyCollectionForm.branchId">
+                  <mat-option [value]="null">All branches</mat-option>
+                  @for (branch of branches; track branch.id) {
+                    <mat-option [value]="branch.id">{{ branch.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button mat-flat-button color="primary" class="download-btn action-button-with-spinner" (click)="downloadDailyCollection()" [disabled]="isDailyCollectionLoading || !dailyCollectionForm.date">
+                @if (!isDailyCollectionLoading) { <mat-icon>download</mat-icon> } @else { <mat-spinner diameter="18" class="btn-spinner"></mat-spinner> }
                 <span>{{ isDailyCollectionLoading ? 'Generating...' : 'Download PDF' }}</span>
               </button>
             </div>

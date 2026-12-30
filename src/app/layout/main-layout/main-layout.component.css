@@ -1,12 +1,21 @@
 :host {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.shell-header {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 100;
 }
 
 .app-sidenav-container {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
+  background-color: var(--color-page);
 }
 
 .app-sidenav {
@@ -15,30 +24,42 @@
   background-color: var(--color-surface);
 }
 
+.app-sidenav.mat-drawer-opened {
+  box-shadow: var(--shadow-popover);
+}
+
+.entity-detail-drawer {
+  width: min(620px, 100vw);
+  border-left: 1px solid var(--color-border);
+  background-color: var(--color-page);
+}
+
+.entity-detail-drawer.mat-drawer-opened {
+  box-shadow: var(--shadow-popover);
+}
+
 .app-main-content {
   background-color: var(--color-page);
-  display: flex;
-  flex-direction: column;
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .content-wrapper {
-  padding: 14px 18px 24px;
-  flex: 1 0 auto;
+  padding: 10px 14px 10px;
   min-width: 0;
   box-sizing: border-box;
 }
 
-app-footer {
+.shell-footer {
   flex: 0 0 auto;
   position: relative;
-  z-index: 1;
+  z-index: 100;
 }
 
 /* Keep the mobile gutter compact without removing the page's safe edge. */
 @media (max-width: 599px) {
   .content-wrapper {
-    padding: 12px;
+    padding: 10px;
   }
 }

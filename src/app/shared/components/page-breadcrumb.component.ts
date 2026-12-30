@@ -1,8 +1,9 @@
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationHistoryService } from '../../core/services/navigation-history.service';
 
 interface BreadcrumbItem {
   label: string;
@@ -14,12 +15,14 @@ interface BreadcrumbItem {
   standalone: true,
   imports: [RouterLink, MatIconModule],
   templateUrl: './page-breadcrumb.component.html',
-  styleUrls: ['./page-breadcrumb.component.css']
+  styleUrls: ['./page-breadcrumb.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PageBreadcrumbComponent {
   readonly currentLabel = input<string | null>(null);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly navHistory = inject(NavigationHistoryService);
   private readonly currentUrl = signal(this.router.url);
 
   readonly items = computed(() => {
@@ -29,10 +32,34 @@ export class PageBreadcrumbComponent {
     return crumbs.map((crumb, index) => index === crumbs.length - 1 ? { ...crumb, label: override } : crumb);
   });
 
+  readonly isDashboard = computed(() => {
+    const path = this.currentUrl().split('?')[0].split('#')[0].split('/').filter(Boolean).join('/');
+    return path === '' || path === 'dashboard';
+  });
+
+  readonly fallbackBackUrl = computed(() => {
+    const crumbs = this.items();
+    for (let i = crumbs.length - 2; i >= 0; i--) {
+      const link = crumbs[i].link;
+      if (link) return link;
+    }
+    return '/dashboard';
+  });
+
+  readonly showBackButton = computed(() => {
+    if (this.isDashboard()) return false;
+    const hasParentCrumb = this.items().length > 1;
+    return hasParentCrumb || this.navHistory.canGoBack();
+  });
+
   constructor() {
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef))
       .subscribe(event => this.currentUrl.set(event.urlAfterRedirects));
+  }
+
+  onBack(): void {
+    this.navHistory.goBack(this.fallbackBackUrl());
   }
 
   private resolveCrumbs(url: string): BreadcrumbItem[] {

@@ -1,167 +1,227 @@
-<div class="page-container app-page">
+<div class="vtable-page app-page">
   <div class="app-page-toolbar">
     <app-page-breadcrumb></app-page-breadcrumb>
     <div class="app-page-actions">
-      @if (customerIdFilter) {
-        <button mat-stroked-button (click)="clearCustomerFilter()">Clear customer filter</button>
+      @if (customerIdFilter()) {
+        <button mat-stroked-button type="button" (click)="clearCustomerFilter()">Clear customer filter</button>
       }
-      <button mat-flat-button color="primary" (click)="openCreateLoanDialog()">
+      <button mat-flat-button color="primary" type="button" (click)="openCreateLoanDialog()">
         <mat-icon>add</mat-icon>
         New Loan
       </button>
     </div>
   </div>
 
-  <mat-card class="table-card">
-    <div class="table-header-bar">
-      <div class="record-count">{{ dataSource.filteredData.length }} loans</div>
-    </div>
+  <div class="vtable-card loans-vtable">
+    <div class="vtable-x-scroll">
+      <div class="vtable-inner" role="table" aria-label="Loans" [attr.aria-rowcount]="filteredRows().length + 2">
+        <!-- 2-Row Sticky Header (outside virtual scroll viewport) -->
+        <div class="vtable-head-group" role="rowgroup">
+          <div class="vtable-head-row" role="row">
+            <div class="vtable-th vtable-th--center" role="columnheader">#</div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'loanNumber' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('loanNumber')">
+                Loan No.
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'customerName' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('customerName')">
+                Customer
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'principal' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('principal')">
+                Principal
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'collected' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('collected')">
+                Collected
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'balance' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('balance')">
+                Balance
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'dailyDue' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('dailyDue')">
+                Daily Due
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'startDate' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('startDate')">
+                Start
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'endDate' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('endDate')">
+                End
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th vtable-th--center" role="columnheader">Progress</div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'statusLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('statusLabel')">
+                Status
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th vtable-th--center" role="columnheader" aria-label="Actions"></div>
+          </div>
 
-    <div class="table-container">
+          <div class="vtable-filter-row" role="row">
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader">
+              <input
+                type="search"
+                class="unified-filter-input"
+                placeholder="Search loan..."
+                aria-label="Filter by loan number"
+                [value]="loanNumberFilter()"
+                (input)="onTextFilterInput('loanNumberFilter', $event)">
+            </div>
+            <div class="vtable-filter-cell" role="columnheader">
+              <input
+                type="search"
+                class="unified-filter-input"
+                placeholder="Search customer..."
+                aria-label="Filter by customer name"
+                [value]="customerNameFilter()"
+                (input)="onTextFilterInput('customerNameFilter', $event)">
+            </div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader">
+              <input
+                type="text"
+                class="unified-filter-input"
+                list="loan-status-options"
+                placeholder="Any"
+                aria-label="Filter by loan status"
+                [value]="statusFilter()"
+                (input)="onStatusFilterInput($event)">
+            </div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+          </div>
+        </div>
 
-      <table mat-table [dataSource]="dataSource" matSort class="full-width-table bordered-table">
-        
-
-
-        <!-- Loan Number Column -->
-        <ng-container matColumnDef="loanNumber">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Loan No. </th>
-          <td mat-cell *matCellDef="let row"> <strong>{{row.loanNumber}}</strong> </td>
-        </ng-container>
-
-        <!-- Customer Name Column -->
-        <ng-container matColumnDef="customerName">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Customer </th>
-          <td mat-cell *matCellDef="let row">
-            <div class="name-cell">
-              <div class="avatar">{{ row.customer?.fullName ? row.customer?.fullName.charAt(0).toUpperCase() : 'U' }}</div>
-              <div class="name-details">
-                <span class="main-text">{{ row.customer?.fullName || (row.customerId ? 'Customer #' + row.customerId : 'Customer details unavailable') }}</span>
+        <!-- Virtual Scroll Body -->
+        <div class="vtable-body-wrap">
+          <cdk-virtual-scroll-viewport
+            [itemSize]="38"
+            class="vtable-viewport"
+            role="rowgroup"
+            aria-label="Loan rows">
+            <div
+              class="vtable-row"
+              [class.vtable-row--selected]="entityDrawer.activeLoanId() === row.loanId"
+              role="row"
+              *cdkVirtualFor="let row of filteredRows(); let i = index; trackBy: trackByLoanId">
+              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell">{{ i + 1 }}</div>
+              <div class="vtable-td tabular-nums" role="cell">
+                @if (row.loanId > 0) {
+                  <a class="vtable-link truncate" [routerLink]="['/loans', row.loanId]" (click)="openLoanDrawer(row.loanId, $event)">{{ row.loanNumber }}</a>
+                } @else {
+                  <span class="truncate">{{ row.loanNumber }}</span>
+                }
+              </div>
+              <div class="vtable-td" role="cell">
+                @if (row.customerId) {
+                  <a class="vtable-link truncate" [routerLink]="['/customers', row.customerId]" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.customerName }}</a>
+                } @else {
+                  <span class="truncate text-muted">{{ row.customerName }}</span>
+                }
+              </div>
+              <div class="vtable-td vtable-td--right tabular-nums" role="cell">{{ row.principalFormatted }}</div>
+              <div class="vtable-td vtable-td--right tabular-nums text-success" role="cell">{{ row.collectedFormatted }}</div>
+              <div class="vtable-td vtable-td--right tabular-nums font-medium" role="cell">{{ row.balanceFormatted }}</div>
+              <div class="vtable-td vtable-td--right tabular-nums text-muted" role="cell">{{ row.dailyDueFormatted }}</div>
+              <div class="vtable-td tabular-nums text-muted truncate" role="cell">{{ row.startDate }}</div>
+              <div class="vtable-td tabular-nums text-muted truncate" role="cell">{{ row.endDate }}</div>
+              <div class="vtable-td vtable-td--center tabular-nums text-muted truncate" role="cell">{{ row.dayProgress || '—' }}</div>
+              <div class="vtable-td" role="cell">
+                <span class="status-pill status-pill--dot" [ngClass]="'status-pill--' + row.statusTone">
+                  {{ row.statusLabel }}
+                </span>
+              </div>
+              <div class="vtable-td vtable-td--center" role="cell">
+                <button
+                  type="button"
+                  class="vtable-row-btn"
+                  [matMenuTriggerFor]="menu"
+                  [attr.aria-label]="'Actions for loan ' + row.loanNumber">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #menu="matMenu">
+                  <button mat-menu-item type="button" (click)="openLoanDrawer(row.loanId)">
+                    <mat-icon>visibility</mat-icon>
+                    <span>View Details</span>
+                  </button>
+                </mat-menu>
               </div>
             </div>
-          </td>
-        </ng-container>
+          </cdk-virtual-scroll-viewport>
 
-        <!-- Loan Amount Column -->
-        <ng-container matColumnDef="loanAmount">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Principal </th>
-          <td mat-cell *matCellDef="let row"> {{row.loanAmount | currency:'INR':'symbol':'1.2-2'}} </td>
-        </ng-container>
-
-        <!-- Balance Amount Column -->
-        <ng-container matColumnDef="balanceAmount">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Balance </th>
-          <td mat-cell *matCellDef="let row"> {{row.balanceAmount | currency:'INR':'symbol':'1.2-2'}} </td>
-        </ng-container>
-        
-        <!-- Start Date Column -->
-        <ng-container matColumnDef="startDate">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Start Date </th>
-          <td mat-cell *matCellDef="let row"> {{row.startDate | date}} </td>
-        </ng-container>
-
-        <!-- Status Column -->
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Status </th>
-          <td mat-cell *matCellDef="let row">
-            <span class="status-badge" [class.active]="!row.isClosed" [class.inactive]="row.isClosed">
-              <span class="dot"></span>
-              {{row.isClosed ? 'Closed' : 'Active'}}
-            </span>
-          </td>
-        </ng-container>
-
-        <!-- Actions Column -->
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef class="action-cell"></th>
-          <td mat-cell *matCellDef="let row" class="action-cell">
-            <button mat-icon-button (click)="$event.stopPropagation()" [matMenuTriggerFor]="menu">
-              <mat-icon>more_vert</mat-icon>
-            </button>
-            <mat-menu #menu="matMenu">
-              <button mat-menu-item [routerLink]="['/loans', row.loanId]">
-                <mat-icon>visibility</mat-icon>
-                <span>View Details</span>
+          @if (isLoading()) {
+            <div class="loading-shade" role="status" aria-label="Loading loans">
+              <mat-spinner diameter="36"></mat-spinner>
+            </div>
+          } @else if (hasError()) {
+            <div class="vtable-empty" role="alert">
+              <mat-icon color="warn">error_outline</mat-icon>
+              <strong>Unable to Load Loans</strong>
+              <span>{{ errorMessage() || 'An unexpected network error occurred while loading loan records.' }}</span>
+              <button mat-stroked-button color="primary" type="button" (click)="loadLoans()">
+                <mat-icon>refresh</mat-icon>
+                Retry
               </button>
-            </mat-menu>
-          </td>
-        </ng-container>
-
-
-
-
-
-        <!-- Loan Number Filter Row -->
-        <ng-container matColumnDef="loanNumberFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
-            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-              <mat-icon matPrefix>search</mat-icon>
-              <input matInput (keyup)="applyFilter('loanNumber', $event)" placeholder="Search Loan No.">
-            </mat-form-field>
-          </th>
-        </ng-container>
-
-        <!-- Customer Name Filter Row -->
-        <ng-container matColumnDef="customerNameFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell">
-            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-              <mat-icon matPrefix>search</mat-icon>
-              <input matInput (keyup)="applyFilter('customerName', $event)" placeholder="Search Name">
-            </mat-form-field>
-          </th>
-        </ng-container>
-
-        <!-- Other Filter Rows (Empty) -->
-        <ng-container matColumnDef="loanAmountFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell"></th>
-        </ng-container>
-        <ng-container matColumnDef="balanceAmountFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell"></th>
-        </ng-container>
-        <ng-container matColumnDef="startDateFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell"></th>
-        </ng-container>
-        <ng-container matColumnDef="statusFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell"></th>
-        </ng-container>
-
-        <!-- Actions Filter Row -->
-        <ng-container matColumnDef="actionsFilter">
-          <th mat-header-cell *matHeaderCellDef class="search-header-cell"></th>
-        </ng-container>
-
-
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-header-row *matHeaderRowDef="filterColumns" class="search-row"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="element-row clickable-row" [routerLink]="['/loans', row.loanId]"></tr>
-
-        <!-- Row shown when there is no matching data or on error. -->
-        <tr class="mat-row" *matNoDataRow>
-          <td class="mat-cell no-data-cell" colspan="7">
-            @if (!isLoading) {
-              @if (hasError) {
-                <div class="empty-state error-state">
-                  <mat-icon class="empty-icon error-icon" color="warn">error_outline</mat-icon>
-                  <h3>Unable to Load Loans</h3>
-                  <p>{{ errorMessage || 'An unexpected network error occurred while loading loan records.' }}</p>
-                  <button mat-stroked-button color="primary" class="retry-btn" (click)="loadLoans()">
-                    <mat-icon>refresh</mat-icon>
-                    Retry
-                  </button>
-                </div>
-              } @else {
-                <div class="empty-state">
-                  <mat-icon class="empty-icon">account_balance_wallet</mat-icon>
-                  <h3>No Loans Found</h3>
-                  <p>Try adjusting your search filters.</p>
-                </div>
-              }
-            }
-          </td>
-        </tr>
-      </table>
+            </div>
+          } @else if (filteredRows().length === 0) {
+            <div class="vtable-empty">
+              <mat-icon>account_balance_wallet</mat-icon>
+              <strong>No Loans Found</strong>
+              <span>Try adjusting your search filters.</span>
+            </div>
+          }
+        </div>
+      </div>
     </div>
 
-    <mat-paginator [pageSizeOptions]="[10, 25, 100]" aria-label="Select page of loans"></mat-paginator>
-  </mat-card>
+    <div class="vtable-footer">
+      <div class="vtable-footer-stats">
+        <span class="vtable-footer-stat tabular-nums">
+          Showing <strong>{{ filteredRows().length | number }}</strong> of <strong>{{ allRows().length | number }}</strong> loans
+        </span>
+        <span aria-hidden="true">·</span>
+        <span class="vtable-footer-stat tabular-nums">
+          Total Outstanding <strong>{{ totalOutstandingFormatted() }}</strong>
+        </span>
+      </div>
+      @if (hasActiveFilters()) {
+        <button mat-button type="button" class="vtable-action-pill" (click)="resetFilters()">Clear filters</button>
+      }
+    </div>
+  </div>
+
+  <datalist id="loan-status-options">
+    <option value="Any"></option>
+    <option value="Green"></option>
+    <option value="Yellow"></option>
+    <option value="Red"></option>
+    <option value="Active"></option>
+    <option value="Closed"></option>
+  </datalist>
 </div>

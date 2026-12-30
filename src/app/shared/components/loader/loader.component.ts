@@ -1,27 +1,25 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { LoaderService } from '../../../core/services/loader.service';
 
 @Component({
   selector: 'app-loader',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule],
+  imports: [MatProgressSpinnerModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loaderService.isLoading()) {
-      <div class="global-loader-overlay">
-        <mat-spinner diameter="50"></mat-spinner>
+      <div class="global-loader-overlay" role="status" aria-live="polite" aria-label="Loading">
+        <mat-spinner diameter="40"></mat-spinner>
       </div>
     }
   `,
   styles: [`
     .global-loader-overlay {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(255, 255, 255, 0.7);
+      inset: 0;
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(1px);
       z-index: 9999;
       display: flex;
       align-items: center;
@@ -30,5 +28,5 @@ import { LoaderService } from '../../../core/services/loader.service';
   `]
 })
 export class LoaderComponent {
-  loaderService = inject(LoaderService);
+  readonly loaderService = inject(LoaderService);
 }

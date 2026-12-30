@@ -1,330 +1,237 @@
-<div class="page-container app-page">
-
+<div class="vtable-page app-page">
   <div class="app-page-toolbar">
     <app-page-breadcrumb></app-page-breadcrumb>
     <div class="app-page-actions">
-      <button mat-flat-button color="primary" class="btn-primary-add" (click)="openCreateCustomerDialog()">
+      <div class="toolbar-chips" aria-label="Customer counts">
+        <span class="toolbar-meta-chip">Total <strong class="tabular-nums">{{ isLoading() ? '—' : (totalCount() | number) }}</strong></span>
+        <span class="toolbar-meta-chip">Active <strong class="tabular-nums">{{ isLoading() ? '—' : (activeCount() | number) }}</strong></span>
+        <span class="toolbar-meta-chip">With Loans <strong class="tabular-nums">{{ isLoading() ? '—' : (withLoansCount() | number) }}</strong></span>
+      </div>
+      <button mat-icon-button type="button" (click)="loadCustomers()" aria-label="Refresh customers" title="Refresh list">
+        <mat-icon>refresh</mat-icon>
+      </button>
+      <button mat-flat-button color="primary" type="button" (click)="openCreateCustomerDialog()">
         <mat-icon>add</mat-icon>
-        Add Customer
+        New Customer
       </button>
-      <button mat-icon-button [matMenuTriggerFor]="headerMoreMenu" aria-label="More options">
-        <mat-icon>more_horiz</mat-icon>
-      </button>
-      <mat-menu #headerMoreMenu="matMenu">
-        <button mat-menu-item (click)="loadCustomers()">
-          <mat-icon>refresh</mat-icon>
-          <span>Refresh List</span>
-        </button>
-        <button mat-menu-item (click)="resetFilters()">
-          <mat-icon>filter_alt_off</mat-icon>
-          <span>Reset Filters</span>
-        </button>
-      </mat-menu>
     </div>
   </div>
 
-  <!-- ── SUMMARY KPI CARDS ROW ────────────────────────────────── -->
-  <div class="kpi-cards-row">
-
-    <!-- Card 1: Total Customers -->
-    <mat-card class="kpi-card">
-      <mat-card-content class="kpi-card-content">
-        <div class="kpi-icon-wrap kpi-blue">
-          <mat-icon>groups</mat-icon>
-        </div>
-        <div class="kpi-info">
-          <div class="kpi-value">{{ isLoading ? '—' : (dataSource.data.length | number) }}</div>
-          <div class="kpi-label">Total Customers</div>
-          <div class="kpi-trend"><span>Current records</span></div>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Card 2: Active Customers -->
-    <mat-card class="kpi-card">
-      <mat-card-content class="kpi-card-content">
-        <div class="kpi-icon-wrap kpi-green">
-          <mat-icon>person</mat-icon>
-        </div>
-        <div class="kpi-info">
-          <div class="kpi-value">{{ isLoading ? '—' : (activeCustomersCount | number) }}</div>
-          <div class="kpi-label">Active Customers</div>
-          <div class="kpi-trend"><span>Based on customer status</span></div>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Card 3: Pending KYC -->
-    <mat-card class="kpi-card">
-      <mat-card-content class="kpi-card-content">
-        <div class="kpi-icon-wrap kpi-amber">
-          <mat-icon>person_search</mat-icon>
-        </div>
-        <div class="kpi-info">
-          <div class="kpi-value">{{ isLoading ? '—' : (pendingKycCount | number) }}</div>
-          <div class="kpi-label">Pending KYC</div>
-          <div class="kpi-trend"><span>Missing ID proof number</span></div>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Card 4: Overdue Customers -->
-    <mat-card class="kpi-card">
-      <mat-card-content class="kpi-card-content">
-        <div class="kpi-icon-wrap kpi-pink">
-          <mat-icon>person_outline</mat-icon>
-        </div>
-        <div class="kpi-info">
-          <div class="kpi-value">{{ isLoading ? '—' : (noActiveLoanCount | number) }}</div>
-          <div class="kpi-label">No Active Loan</div>
-          <div class="kpi-trend"><span>Customers without an open loan</span></div>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-  </div>
-
-  <!-- ── SEARCH & FILTER TOOLBAR ─────────────────────────────── -->
-  <mat-card class="filter-card">
-    <div class="filter-toolbar">
-      
-      <!-- Search Box -->
-      <mat-form-field appearance="outline" class="filter-search-field" subscriptSizing="dynamic">
-        <mat-icon matPrefix class="search-prefix-icon">search</mat-icon>
-        <input matInput [ngModel]="searchQuery" (input)="onSearchInput($any($event.target).value)" (keyup.enter)="applyFilters()" placeholder="Search name, mobile, or ID">
-        @if (searchQuery) {
-          <button mat-icon-button matSuffix (click)="onSearchInput('')" class="search-clear-btn" aria-label="Clear search">
-            <mat-icon>close</mat-icon>
-          </button>
-        }
-      </mat-form-field>
-
-      <!-- Branch Dropdown -->
-      <mat-form-field appearance="outline" class="filter-select-field branch-select-field" subscriptSizing="dynamic">
-        <mat-select [(ngModel)]="selectedBranch" placeholder="All Branches">
-          <mat-option value="">All Branches</mat-option>
-          @for (branch of branches; track branch.id) {
-            <mat-option [value]="branch.id.toString()">{{ branch.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <!-- Customer Type Dropdown -->
-      <mat-form-field appearance="outline" class="filter-select-field type-select-field" subscriptSizing="dynamic">
-        <mat-select [(ngModel)]="selectedCustomerType" placeholder="All Customer Types">
-          <mat-option value="">All Customer Types</mat-option>
-          <mat-option value="Individual">Individual</mat-option>
-          <mat-option value="Self Employed">Self Employed</mat-option>
-          <mat-option value="Business">Business</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <!-- Status Dropdown -->
-      <mat-form-field appearance="outline" class="filter-select-field status-select-field" subscriptSizing="dynamic">
-        <mat-select [(ngModel)]="selectedStatus" placeholder="All Status">
-          <mat-option value="">All Status</mat-option>
-          <mat-option value="Active">Active</mat-option>
-          <mat-option value="Pending KYC">Pending KYC</mat-option>
-          <mat-option value="Closed">Closed</mat-option>
-          <mat-option value="Inactive">Inactive</mat-option>
-          <mat-option value="No Loan">No Loan</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <!-- Datepicker Field -->
-      <mat-form-field appearance="outline" class="filter-date-field" subscriptSizing="dynamic">
-        <input matInput [matDatepicker]="datePicker" [(ngModel)]="selectedDate" placeholder="Date" readonly (click)="datePicker.open()">
-        <mat-datepicker-toggle matSuffix [for]="datePicker"></mat-datepicker-toggle>
-        <mat-datepicker #datePicker></mat-datepicker>
-      </mat-form-field>
-
-      <!-- Actions Group -->
-      <div class="filter-actions-group">
-        <button mat-stroked-button class="btn-reset" (click)="resetFilters()" [disabled]="activeFiltersCount === 0" title="Reset all filters">
-          <mat-icon>rotate_left</mat-icon>
-          <span>Reset</span>
-        </button>
-
-        <button mat-flat-button color="primary" class="btn-apply" (click)="applyFilters()">
-          <mat-icon>filter_alt</mat-icon>
-          <span>Apply</span>
-        </button>
-      </div>
-
-    </div>
-
-    <!-- Active Filters Badge / Chips Row -->
-    @if (activeFiltersCount > 0) {
-    <div class="active-filters-bar">
-      <span class="active-filters-label">Active Filters ({{ activeFiltersCount }}):</span>
-      
-      @if (searchQuery) {
-        <span class="filter-chip">
-          Query: "{{ searchQuery }}"
-          <mat-icon class="chip-remove" (click)="searchQuery=''; applyFilters()">close</mat-icon>
-        </span>
-      }
-
-      @if (selectedBranch) {
-        <span class="filter-chip">
-          Branch: {{ getSelectedBranchName() }}
-          <mat-icon class="chip-remove" (click)="selectedBranch=''; applyFilters()">close</mat-icon>
-        </span>
-      }
-
-      @if (selectedCustomerType) {
-        <span class="filter-chip">
-          Type: {{ selectedCustomerType }}
-          <mat-icon class="chip-remove" (click)="selectedCustomerType=''; applyFilters()">close</mat-icon>
-        </span>
-      }
-
-      @if (selectedStatus) {
-        <span class="filter-chip">
-          Status: {{ selectedStatus }}
-          <mat-icon class="chip-remove" (click)="selectedStatus=''; applyFilters()">close</mat-icon>
-        </span>
-      }
-
-      @if (selectedDate) {
-        <span class="filter-chip">
-          Date: {{ selectedDate | date:'shortDate' }}
-          <mat-icon class="chip-remove" (click)="selectedDate=null; applyFilters()">close</mat-icon>
-        </span>
-      }
-
-      <button mat-button class="btn-clear-all" (click)="resetFilters()">Clear All</button>
-    </div>
-    }
-  </mat-card>
-
-  <!-- ── CUSTOMERS TABLE ─────────────────────────────────────── -->
-  <mat-card class="table-card">
-    
-    @if (isLoading) {
-      <div class="loading-shade">
-        <mat-spinner diameter="40"></mat-spinner>
-      </div>
-    }
-
-    <div class="table-container">
-      <table mat-table [dataSource]="dataSource" matSort class="full-width-table customers-table">
-
-        <!-- Actions Column (Left side matching design spec) -->
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef class="action-header-cell"> Actions </th>
-          <td mat-cell *matCellDef="let row" class="action-cell">
-            <button mat-icon-button (click)="$event.stopPropagation()" [matMenuTriggerFor]="rowMenu" (menuOpened)="onMenuOpened(row)" (menuClosed)="onMenuClosed()" class="row-menu-btn" [class.active-menu-btn]="activeMenuRowId === row.customerId">
-              <mat-icon>more_vert</mat-icon>
-            </button>
-            <mat-menu #rowMenu="matMenu" class="custom-action-menu">
-              <button mat-menu-item [routerLink]="['/customers', row.customerId]">
-                <mat-icon>visibility</mat-icon>
-                <span>View Customer</span>
+  <div class="vtable-card customers-vtable">
+    <div class="vtable-x-scroll">
+      <div class="vtable-inner" role="table" aria-label="Customers" [attr.aria-rowcount]="filteredRows().length + 2">
+        <!-- 2-Row Sticky Header (outside virtual scroll viewport) -->
+        <div class="vtable-head-group" role="rowgroup">
+          <div class="vtable-head-row" role="row">
+            <div class="vtable-th vtable-th--center" role="columnheader">#</div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'idCode' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('idCode')">
+                Customer ID
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
-              <button mat-menu-item (click)="viewLoanHistory(row)">
-                <mat-icon>history</mat-icon>
-                <span>View Loan History</span>
+            </div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'fullName' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('fullName')">
+                Customer Name
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
-              <button mat-menu-item (click)="openCreateLoanForCustomer(row)">
-                <mat-icon>account_balance_wallet</mat-icon>
-                <span>Add New Loan</span>
+            </div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'formattedMobile' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('formattedMobile')">
+                Mobile Number
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
-            </mat-menu>
-          </td>
-        </ng-container>
+            </div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'typeLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('typeLabel')">
+                Type
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'loanStatusLabel' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('loanStatusLabel')">
+                Loan Status
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th vtable-th--right" role="columnheader" [attr.aria-sort]="sortKey() === 'outstanding' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('outstanding')">
+                Outstanding
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th" role="columnheader" [attr.aria-sort]="sortKey() === 'createdAt' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" class="vtable-sort-btn" (click)="toggleSort('createdAt')">
+                Created
+                <span class="vtable-sort-glyph" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vtable-th vtable-th--center" role="columnheader" aria-label="Actions"></div>
+          </div>
 
-        <!-- Row Index Column (#) -->
-        <ng-container matColumnDef="index">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header class="index-col"> # </th>
-          <td mat-cell *matCellDef="let row; let i = index" class="index-col"> {{ i + 1 }} </td>
-        </ng-container>
+          <div class="vtable-filter-row" role="row">
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader">
+              <input
+                type="search"
+                class="unified-filter-input"
+                placeholder="ID..."
+                aria-label="Filter by customer ID"
+                [value]="idFilter()"
+                (input)="onTextFilterInput('idFilter', $event)">
+            </div>
+            <div class="vtable-filter-cell" role="columnheader">
+              <input
+                type="search"
+                class="unified-filter-input"
+                placeholder="Search name..."
+                aria-label="Filter by customer name"
+                [value]="nameFilter()"
+                (input)="onTextFilterInput('nameFilter', $event)">
+            </div>
+            <div class="vtable-filter-cell" role="columnheader">
+              <input
+                type="search"
+                class="unified-filter-input"
+                placeholder="Search mobile..."
+                aria-label="Filter by mobile number"
+                [value]="mobileFilter()"
+                (input)="onTextFilterInput('mobileFilter', $event)">
+            </div>
+            <div class="vtable-filter-cell" role="columnheader">
+              <input
+                type="text"
+                class="unified-filter-input"
+                list="customer-type-options"
+                placeholder="Any"
+                aria-label="Filter by customer type"
+                [value]="selectedCustomerType()"
+                (input)="onOptionFilterInput('selectedCustomerType', $event)">
+            </div>
+            <div class="vtable-filter-cell" role="columnheader">
+              <input
+                type="text"
+                class="unified-filter-input"
+                list="customer-status-options"
+                placeholder="Any"
+                aria-label="Filter by loan status"
+                [value]="selectedStatus()"
+                (input)="onOptionFilterInput('selectedStatus', $event)">
+            </div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+            <div class="vtable-filter-cell" role="columnheader"></div>
+          </div>
+        </div>
 
-        <!-- Customer ID Column -->
-        <ng-container matColumnDef="customerId">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Customer ID </th>
-          <td mat-cell *matCellDef="let row">
-            <span class="code-text">{{ row.customerId | customerCode }}</span>
-          </td>
-        </ng-container>
-
-        <!-- Customer Name Column -->
-        <ng-container matColumnDef="fullName">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Customer Name </th>
-          <td mat-cell *matCellDef="let row">
-            <a class="cust-name-link" [routerLink]="['/customers', row.customerId]">{{ row.fullName }}</a>
-          </td>
-        </ng-container>
-
-        <!-- Mobile Number Column -->
-        <ng-container matColumnDef="mobileNumber">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Mobile Number </th>
-          <td mat-cell *matCellDef="let row" class="mobile-col"> {{ row.mobileNumber | phoneFormat }} </td>
-        </ng-container>
-
-        <!-- Customer Type Column -->
-        <ng-container matColumnDef="customerType">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Customer Type </th>
-          <td mat-cell *matCellDef="let row"> {{ getCustomerType(row) }} </td>
-        </ng-container>
-
-        <!-- Loan Status Column -->
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header> Loan Status </th>
-          <td mat-cell *matCellDef="let row">
-            <span class="spec-status-chip"
-                  [class.spec-chip--active]="getCustomerLoanStatus(row) === 'Active'"
-                  [class.spec-chip--overdue]="getCustomerLoanStatus(row) === 'Overdue'"
-                  [class.spec-chip--pending]="getCustomerLoanStatus(row) === 'Pending KYC'"
-                  [class.spec-chip--closed]="getCustomerLoanStatus(row) === 'Closed'"
-                  [class.spec-chip--inactive]="getCustomerLoanStatus(row) === 'Inactive'"
-                  [class.spec-chip--no-loan]="getCustomerLoanStatus(row) === 'No Loan'">
-              {{ getCustomerLoanStatus(row) }}
-            </span>
-          </td>
-        </ng-container>
-
-        <!-- Outstanding Column -->
-        <ng-container matColumnDef="outstanding">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header class="amount-col"> Outstanding (₹) </th>
-          <td mat-cell *matCellDef="let row" class="amount-col font-medium">
-            ₹ {{ getCustomerOutstanding(row) | number:'1.0-0' }}
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="element-row clickable-row" [class.active-menu-row]="activeMenuRowId === row.customerId"></tr>
-
-        <!-- Empty or Error State -->
-        <tr class="mat-row" *matNoDataRow>
-          <td class="mat-cell no-data-cell" colspan="8">
-            @if (!isLoading) {
-              @if (hasError) {
-                <div class="empty-state error-state">
-                  <mat-icon class="empty-icon error-icon" color="warn">error_outline</mat-icon>
-                  <h3>Unable to Load Customers</h3>
-                  <p>{{ errorMessage || 'An unexpected network error occurred while loading customer records.' }}</p>
-                  <button mat-stroked-button color="primary" class="retry-btn" (click)="loadCustomers()">
-                    <mat-icon>refresh</mat-icon>
-                    Retry
+        <!-- Virtual Scroll Body -->
+        <div class="vtable-body-wrap">
+          <cdk-virtual-scroll-viewport
+            [itemSize]="38"
+            class="vtable-viewport"
+            role="rowgroup"
+            aria-label="Customer rows">
+            <div
+              class="vtable-row"
+              [class.vtable-row--selected]="activeMenuRowId() === row.customerId || entityDrawer.activeCustomerId() === row.customerId"
+              role="row"
+              *cdkVirtualFor="let row of filteredRows(); let i = index; trackBy: trackByCustomerId">
+              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell">{{ i + 1 }}</div>
+              <div class="vtable-td tabular-nums truncate" role="cell">{{ row.idCode }}</div>
+              <div class="vtable-td" role="cell">
+                @if (row.customerId > 0) {
+                  <a class="vtable-link truncate" [routerLink]="['/customers', row.customerId]" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.fullName }}</a>
+                } @else {
+                  <span class="truncate text-muted">{{ row.fullName }}</span>
+                }
+              </div>
+              <div class="vtable-td tabular-nums truncate" role="cell">{{ row.formattedMobile }}</div>
+              <div class="vtable-td truncate" role="cell">{{ row.typeLabel }}</div>
+              <div class="vtable-td" role="cell">
+                <span class="status-pill status-pill--dot" [ngClass]="'status-pill--' + row.loanStatusTone">
+                  {{ row.loanStatusLabel }}
+                </span>
+              </div>
+              <div class="vtable-td vtable-td--right tabular-nums font-medium" role="cell">{{ row.outstandingFormatted }}</div>
+              <div class="vtable-td tabular-nums text-muted truncate" role="cell">{{ row.createdDate }}</div>
+              <div class="vtable-td vtable-td--center" role="cell">
+                <button
+                  type="button"
+                  class="vtable-row-btn"
+                  [matMenuTriggerFor]="rowMenu"
+                  (menuOpened)="onMenuOpened(row)"
+                  (menuClosed)="onMenuClosed()"
+                  [attr.aria-label]="'Actions for ' + row.fullName">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #rowMenu="matMenu">
+                  <button mat-menu-item type="button" (click)="openCustomerDrawer(row.customerId)">
+                    <mat-icon>visibility</mat-icon>
+                    <span>View Customer</span>
                   </button>
-                </div>
-              } @else {
-                <div class="empty-state">
-                  <mat-icon class="empty-icon">search_off</mat-icon>
-                  <h3>No Customers Found</h3>
-                  <p>Try adjusting your search query or filters.</p>
-                </div>
-              }
-            }
-          </td>
-        </tr>
+                  <button mat-menu-item type="button" (click)="viewLoanHistory(row)">
+                    <mat-icon>history</mat-icon>
+                    <span>View Loan History</span>
+                  </button>
+                  <button mat-menu-item type="button" (click)="openCreateLoanForCustomer(row)">
+                    <mat-icon>account_balance_wallet</mat-icon>
+                    <span>Add New Loan</span>
+                  </button>
+                </mat-menu>
+              </div>
+            </div>
+          </cdk-virtual-scroll-viewport>
 
-      </table>
+          @if (isLoading()) {
+            <div class="loading-shade" role="status" aria-label="Loading customers">
+              <mat-spinner diameter="36"></mat-spinner>
+            </div>
+          } @else if (hasError()) {
+            <div class="vtable-empty" role="alert">
+              <mat-icon color="warn">error_outline</mat-icon>
+              <strong>Unable to Load Customers</strong>
+              <span>{{ errorMessage() || 'An unexpected network error occurred while loading customer records.' }}</span>
+              <button mat-stroked-button color="primary" type="button" (click)="loadCustomers()">
+                <mat-icon>refresh</mat-icon>
+                Retry
+              </button>
+            </div>
+          } @else if (filteredRows().length === 0) {
+            <div class="vtable-empty">
+              <mat-icon>search_off</mat-icon>
+              <strong>No Customers Found</strong>
+              <span>Try adjusting your search query or filters.</span>
+            </div>
+          }
+        </div>
+      </div>
     </div>
 
-    <mat-paginator [pageSize]="10" [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons aria-label="Select page of customers"></mat-paginator>
+    <div class="vtable-footer">
+      <div class="vtable-footer-stats">
+        <span class="vtable-footer-stat tabular-nums">
+          Showing <strong>{{ filteredRows().length | number }}</strong> of <strong>{{ totalCount() | number }}</strong> customers
+        </span>
+      </div>
+      @if (hasActiveFilters()) {
+        <button mat-button type="button" class="vtable-action-pill" (click)="resetFilters()">Clear filters</button>
+      }
+    </div>
+  </div>
 
-  </mat-card>
-
+  <datalist id="customer-type-options">
+    <option value="Any"></option>
+    @for (option of typeOptions(); track option) {
+      <option [value]="option"></option>
+    }
+  </datalist>
+  <datalist id="customer-status-options">
+    <option value="Any"></option>
+    <option value="Active"></option>
+    <option value="Overdue"></option>
+    <option value="Pending KYC"></option>
+    <option value="Closed"></option>
+    <option value="Inactive"></option>
+    <option value="No Loan"></option>
+  </datalist>
 </div>

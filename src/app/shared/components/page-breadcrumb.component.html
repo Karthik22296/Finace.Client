@@ -1,4 +1,16 @@
 <nav class="app-breadcrumbs" aria-label="Breadcrumb">
+  @if (showBackButton()) {
+    <button
+      type="button"
+      class="breadcrumb-back-btn"
+      aria-label="Go back to previous screen"
+      title="Back"
+      (click)="onBack()">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon>
+      <span class="breadcrumb-back-label">Back</span>
+    </button>
+    <span class="breadcrumb-divider" aria-hidden="true"></span>
+  }
   <a routerLink="/dashboard" class="breadcrumb-home" aria-label="Go to dashboard">
     <mat-icon>home</mat-icon>
   </a>

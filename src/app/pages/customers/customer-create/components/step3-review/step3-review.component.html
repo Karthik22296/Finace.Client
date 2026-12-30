@@ -1,203 +1,209 @@
-<div style="display: contents;">
-        <!-- LEFT COLUMN: Form Section Cards -->
-        <div class="form-sections-col">
-          
-          <!-- 1. Personal Information -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-person">
-                <mat-icon>person</mat-icon>
-              </div>
-              <div class="header-text-with-action">
-                <mat-card-title>Personal Information</mat-card-title>
-                <button mat-stroked-button type="button" class="btn-edit-sec" (click)="editStep.emit(1)">
-                  <mat-icon>edit</mat-icon> Edit
-                </button>
-              </div>
-            </mat-card-header>
-            <mat-card-content class="section-card-body review-compact-body">
-              <div class="review-grid-pairs">
-                <div class="review-pair"><span class="r-lbl">Customer Type</span><span class="r-val">{{ f['customerType'] }}</span></div>
-                <div class="review-pair"><span class="r-lbl">Gender</span><span class="r-val">{{ f['gender'] }}</span></div>
-                
-                <div class="review-pair"><span class="r-lbl">Title</span><span class="r-val">{{ f['title'] }}</span></div>
-                <div class="review-pair"><span class="r-lbl">Mobile Number</span><span class="r-val">+91 {{ f['mobileNumber'] }}</span></div>
-                
-                <div class="review-pair"><span class="r-lbl">Full Name</span><span class="r-val">{{ f['fullName'] }}</span></div>
-                <div class="review-pair"><span class="r-lbl">Alternate Number</span><span class="r-val">{{ f['alternateNumber'] ? '+91 ' + f['alternateNumber'] : 'N/A' }}</span></div>
+<div class="wizard-col">
 
-                <div class="review-pair"><span class="r-lbl">Date of Birth</span><span class="r-val">{{ f['dateOfBirth'] | date:'dd MMM yyyy' }}</span></div>
-              </div>
-            </mat-card-content>
-          </mat-card>
+  <!-- Conditional Validity Banner -->
+  @if (customerForm.valid) {
+    <div class="review-banner review-banner--valid" role="status">
+      <mat-icon aria-hidden="true">check_circle</mat-icon>
+      <div>
+        <strong class="review-banner-title">Ready to save</strong>
+        <p class="review-banner-text">All required details are complete. Review below and click Save Customer.</p>
+      </div>
+    </div>
+  } @else {
+    <div class="review-banner review-banner--warning" role="alert">
+      <mat-icon aria-hidden="true">warning_amber</mat-icon>
+      <div>
+        <strong class="review-banner-title">Action required</strong>
+        <p class="review-banner-text">Some required fields are missing or invalid. Use Edit to complete them before saving.</p>
+      </div>
+    </div>
+  }
 
-          <!-- 2. Address Details -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-red">
-                <mat-icon>location_on</mat-icon>
-              </div>
-              <div class="header-text-with-action">
-                <mat-card-title>Address Details</mat-card-title>
-                <button mat-stroked-button type="button" class="btn-edit-sec" (click)="editStep.emit(1)">
-                  <mat-icon>edit</mat-icon> Edit
-                </button>
-              </div>
-            </mat-card-header>
-            <mat-card-content class="section-card-body review-compact-body">
-              <div class="review-grid-2col">
-                <div class="review-pair"><span class="r-lbl">Address Line 1</span><span class="r-val">{{ f['addressLine1'] || 'N/A' }}</span></div>
-                <div class="review-pair"><span class="r-lbl">Address Line 2</span><span class="r-val">{{ f['addressLine2'] || 'N/A' }}</span></div>
-                <div class="review-pair"><span class="r-lbl">City / Town</span><span class="r-val">{{ f['city'] || 'N/A' }}</span></div>
-                <div class="review-pair"><span class="r-lbl">State</span><span class="r-val">{{ f['state'] || 'N/A' }}</span></div>
-                <div class="review-pair"><span class="r-lbl">Pincode</span><span class="r-val">{{ f['pincode'] || 'N/A' }}</span></div>
-              </div>
-            </mat-card-content>
-          </mat-card>
+  <!-- Unified Review Sheet -->
+  <article class="app-card review-sheet">
 
-          <!-- 3. Identification Document (KYC) -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-doc">
-                <mat-icon>assignment</mat-icon>
-              </div>
-              <div class="header-text-with-action">
-                <mat-card-title>Identification Document (KYC)</mat-card-title>
-                <button mat-stroked-button type="button" class="btn-edit-sec" (click)="editStep.emit(2)">
-                  <mat-icon>edit</mat-icon> Edit
-                </button>
-              </div>
-            </mat-card-header>
-            <mat-card-content class="section-card-body review-compact-body">
-              <div class="kyc-review-layout">
-                <div class="kyc-review-details">
-                  <div class="review-pair"><span class="r-lbl">ID Type</span><span class="r-val">{{ f['idType'] }}</span></div>
-                  <div class="review-pair"><span class="r-lbl">ID Number</span><span class="r-val">{{ f['idNumber'] ? ('•••• •••• ' + (f['idNumber'] | slice:-4)) : 'N/A' }}</span></div>
-                </div>
-                
-                @if (idProofFile) {
-                <div class="kyc-review-preview">
-                  <div class="doc-thumbnail-wrap review-thumbnail" aria-label="Document preview"><mat-icon>description</mat-icon><span>Document preview</span></div>
-                  <div class="kyc-file-info">
-                    <span class="file-name">{{ idProofFile.name }}</span>
-                    <span class="file-size">{{ idProofFile.size }}</span>
-                    <div class="file-status-badge uploaded-badge-small">
-                      <mat-icon class="check-icon">check_circle</mat-icon>
-                      <span>Ready to save</span>
-                    </div>
-                  </div>
-                </div>
-                }
-              </div>
-            </mat-card-content>
-          </mat-card>
+    <!-- Identity Header Row -->
+    <div class="review-identity">
+      <div class="review-identity-left">
+        <div class="review-avatar">
+          @if (profilePhotoUrl) {
+            <img [src]="profilePhotoUrl" alt="Customer profile preview" class="review-avatar-img">
+          } @else {
+            <mat-icon aria-hidden="true">person</mat-icon>
+          }
+        </div>
+        <div class="review-identity-meta">
+          <h2 class="review-name">{{ f.title }} {{ f.fullName || 'Unnamed Customer' }}</h2>
+          <div class="review-meta-tags">
+            @if (f.customerType) {
+              <span class="status-pill status-pill--neutral">{{ f.customerType }}</span>
+            }
+            @if (selectedBranchName) {
+              <span class="status-pill status-pill--neutral">{{ selectedBranchName }}</span>
+            }
+          </div>
+        </div>
+      </div>
 
-          <!-- Green Alert Card -->
-          <div class="success-alert-card">
-            <mat-icon class="success-icon">check_circle</mat-icon>
-            <div class="alert-content">
-              <h4>All required information is complete!</h4>
-              <p>Please review the details above. Click "Save Customer" to create the customer profile.</p>
+      <button mat-stroked-button type="button" class="btn-edit-inline" (click)="editStep.emit(1)">
+        <mat-icon>edit</mat-icon>
+        Edit Photo &amp; Details
+      </button>
+    </div>
+
+    <div class="review-divider"></div>
+
+    <!-- Personal Details -->
+    <section class="review-section" aria-labelledby="review-personal-title">
+      <div class="review-section-head">
+        <h3 id="review-personal-title" class="section-title">Personal Details</h3>
+        <button mat-button type="button" class="btn-edit-inline" (click)="editStep.emit(1)">
+          <mat-icon>edit</mat-icon>
+          Edit
+        </button>
+      </div>
+
+      <div class="review-grid">
+        <div class="info-group">
+          <span class="info-label">Customer Type</span>
+          <span class="info-value">{{ f.customerType || '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">Gender</span>
+          <span class="info-value">{{ f.gender || '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">Date of Birth</span>
+          <span class="info-value tabular-nums">{{ f.dateOfBirth ? (f.dateOfBirth | date:'dd MMM yyyy') : '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">Mobile Number</span>
+          <span class="info-value tabular-nums">{{ f.mobileNumber ? '+91 ' + f.mobileNumber : '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">Alternate Number</span>
+          <span class="info-value tabular-nums">{{ f.alternateNumber ? '+91 ' + f.alternateNumber : '—' }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="review-divider"></div>
+
+    <!-- Address & Branch -->
+    <section class="review-section" aria-labelledby="review-address-title">
+      <div class="review-section-head">
+        <h3 id="review-address-title" class="section-title">Address &amp; Branch</h3>
+        <button mat-button type="button" class="btn-edit-inline" (click)="editStep.emit(1)">
+          <mat-icon>edit</mat-icon>
+          Edit
+        </button>
+      </div>
+
+      <div class="review-grid">
+        <div class="info-group">
+          <span class="info-label">Address Line 1</span>
+          <span class="info-value">{{ f.addressLine1 || '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">Address Line 2</span>
+          <span class="info-value">{{ f.addressLine2 || '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">City / Town</span>
+          <span class="info-value">{{ f.city || '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">State</span>
+          <span class="info-value">{{ f.state || '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">Pincode</span>
+          <span class="info-value tabular-nums">{{ f.pincode || '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">Branch</span>
+          <span class="info-value">{{ selectedBranchName || '—' }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="review-divider"></div>
+
+    <!-- KYC Document -->
+    <section class="review-section" aria-labelledby="review-kyc-title">
+      <div class="review-section-head">
+        <h3 id="review-kyc-title" class="section-title">Identification Document (KYC)</h3>
+        <button mat-button type="button" class="btn-edit-inline" (click)="editStep.emit(2)">
+          <mat-icon>edit</mat-icon>
+          Edit
+        </button>
+      </div>
+
+      <div class="review-grid">
+        <div class="info-group">
+          <span class="info-label">ID Type</span>
+          <span class="info-value">{{ f.idType || '—' }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">ID Number</span>
+          <span class="info-value tabular-nums">{{ f.idNumber ? ('•••• •••• ' + (f.idNumber | slice:-4)) : '—' }}</span>
+        </div>
+      </div>
+
+      @if (idProofFile) {
+        <div class="review-doc-row">
+          <span class="icon-badge icon-badge--sm" aria-hidden="true">
+            <mat-icon>description</mat-icon>
+          </span>
+          <div class="review-doc-meta">
+            <span class="review-doc-name truncate">{{ idProofFile.name }}</span>
+            <span class="review-doc-size tabular-nums">{{ idProofFile.size }}</span>
+          </div>
+          <span class="status-pill status-pill--success">Ready</span>
+        </div>
+      } @else {
+        <p class="review-empty-note">No ID proof file attached.</p>
+      }
+    </section>
+
+    <div class="review-divider"></div>
+
+    <!-- Additional Documents -->
+    <section class="review-section" aria-labelledby="review-extra-docs-title">
+      <div class="review-section-head">
+        <h3 id="review-extra-docs-title" class="section-title">Additional Documents</h3>
+        <button mat-button type="button" class="btn-edit-inline" (click)="editStep.emit(2)">
+          <mat-icon>edit</mat-icon>
+          Edit
+        </button>
+      </div>
+
+      @if (additionalDocs.length === 0) {
+        <p class="review-empty-note">No additional documents added.</p>
+      } @else {
+        <div class="review-extra-list">
+          @for (doc of additionalDocs; track doc.id) {
+            <div class="review-doc-row">
+              <span class="icon-badge icon-badge--sm" aria-hidden="true">
+                <mat-icon>description</mat-icon>
+              </span>
+              <div class="review-doc-meta">
+                <span class="review-doc-name truncate">{{ doc.docType }}</span>
+                <span class="review-doc-size tabular-nums">
+                  {{ doc.file ? doc.file.name + ' · ' + doc.file.size : 'No file selected' }}
+                </span>
+              </div>
+              @if (doc.file) {
+                <span class="status-pill status-pill--success">Ready</span>
+              } @else {
+                <span class="status-pill status-pill--neutral">Empty</span>
+              }
             </div>
-          </div>
-
+          }
         </div>
+      }
+    </section>
 
-        <!-- RIGHT COLUMN: Sidebar Cards -->
-        <div class="sidebar-cards-col">
-          
-          <!-- 1. Customer Photo -->
-          <mat-card class="sidebar-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-person">
-                <mat-icon>person</mat-icon>
-              </div>
-              <div class="header-text-with-action">
-                <mat-card-title>Customer Photo</mat-card-title>
-                <button mat-stroked-button type="button" class="btn-edit-sec" (click)="editStep.emit(1)">
-                  <mat-icon>edit</mat-icon> Edit
-                </button>
-              </div>
-            </mat-card-header>
-            <mat-card-content class="profile-photo-body no-padding-bottom">
-               <div class="review-avatar-container">
-                 @if (profilePhotoUrl) {
-                   <img [src]="profilePhotoUrl" alt="Profile" class="review-avatar-img">
-                 } @else {
-                   <div class="review-avatar-placeholder" aria-label="No customer photo uploaded"><mat-icon>person</mat-icon></div>
-                 }
-               </div>
-            </mat-card-content>
-          </mat-card>
+  </article>
 
-          <!-- 2. Branch Assignment -->
-          <mat-card class="sidebar-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-building">
-                <mat-icon>account_balance</mat-icon>
-              </div>
-              <div class="header-text-with-action">
-                <mat-card-title>Branch Assignment</mat-card-title>
-                <button mat-stroked-button type="button" class="btn-edit-sec" (click)="editStep.emit(1)">
-                  <mat-icon>edit</mat-icon> Edit
-                </button>
-              </div>
-            </mat-card-header>
-            <mat-card-content class="section-card-body review-compact-body">
-               <div class="review-pair row-layout">
-                 <span class="r-lbl">Branch</span>
-                 <span class="r-val">{{ selectedBranchName }}</span>
-               </div>
-            </mat-card-content>
-          </mat-card>
-
-          <!-- 4. Additional Documents (Optional) -->
-          <mat-card class="sidebar-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-doc">
-                <mat-icon>assignment_ind</mat-icon>
-              </div>
-              <div class="header-text-with-action">
-                <mat-card-title>Additional Documents <span class="sub-optional">(Optional)</span></mat-card-title>
-                <button mat-stroked-button type="button" class="btn-edit-sec" (click)="editStep.emit(2)">
-                  <mat-icon>edit</mat-icon> Edit
-                </button>
-              </div>
-            </mat-card-header>
-            <mat-card-content class="section-card-body review-compact-body">
-              <div class="review-additional-docs-list">
-                @if (additionalDocs.length === 0) {
-                  <p class="doc-empty-state">No additional documents added.</p>
-                }
-
-                @for (doc of additionalDocs; track doc.id) {
-                <div class="doc-preview-item">
-                   <div class="doc-preview-icon"><mat-icon>description</mat-icon></div>
-                   <div class="doc-preview-info">
-                     <span class="doc-title">{{ doc.docType }}</span>
-                     <span class="doc-meta">{{ doc.file?.name || 'No file' }}<br>{{ doc.file?.size || '' }}</span>
-                   </div>
-                </div>
-                }
-              </div>
-            </mat-card-content>
-          </mat-card>
-
-          <!-- Step 3 Actions Bar -->
-          <div class="form-actions-bar step3-actions">
-            <button mat-stroked-button type="button" class="btn-cancel" (click)="prev.emit()">
-              Back
-            </button>
-            <button mat-flat-button color="primary" type="submit" class="btn-save" [disabled]="customerForm.invalid || isLoading">
-              @if (isLoading) {
-                <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
-              }
-              @if (!isLoading) {
-                <mat-icon>save</mat-icon>
-              }
-              <span>{{ isLoading ? 'Saving...' : 'Save Customer' }}</span>
-            </button>
-          </div>
-
-        </div>
 </div>

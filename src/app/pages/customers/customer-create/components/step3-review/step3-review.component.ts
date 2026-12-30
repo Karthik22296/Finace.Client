@@ -1,21 +1,37 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { UploadedFile, AdditionalDocItem } from '../../customer-create.component';
+
+export interface CustomerFormReviewValue {
+  customerType: string | null;
+  title: string | null;
+  fullName: string | null;
+  dateOfBirth: Date | null;
+  gender: string | null;
+  mobilePrefix: string | null;
+  mobileNumber: string | null;
+  alternatePrefix: string | null;
+  alternateNumber: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
+  pincode: string | null;
+  branchId: number | null;
+  idType: string | null;
+  idNumber: string | null;
+}
 
 @Component({
   selector: 'app-step3-review',
   standalone: true,
   imports: [
     CommonModule,
-    MatCardModule,
     MatIconModule,
-    MatButtonModule,
-    MatProgressSpinnerModule
+    MatButtonModule
   ],
   templateUrl: './step3-review.component.html',
   styleUrls: ['./step3-review.component.css'],
@@ -23,16 +39,14 @@ import { UploadedFile, AdditionalDocItem } from '../../customer-create.component
 })
 export class Step3ReviewComponent {
   @Input({ required: true }) customerForm!: FormGroup;
-  @Input() selectedBranchName: string = '';
+  @Input() selectedBranchName = '';
   @Input() idProofFile: UploadedFile | null = null;
   @Input() additionalDocs: AdditionalDocItem[] = [];
   @Input() profilePhotoUrl: string | null = null;
-  @Input() isLoading = false;
 
-  @Output() prev = new EventEmitter<void>();
   @Output() editStep = new EventEmitter<number>();
 
-  get f(): Record<string, any> {
-    return this.customerForm.getRawValue();
+  get f(): CustomerFormReviewValue {
+    return this.customerForm.getRawValue() as CustomerFormReviewValue;
   }
 }

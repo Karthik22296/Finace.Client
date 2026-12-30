@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { ReportsComponent } from './reports.component';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { ToastService } from '../../core/services/toast.service';
@@ -54,7 +54,6 @@ describe('ReportsComponent', () => {
   });
 
   it('reports branch-filter loading failures', () => {
-    // A second component instance allows the initial branch request to fail.
     const second = TestBed.createComponent(ReportsComponent);
     second.detectChanges();
     http.expectOne(`${rootUrl}/api/branches`).flush(new Blob(['failed']), { status: 500, statusText: 'Server Error' });
@@ -176,14 +175,4 @@ describe('ReportsComponent', () => {
     expect(toast.error).toHaveBeenCalledWith('The report returned no file.');
     expect(component.isDailyCollectionLoading).toBeFalse();
   });
-
-  it('uses the dashboard fallback route when browser history is empty', () => {
-    spyOnProperty(window.history, 'length', 'get').and.returnValue(1);
-    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
-
-    component.goBack();
-
-    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
-  });
-
 });

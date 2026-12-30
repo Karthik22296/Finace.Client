@@ -1,5 +1,70 @@
-/* step 2 styles */
+/* Step 2: KYC & Optional Documents */
+.doc-status-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 9px 16px; }
+.doc-status-label { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); }
+.doc-status-pills { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pill-check-icon { font-size: 13px; width: 13px; height: 13px; }
+.toggle-visibility-btn { width: 30px; height: 30px; color: var(--color-text-secondary); }
+.toggle-visibility-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
 
+/* Primary KYC Dropzone & Uploaded File Card */
+.dropzone-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 108px; padding: 16px; text-align: center; cursor: pointer;
+  border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius-card);
+  background: var(--color-surface-subtle);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.dropzone-box:hover, .inline-dropzone:hover { border-color: var(--color-primary); background: var(--color-surface-muted); }
+.dropzone-box:focus-within, .inline-dropzone:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.dropzone-icon {
+  width: 36px; height: 36px; border-radius: 50%; margin-bottom: 2px;
+  border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.dropzone-icon mat-icon, .inline-icon { font-size: 18px; width: 18px; height: 18px; }
+.dropzone-title { font-size: var(--text-base); font-weight: 600; color: var(--color-text); }
+.dropzone-sub, .uploaded-file-size { font-size: var(--text-xs); color: var(--color-text-secondary); }
 
-/* KYC upload cards retain clear drop targets on narrow screens. */
-@media (max-width: 599px) { .document-grid, .upload-grid { grid-template-columns: minmax(0,1fr); } .dropzone-box { min-height: 120px; } }
+.uploaded-file-card {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-card);
+  background: var(--color-surface-subtle);
+}
+.uploaded-file-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.uploaded-file-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.uploaded-file-name { font-size: var(--text-base); font-weight: 600; color: var(--color-text); }
+.uploaded-file-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.btn-add-doc { margin-left: auto; }
+.btn-file-action, .btn-add-doc { min-height: 32px; height: 32px; padding: 0 12px; font-size: var(--text-sm); font-weight: 600; flex-shrink: 0; }
+.btn-file-action mat-icon, .btn-add-doc mat-icon { font-size: 15px; width: 15px; height: 15px; }
+.btn-file-action--danger { color: var(--color-danger-text); }
+.btn-file-action--danger:hover, .btn-remove-row:hover { color: var(--color-danger-text); background: var(--color-danger-bg); }
+
+/* Additional Documents */
+.additional-header { flex-wrap: wrap; }
+.additional-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.title-optional { font-weight: 400; color: var(--color-text-secondary); }
+.empty-docs-note { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.additional-doc-list { display: flex; flex-direction: column; gap: 8px; }
+.additional-doc-row { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.doc-type-col { width: 196px; flex-shrink: 0; }
+.inline-dropzone {
+  flex: 1; min-width: 0; height: 38px; padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  border: 1px dashed var(--color-border-strong); border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.inline-dropzone--done { border-style: solid; border-color: var(--color-success-border); background: var(--color-success-bg); }
+.inline-icon { color: var(--color-text-secondary); flex-shrink: 0; }
+.inline-icon--done { color: var(--color-success); }
+.inline-text { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.inline-text--done { color: var(--color-success-text); font-weight: 600; }
+.btn-remove-row { width: 36px; height: 36px; color: var(--color-text-secondary); flex-shrink: 0; }
+
+@media (max-width: 599px) {
+  .uploaded-file-card, .additional-doc-row { flex-wrap: wrap; }
+  .uploaded-file-actions { width: 100%; justify-content: flex-end; }
+  .doc-type-col { width: 100%; }
+  .inline-dropzone { flex: 1 1 calc(100% - 46px); }
+}

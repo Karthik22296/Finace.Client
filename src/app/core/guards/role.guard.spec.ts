@@ -6,12 +6,26 @@ import { RoleGuard, roleGuard } from './role.guard';
 describe('RoleGuard', () => {
   let guard: RoleGuard;
   let router: Router;
-  let auth: { getRole: jasmine.Spy; currentUser: jasmine.Spy };
+  let auth: {
+    getRole: jasmine.Spy;
+    currentUser: jasmine.Spy;
+    hasAnyRole: jasmine.Spy;
+  };
 
   beforeEach(() => {
     auth = {
       getRole: jasmine.createSpy('getRole').and.returnValue(null),
-      currentUser: jasmine.createSpy('currentUser').and.returnValue(null)
+      currentUser: jasmine.createSpy('currentUser').and.returnValue(null),
+      hasAnyRole: jasmine.createSpy('hasAnyRole').and.callFake((allowedRoles: readonly string[]) => {
+        if (!allowedRoles.length) return true;
+        const allowed = new Set(allowedRoles.map(r => r.toLowerCase()));
+        const user = auth.currentUser() as { roles?: string[]; role?: string } | null;
+        const candidates = (user?.roles ?? []).filter(Boolean).map(r => r.toLowerCase());
+        if (user?.role) candidates.push(user.role.toLowerCase());
+        const fallback = auth.getRole() as string | null;
+        if (fallback && candidates.length === 0) candidates.push(fallback.toLowerCase());
+        return candidates.some(r => allowed.has(r));
+      })
     };
     TestBed.configureTestingModule({
       providers: [RoleGuard, provideRouter([]), { provide: AuthService, useValue: auth }]
@@ -42,6 +56,7 @@ describe('RoleGuard', () => {
     expect(result instanceof UrlTree).toBeTrue();
     expect(router.serializeUrl(result as UrlTree)).toBe('/dashboard');
   });
+
   it('redirects when neither user roles nor a primary role is available', () => {
     auth.currentUser.and.returnValue(null);
     auth.getRole.and.returnValue(null);
@@ -74,5 +89,4 @@ describe('RoleGuard', () => {
     expect(result instanceof UrlTree).toBeTrue();
     expect(router.serializeUrl(result as UrlTree)).toBe('/dashboard');
   });
-
 });
