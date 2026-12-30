@@ -108,6 +108,27 @@ button, input, select, textarea { font: inherit; }
 router-outlet ~ * { display: block; }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
+/* ── Route & Tab Transitions ────────────────────────────── */
+@keyframes route-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tab-body-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.content-wrapper > router-outlet ~ * {
+  animation: route-view-enter 200ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
 /* ── Global Utility Classes ─────────────────────────────── */
 .tabular-nums { font-variant-numeric: tabular-nums; }
 .font-medium { font-weight: 500; }
@@ -295,9 +316,14 @@ body .mat-mdc-radio-button.mat-accent .mdc-radio__native-control:checked + .mdc-
 body .mat-mdc-tab .mdc-tab__text-label {
   color: var(--color-text-secondary);
   font-weight: 500;
+  transition: color 180ms ease;
 }
 body .mat-mdc-tab.mdc-tab--active .mdc-tab__text-label { color: var(--color-text); font-weight: 600; }
-body .mat-mdc-tab .mdc-tab-indicator__content--underline { border-color: var(--color-primary); border-top-width: 2px; }
+body .mat-mdc-tab .mdc-tab-indicator__content--underline {
+  border-color: var(--color-primary);
+  border-top-width: 2px;
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease;
+}
 
 .app-tabs .mat-mdc-tab-header {
   border-bottom: 1px solid var(--color-border);
@@ -307,9 +333,29 @@ body .mat-mdc-tab .mdc-tab-indicator__content--underline { border-color: var(--c
   min-width: 0;
   padding-inline: 16px;
   height: 40px;
+  transition: background-color 160ms ease;
+}
+.app-tabs .mat-mdc-tab:hover:not(.mdc-tab--active) {
+  background: var(--color-hover);
 }
 .app-tabs .mat-mdc-tab-body-content {
   overflow: visible;
+}
+.app-tabs .mat-mdc-tab-body-active .mat-mdc-tab-body-content {
+  animation: tab-body-fade-in 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content-wrapper > router-outlet ~ *,
+  .app-tabs .mat-mdc-tab-body-active .mat-mdc-tab-body-content {
+    animation: none;
+  }
+
+  body .mat-mdc-tab .mdc-tab__text-label,
+  body .mat-mdc-tab .mdc-tab-indicator__content--underline,
+  .app-tabs .mat-mdc-tab {
+    transition: none;
+  }
 }
 
 /* ── Shared Popover Menus (User & Notifications) ────────── */
