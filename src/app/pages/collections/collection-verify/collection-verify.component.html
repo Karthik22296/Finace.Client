@@ -65,20 +65,7 @@
               </div>
               <div class="vtable-th vtable-th--center" role="columnheader" [appVtableColHeader]="colLayout" colKey="actions">
                 <span class="visually-hidden">Actions</span>
-                <button
-                  type="button"
-                  class="vtable-row-btn"
-                  [matMenuTriggerFor]="colSettingsMenu"
-                  aria-label="Table column settings"
-                  title="Column settings">
-                  <mat-icon aria-hidden="true">settings</mat-icon>
-                </button>
-                <mat-menu #colSettingsMenu="matMenu">
-                  <button mat-menu-item type="button" (click)="colLayout.resetAll()" [disabled]="!colLayout.isCustomized()">
-                    <mat-icon aria-hidden="true">restart_alt</mat-icon>
-                    <span>Reset columns</span>
-                  </button>
-                </mat-menu>
+                <app-vtable-col-settings-menu [layout]="colLayout" />
               </div>
             </div>
 
