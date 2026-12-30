@@ -1,13 +1,35 @@
 /* Step 1: Personal, Address & Branch */
 
-.title-col {
-  width: 96px;
-  flex-shrink: 0;
+.radio-pair-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+}
+
+.identity-row {
+  display: grid;
+  grid-template-columns: 96px minmax(200px, 1fr) 176px;
+  gap: 12px;
+  align-items: start;
+}
+
+.phone-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+}
+
+.phone-col {
+  width: 248px;
+  max-width: 100%;
+  flex: 0 1 248px;
 }
 
 .address-meta-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 156px minmax(150px, 1.1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 124px minmax(150px, 1.1fr);
   gap: 12px;
   align-items: start;
 }
@@ -116,10 +138,27 @@
   }
 }
 
+@media (max-width: 760px) {
+  .identity-row {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .dob-col {
+    grid-column: 1 / -1;
+    max-width: 220px;
+  }
+}
+
 @media (max-width: 599px) {
-  .title-col {
+  .identity-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dob-col,
+  .phone-col {
     width: 100%;
-    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
   }
 
   .address-meta-row {
