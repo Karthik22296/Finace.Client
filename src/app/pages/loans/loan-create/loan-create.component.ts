@@ -156,7 +156,8 @@ export class LoanCreateComponent implements OnInit {
       return;
     }
 
-    const digits = trimmed.replace(/\D/g, '');
+const isPhoneLikeQuery = /^[\d\s\-+()]+$/.test(trimmed);
+    const digits = isPhoneLikeQuery ? trimmed.replace(/\D/g, '') : '';
     const results: Customer[] = [];
     for (const c of this.customers) {
       const name = (c.fullName ?? '').toLowerCase();
