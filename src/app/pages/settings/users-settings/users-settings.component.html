@@ -1,0 +1,240 @@
+<div class="tab-panel">
+  <div class="panel-header">
+    <div>
+      <h3 class="section-title">
+        Staff &amp; Users
+        <span class="count-badge tabular-nums">{{ staffRows().length }}</span>
+      </h3>
+      <p class="section-subtitle">
+        Manage team access, roles, and branch assignments.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <div class="summary-chips" aria-label="Staff status summary">
+        <span class="status-pill status-pill--dot status-pill--green tabular-nums">{{ activeCount() }} Active</span>
+        @if (inactiveCount() > 0) {
+          <span class="status-pill status-pill--dot status-pill--neutral tabular-nums">{{ inactiveCount() }} Inactive</span>
+        }
+      </div>
+      <button mat-flat-button color="primary" type="button" (click)="openCreateForm()">
+        <mat-icon>person_add</mat-icon>
+        Add Staff
+      </button>
+    </div>
+  </div>
+
+  @if (formOpen()) {
+    <form [formGroup]="userForm" (ngSubmit)="saveUser()" class="editor-panel" aria-label="Staff account form">
+      <div class="editor-header">
+        <h4>{{ isEditing() ? 'Edit Staff Member' : 'Create Staff Account' }}</h4>
+        <button mat-icon-button type="button" aria-label="Close staff form" (click)="closeForm()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="editor-grid">
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Full Name</mat-label>
+          <input matInput formControlName="fullName" placeholder="e.g. Karthik Sundaram" maxlength="150" />
+        </mat-form-field>
+
+        @if (!isEditing()) {
+          <mat-form-field appearance="outline" class="field-no-subscript">
+            <mat-label>Email</mat-label>
+            <input matInput type="email" formControlName="email" placeholder="staff@company.com" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="field-no-subscript">
+            <mat-label>Temporary Password</mat-label>
+            <input matInput type="password" formControlName="password" placeholder="Min. 6 characters" />
+          </mat-form-field>
+        } @else {
+          <div class="readonly-email">
+            <span class="info-label">Email</span>
+            <span class="info-value">{{ editingUser()?.email }}</span>
+          </div>
+        }
+
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Role</mat-label>
+          <mat-select formControlName="role">
+            @for (role of roleOptions; track role.value) {
+              <mat-option [value]="role.value">{{ role.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Branch</mat-label>
+          <mat-select formControlName="branchId">
+            <mat-option [value]="null">All Branches / Unassigned</mat-option>
+            @for (branch of branches(); track branch.branchId) {
+              <mat-option [value]="branch.branchId">{{ branch.branchName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        @if (isEditing()) {
+          <div class="toggle-cell">
+            <mat-slide-toggle formControlName="isActive">Active Account</mat-slide-toggle>
+          </div>
+        }
+      </div>
+
+      <div class="editor-actions">
+        <button mat-button type="button" [disabled]="saving()" (click)="closeForm()">Cancel</button>
+        <button mat-flat-button color="primary" type="submit" class="action-button-with-spinner" [disabled]="saving()">
+          @if (saving()) {
+            <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+          } @else {
+            <mat-icon>save</mat-icon>
+          }
+          {{ isEditing() ? 'Save Changes' : 'Create Staff' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="state-panel">
+      <mat-spinner diameter="28"></mat-spinner>
+      <p class="state-caption">Loading staff accounts…</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="state-panel" role="alert">
+      <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>
+      <p class="error-text">{{ loadError() }}</p>
+      <button mat-stroked-button color="primary" type="button" (click)="loadUsers()">Retry</button>
+    </div>
+  } @else {
+    @if (staffRows().length > 0) {
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="field-no-subscript search-field">
+          <mat-label>Search staff</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput [value]="searchTerm()" (input)="onSearchInput($event)" placeholder="Name, email, or branch…" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="field-no-subscript role-field">
+          <mat-label>Role</mat-label>
+          <mat-select [value]="roleFilter()" (selectionChange)="onRoleFilterChange($event.value)">
+            <mat-option value="all">All Roles</mat-option>
+            @for (role of roleOptions; track role.value) {
+              <mat-option [value]="role.value">{{ role.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+    }
+
+    @if (staffRows().length === 0) {
+      <div class="state-panel state-panel--dashed">
+        <span class="icon-badge icon-badge--lg" aria-hidden="true"><mat-icon>group</mat-icon></span>
+        <h3>No staff accounts yet</h3>
+        <p>Add managers, accountants, or field agents to start delegating collections.</p>
+        <div class="state-actions">
+          <button mat-flat-button color="primary" type="button" (click)="openCreateForm()">
+            <mat-icon>person_add</mat-icon>
+            Add Staff
+          </button>
+        </div>
+      </div>
+    } @else if (filteredRows().length === 0) {
+      <div class="state-panel state-panel--dashed">
+        <span class="icon-badge" aria-hidden="true"><mat-icon>search_off</mat-icon></span>
+        <h3>No matching staff</h3>
+        <p>Try adjusting your search query or role filter.</p>
+      </div>
+    } @else {
+      <div class="table-wrap" role="region" aria-label="Staff roster">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Staff Member</th>
+              <th>Role</th>
+              <th>Branch</th>
+              <th>Status</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filteredRows(); track row.id) {
+              <tr [class.row-inactive]="!row.isActive">
+                <td>
+                  <div class="staff-cell">
+                    <span class="staff-avatar" aria-hidden="true">{{ row.initials }}</span>
+                    <div class="staff-meta">
+                      <span class="staff-name">{{ row.fullName }}</span>
+                      <span class="staff-email">{{ row.email }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span [class]="row.rolePillClass">{{ row.roleLabel }}</span>
+                </td>
+                <td class="text-muted">{{ row.branchLabel }}</td>
+                <td>
+                  <span
+                    class="status-pill status-pill--dot"
+                    [class.status-pill--green]="row.isActive"
+                    [class.status-pill--inactive]="!row.isActive">
+                    {{ row.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="col-actions">
+                  @if (confirmingDeactivateId() === row.id) {
+                    <div class="confirm-actions">
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="compact-btn danger-btn"
+                        [disabled]="deactivatingId() === row.id"
+                        (click)="confirmDeactivate(row)">
+                        @if (deactivatingId() === row.id) {
+                          Working…
+                        } @else {
+                          Confirm
+                        }
+                      </button>
+                      <button
+                        mat-button
+                        type="button"
+                        class="compact-btn"
+                        [disabled]="deactivatingId() === row.id"
+                        (click)="cancelDeactivate()">
+                        Cancel
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="row-actions">
+                      <button
+                        mat-icon-button
+                        type="button"
+                        matTooltip="Edit staff"
+                        [attr.aria-label]="'Edit staff ' + row.fullName"
+                        (click)="openEditForm(row)">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      @if (row.isActive) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          class="danger-icon-btn"
+                          matTooltip="Deactivate staff"
+                          [attr.aria-label]="'Deactivate staff ' + row.fullName"
+                          (click)="requestDeactivate(row.id)">
+                          <mat-icon>person_off</mat-icon>
+                        </button>
+                      }
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

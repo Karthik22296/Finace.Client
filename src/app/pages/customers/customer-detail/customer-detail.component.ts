@@ -17,11 +17,18 @@ import { Customer } from '../../../../api/models/customer';
 import { Loan } from '../../../../api/models/loan';
 import { CustomerDocumentService, CustomerDocument } from '../../../core/services/customer-document.service';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { downloadBlob } from '../../../shared/utils/download.util';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import {
+  EditCustomerDialogComponent,
+  EditCustomerDialogData,
+  EditCustomerDialogResult,
+  EditableCustomer
+} from './edit-customer-dialog.component';
 
 type LoanCardView = Loan & { daysElapsed?: number; tenureDays?: number };
 
@@ -52,6 +59,7 @@ export class CustomerDetailComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly documentService = inject(CustomerDocumentService);
   private readonly entityDrawer = inject(EntityDrawerService);
+  private readonly toast = inject(ToastService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -60,7 +68,7 @@ export class CustomerDetailComponent implements OnInit {
   readonly inDrawer = input(false);
 
   customerId: number | null = null;
-  customer: Customer | null = null;
+  customer: EditableCustomer | null = null;
   documents: CustomerDocument[] = [];
   customerLoans: LoanCardView[] = [];
   isLoadingLoans = false;
@@ -223,6 +231,28 @@ export class CustomerDetailComponent implements OnInit {
           this.isLedgerLoading = false;
           this.cdr.markForCheck();
         }
+      });
+  }
+
+  openEditCustomer(): void {
+    if (!this.customer?.customerId) return;
+    const dialogRef = this.dialog.open<
+      EditCustomerDialogComponent,
+      EditCustomerDialogData,
+      EditCustomerDialogResult
+    >(EditCustomerDialogComponent, {
+      width: '680px',
+      maxWidth: '96vw',
+      disableClose: true,
+      data: { customer: this.customer }
+    });
+
+    dialogRef.afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        if (!result) return;
+        this.toast.success('Customer updated');
+        this.loadCustomer();
       });
   }
 

@@ -1,0 +1,130 @@
+<section class="holidays-section" aria-labelledby="holidays-heading">
+  <div class="holidays-header">
+    <div class="holidays-title-group">
+      <h3 id="holidays-heading" class="section-title">
+        Holiday Calendar
+        <span class="count-badge tabular-nums">{{ holidayRows().length }}</span>
+      </h3>
+      <p class="section-subtitle">
+        Configure company-wide or branch-specific non-collection days.
+      </p>
+    </div>
+    @if (!scheduleUsesHolidays()) {
+      <span class="status-pill status-pill--warning">
+        <mat-icon class="pill-icon" aria-hidden="true">info</mat-icon>
+        Enable "Skip Sundays &amp; Holidays" above to pause dues
+      </span>
+    }
+  </div>
+
+  @if (branchesError()) {
+    <div class="inline-notice" role="status">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>{{ branchesError() }}</span>
+      <button mat-button type="button" (click)="loadBranches()">Retry</button>
+    </div>
+  }
+
+  <form [formGroup]="holidayForm" (ngSubmit)="addHoliday()" class="holiday-form" aria-label="Add holiday">
+    <mat-form-field appearance="outline" class="field-no-subscript date-field">
+      <mat-label>Holiday Date</mat-label>
+      <input matInput type="date" formControlName="holidayDate" class="tabular-nums" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="field-no-subscript name-field">
+      <mat-label>Holiday Name</mat-label>
+      <input matInput formControlName="name" placeholder="e.g. Pongal, Diwali" maxlength="120" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="field-no-subscript branch-field">
+      <mat-label>Scope</mat-label>
+      <mat-select formControlName="branchId">
+        <mat-option [value]="null">All Branches (Company-wide)</mat-option>
+        @for (branch of branches(); track branch.branchId) {
+          <mat-option [value]="branch.branchId">{{ branch.branchName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <button mat-flat-button color="primary" type="submit" class="add-btn action-button-with-spinner" [disabled]="saving()">
+      @if (saving()) {
+        <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+      } @else {
+        <mat-icon>add</mat-icon>
+      }
+      Add Holiday
+    </button>
+  </form>
+
+  @if (holidayRows().length === 0) {
+    <div class="state-panel state-panel--dashed empty-holidays">
+      <span class="icon-badge" aria-hidden="true"><mat-icon>event_busy</mat-icon></span>
+      <h3>No holidays configured</h3>
+      <p>Add regional festivals or closed days to keep collection schedules accurate.</p>
+    </div>
+  } @else {
+    <div class="table-wrap" role="region" aria-label="Configured holidays">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Holiday Name</th>
+            <th>Scope</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (holiday of holidayRows(); track holiday.holidayCalendarId) {
+            <tr>
+              <td class="tabular-nums font-medium date-cell">
+                {{ holiday.holidayDate | date:'mediumDate' }}
+              </td>
+              <td class="name-cell">{{ holiday.name }}</td>
+              <td>
+                <span class="status-pill" [class.status-pill--info]="holiday.isCompanyWide" [class.status-pill--neutral]="!holiday.isCompanyWide">
+                  {{ holiday.scopeLabel }}
+                </span>
+              </td>
+              <td class="col-actions">
+                @if (confirmingDeleteId() === holiday.holidayCalendarId) {
+                  <div class="confirm-actions">
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="compact-btn danger-btn"
+                      [disabled]="deletingId() === holiday.holidayCalendarId"
+                      (click)="confirmDelete(holiday)">
+                      @if (deletingId() === holiday.holidayCalendarId) {
+                        Removing…
+                      } @else {
+                        Confirm
+                      }
+                    </button>
+                    <button
+                      mat-button
+                      type="button"
+                      class="compact-btn"
+                      [disabled]="deletingId() === holiday.holidayCalendarId"
+                      (click)="cancelDelete()">
+                      Cancel
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="delete-icon-btn"
+                    matTooltip="Remove holiday"
+                    [attr.aria-label]="'Remove holiday ' + holiday.name"
+                    (click)="requestDelete(holiday.holidayCalendarId)">
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

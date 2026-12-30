@@ -1,0 +1,197 @@
+<section class="handover-card" aria-labelledby="eod-handover-heading">
+  <header class="handover-header">
+    <div class="handover-title-row">
+      <span class="icon-badge icon-badge--ink" aria-hidden="true">
+        <mat-icon>point_of_sale</mat-icon>
+      </span>
+      <div>
+        <h3 id="eod-handover-heading" class="section-title">EOD Cash Handover Calculator</h3>
+        <p class="section-subtitle">
+          Count physical denominations against system receipts to verify end-of-day cash drop.
+        </p>
+      </div>
+    </div>
+
+    <div class="handover-actions no-print">
+      <button type="button" mat-stroked-button (click)="resetCounts()">
+        <mat-icon>restart_alt</mat-icon>
+        <span>Reset Counts</span>
+      </button>
+      <button type="button" mat-stroked-button (click)="copySummary()">
+        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+        <span>{{ copied() ? 'Copied' : 'Copy Summary' }}</span>
+      </button>
+      <button type="button" mat-flat-button color="primary" (click)="printSlip()">
+        <mat-icon>print</mat-icon>
+        <span>Print Handover Slip</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="handover-meta-bar">
+    <div class="meta-item">
+      <span class="info-label">Reconciling</span>
+      <div class="meta-target-row">
+        <span class="meta-target-value">{{ reconciliationTargetLabel() }}</span>
+        @if (hasSelectedCollector()) {
+          <button
+            type="button"
+            class="clear-target-btn no-print"
+            (click)="clearCollector.emit()">
+            Use All Collectors
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (dateRangeLabel()) {
+      <div class="meta-item">
+        <span class="info-label">Period</span>
+        <span class="meta-value tabular-nums">{{ dateRangeLabel() }}</span>
+      </div>
+    }
+
+    <div class="meta-item">
+      <span class="info-label">Branch</span>
+      <span class="meta-value">{{ branchLabel() }}</span>
+    </div>
+
+    <div class="meta-item meta-item--expected">
+      <label for="eod-expected-cash" class="info-label">Expected System Cash (₹)</label>
+      <div class="expected-input-wrap">
+        <span class="currency-prefix" aria-hidden="true">₹</span>
+        <input
+          id="eod-expected-cash"
+          type="number"
+          min="0"
+          step="0.01"
+          class="expected-input tabular-nums"
+          [ngModel]="expectedAmount()"
+          (ngModelChange)="onExpectedAmountChange($event)"
+          aria-label="Expected system cash amount in rupees">
+        @if (isExpectedOverridden()) {
+          <button
+            type="button"
+            class="restore-btn no-print"
+            aria-label="Restore seeded expected cash amount"
+            title="Restore system cash"
+            (click)="restoreExpectedCash()">
+            <mat-icon>undo</mat-icon>
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="variance-banner"
+       role="status"
+       aria-live="polite"
+       [class.variance-banner--balanced]="varianceState() === 'balanced'"
+       [class.variance-banner--shortage]="varianceState() === 'shortage'"
+       [class.variance-banner--overage]="varianceState() === 'overage'">
+    <div class="variance-totals">
+      <div class="variance-metric">
+        <span class="variance-metric-label">Expected System Cash</span>
+        <span class="variance-metric-value tabular-nums">{{ expectedAmount() | currency:'INR':'symbol':'1.2-2' }}</span>
+      </div>
+      <div class="variance-metric">
+        <span class="variance-metric-label">Physical Cash Counted</span>
+        <span class="variance-metric-value tabular-nums">{{ physicalTotal() | currency:'INR':'symbol':'1.2-2' }}</span>
+      </div>
+      <div class="variance-metric">
+        <span class="variance-metric-label">Total Notes</span>
+        <span class="variance-metric-value tabular-nums">{{ totalNotesCount() }}</span>
+      </div>
+    </div>
+
+    <div class="variance-badge-wrap">
+      <span class="status-pill variance-pill"
+            [class.status-pill--success]="varianceState() === 'balanced'"
+            [class.status-pill--danger]="varianceState() === 'shortage'"
+            [class.status-pill--warning]="varianceState() === 'overage'">
+        <mat-icon class="variance-icon" aria-hidden="true">
+          @if (varianceState() === 'balanced') {
+            check_circle
+          } @else if (varianceState() === 'shortage') {
+            trending_down
+          } @else {
+            trending_up
+          }
+        </mat-icon>
+        <span>{{ varianceLabel() }}</span>
+        @if (varianceState() !== 'balanced') {
+          <span class="tabular-nums">
+            {{ varianceState() === 'shortage' ? '−' : '+' }}{{ varianceAbs() | currency:'INR':'symbol':'1.2-2' }}
+          </span>
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="denom-table-wrap">
+    <table class="denom-table">
+      <thead>
+        <tr>
+          <th scope="col">Denomination</th>
+          <th scope="col" class="col-input">Count / Amount</th>
+          <th scope="col" class="col-total">Line Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.key) {
+          <tr [class.denom-row--active]="row.lineTotal > 0">
+            <td class="denom-label-cell">
+              <label [for]="'denom-' + row.key" class="denom-label">
+                {{ row.label }}
+              </label>
+              @if (row.isAmountInput) {
+                <span class="denom-hint">Direct amount (₹)</span>
+              }
+            </td>
+            <td class="col-input">
+              <div class="count-input-wrap">
+                @if (row.isAmountInput) {
+                  <span class="count-prefix" aria-hidden="true">₹</span>
+                } @else {
+                  <span class="count-prefix" aria-hidden="true">×</span>
+                }
+                <input
+                  [id]="'denom-' + row.key"
+                  type="number"
+                  min="0"
+                  [attr.step]="row.isAmountInput ? '0.01' : '1'"
+                  class="denom-input tabular-nums"
+                  [ngModel]="row.count"
+                  (ngModelChange)="onDenominationChange(row.key, $event, row.isAmountInput)"
+                  [attr.aria-label]="row.isAmountInput ? 'Coins and other amount in rupees' : row.label + ' note count'">
+              </div>
+            </td>
+            <td class="col-total tabular-nums" [class.denom-total--nonzero]="row.lineTotal > 0">
+              {{ row.lineTotal | currency:'INR':'symbol':'1.2-2' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr class="denom-grand-row">
+          <td class="denom-grand-label">Physical Cash Counted</td>
+          <td class="col-input tabular-nums denom-grand-count">{{ totalNotesCount() }} notes</td>
+          <td class="col-total tabular-nums denom-grand-total">
+            {{ physicalTotal() | currency:'INR':'symbol':'1.2-2' }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <footer class="print-signatures print-only">
+    <div class="sig-box">
+      <div class="sig-line"></div>
+      <span>Collector Signature</span>
+    </div>
+    <div class="sig-box">
+      <div class="sig-line"></div>
+      <span>Cashier / Manager Signature</span>
+    </div>
+  </footer>
+</section>

@@ -90,7 +90,8 @@ describe('SetupComponent', () => {
       {
         loading: signal(false),
         error: signal<string | null>(null),
-        settings: signal(mockConfig.settings)
+        settings: signal(mockConfig.settings),
+        activeConfig: signal(mockConfig)
       }
     );
     configSpy.loadActiveConfig.and.returnValue(of(mockConfig));
@@ -117,6 +118,7 @@ describe('SetupComponent', () => {
   });
 
   it('loads configuration into the reactive form and keeps core fields locked', () => {
+    expect(component.hasLoadedConfig()).toBeTrue();
     expect(component.settingsForm.controls.defaultInterestRate.value).toBe(5);
     expect(component.settingsForm.controls.maxActiveLoansPerCustomer.value).toBe(2);
     expect(component.isCoreField('fullName')).toBeTrue();

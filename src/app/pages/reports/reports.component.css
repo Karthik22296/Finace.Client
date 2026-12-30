@@ -6,6 +6,12 @@
   padding: 20px;
 }
 
+.tab-content--stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .report-description {
   display: flex;
   align-items: center;
@@ -13,6 +19,10 @@
   margin-bottom: 16px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--color-border-light);
+}
+
+.tab-content--stacked .report-description {
+  margin-bottom: 0;
 }
 
 .filter-panel {
@@ -35,9 +45,10 @@
   min-width: 220px;
 }
 
-.form-container--daily .form-field {
-  flex: 1 1 220px;
-  max-width: 280px;
+.form-container--daily .form-field,
+.form-container--filters .form-field {
+  flex: 1 1 200px;
+  max-width: 260px;
 }
 
 .date-row {
@@ -64,20 +75,174 @@
   white-space: nowrap;
 }
 
+/* Summary Strip */
+.report-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 20px;
+  padding: 12px 16px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.collector-strip {
+  margin-bottom: 14px;
+}
+
+/* Report Tables */
+.report-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.collector-table-wrap {
+  margin-bottom: 4px;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.report-table thead th {
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-body);
+  background: var(--color-header);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.report-table tbody td {
+  padding: 9px 12px;
+  font-size: 12.5px;
+  color: var(--color-text-body);
+  border-bottom: 1px solid var(--color-border-light);
+  vertical-align: middle;
+}
+
+.report-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.report-table tbody tr:hover {
+  background: var(--color-surface-subtle);
+}
+
+.collector-row--selected {
+  background: var(--color-info-bg) !important;
+}
+
+.col-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.col-action {
+  text-align: right;
+  white-space: nowrap;
+  width: 132px;
+}
+
+.entity-link {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.entity-link:hover {
+  color: var(--color-info);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cell-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  margin-top: 1px;
+}
+
+.date-cell {
+  white-space: nowrap;
+}
+
+.reconcile-btn {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reconcile-btn mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+
 @media (max-width: 959px) {
   .form-container--daily .form-field,
-  .form-field--id { max-width: none; }
-  .date-row { flex: 1 1 100%; }
+  .form-container--filters .form-field,
+  .form-field--id {
+    max-width: none;
+  }
+  .date-row {
+    flex: 1 1 100%;
+  }
+  .report-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 599px) {
-  .tab-content { padding: 14px; }
-  .filter-panel { padding: 12px; }
+  .tab-content {
+    padding: 14px;
+  }
+  .filter-panel {
+    padding: 12px;
+  }
   .form-container,
-  .date-row { flex-direction: column; align-items: stretch; }
+  .date-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .form-container--compact .form-field--branch,
   .form-container--daily .form-field,
+  .form-container--filters .form-field,
   .form-field,
   .form-field--id,
-  .download-btn { width: 100%; max-width: none; min-width: 0; }
+  .download-btn {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .report-summary-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .reports-card {
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .tab-content {
+    padding: 0;
+  }
 }

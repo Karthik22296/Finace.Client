@@ -15,7 +15,13 @@ import { PaymentMode } from '../../../../api/models/payment-mode';
 import { VerificationStatus } from '../../../../api/models/verification-status';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import {
+  EditLoanDialogComponent,
+  EditLoanDialogData,
+  EditLoanDialogResult
+} from './edit-loan-dialog.component';
 
 export type LoanDetailView = Loan & {
   customerName?: string;
@@ -58,6 +64,7 @@ export class LoanDetailComponent implements OnInit {
   private readonly config = inject(ApiConfiguration);
   private readonly dialog = inject(MatDialog);
   private readonly entityDrawer = inject(EntityDrawerService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -219,6 +226,31 @@ export class LoanDetailComponent implements OnInit {
       case 'rejected': return { label: 'Rejected', cssClass: 'status-pill--rejected' };
       default: return { label: 'Pending', cssClass: 'status-pill--pending' };
     }
+  }
+
+  openEditLoan(): void {
+    if (!this.loan?.loanId) return;
+    const loanId = this.loan.loanId;
+    const dialogRef = this.dialog.open<
+      EditLoanDialogComponent,
+      EditLoanDialogData,
+      EditLoanDialogResult
+    >(EditLoanDialogComponent, {
+      width: '460px',
+      disableClose: true,
+      data: {
+        loan: this.loan,
+        customerName: this.customerDisplayName !== 'N/A' ? this.customerDisplayName : undefined
+      }
+    });
+
+    dialogRef.afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        if (!result) return;
+        this.toast.success('Loan updated');
+        this.loadLoan(loanId);
+      });
   }
 
   async openRecordCollection(): Promise<void> {

@@ -116,6 +116,11 @@
   font-size: var(--text-base);
 }
 
+.embedded-section {
+  padding: 0 20px 20px;
+}
+
 @media (max-width: 599px) {
   .tab-form { padding: 14px 12px; }
+  .embedded-section { padding: 0 12px 14px; }
 }

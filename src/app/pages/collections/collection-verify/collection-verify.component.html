@@ -175,7 +175,7 @@
                       type="button"
                       class="vtable-row-btn"
                       [matMenuTriggerFor]="menu"
-                      [disabled]="row.isActionPending"
+                      [disabled]="row.isActionPending || (!row.isPending && !row.isVerified && !row.canReverse)"
                       [attr.aria-label]="'Actions for ' + row.customerName">
                       <mat-icon>more_vert</mat-icon>
                     </button>
@@ -196,6 +196,12 @@
                         <button mat-menu-item type="button" (click)="rejectCollection(row.collectionId)">
                           <mat-icon class="text-danger">cancel</mat-icon>
                           <span>Reject</span>
+                        </button>
+                      }
+                      @if (row.canReverse) {
+                        <button mat-menu-item type="button" (click)="reverseCollection(row)">
+                          <mat-icon class="text-danger">undo</mat-icon>
+                          <span>Reverse</span>
                         </button>
                       }
                     </mat-menu>

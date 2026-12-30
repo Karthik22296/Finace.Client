@@ -59,6 +59,9 @@
                 </button>
               }
             }
+            <button mat-stroked-button type="button" (click)="openEditLoan()">
+              <mat-icon>edit</mat-icon> Edit
+            </button>
             @if (!loan.isClosed) {
               <button mat-flat-button color="primary" (click)="openRecordCollection()">
                 <mat-icon>payments</mat-icon> Record Collection
