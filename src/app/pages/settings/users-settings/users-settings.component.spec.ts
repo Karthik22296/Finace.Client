@@ -14,7 +14,7 @@ function jsonBlob(payload: unknown): Blob {
 
 async function flushAsync(): Promise<void> {
   await Promise.resolve();
-  await new Promise(resolve => setTimeout(resolve, 10));
+  await new Promise(resolve => setTimeout(resolve, 60));
 }
 
 describe('UsersSettingsComponent', () => {
@@ -199,5 +199,24 @@ describe('UsersSettingsComponent', () => {
     expect(component.users()[1].isActive).toBeFalse();
     expect(component.confirmingDeactivateId()).toBeNull();
     expect(toast.success).toHaveBeenCalledWith('Staff account "Arun Kumar" deactivated.');
+  });
+
+  it('restricts role options and hides privileged accounts for non-SuperAdmin owners', () => {
+    authSpy.hasAnyRole.and.returnValue(false);
+    const ownerFixture = TestBed.createComponent(UsersSettingsComponent);
+    const ownerComponent = ownerFixture.componentInstance;
+
+    expect(ownerComponent.isSuperAdmin()).toBeFalse();
+    expect(ownerComponent.roleOptions().map(r => r.value)).toEqual(['Manager', 'Agent']);
+
+    ownerComponent.users.set([
+      { id: 'sa', fullName: 'SA', email: 'sa@test.com', roles: ['SuperAdmin'], isActive: true },
+      { id: 'adm', fullName: 'Adm', email: 'adm@test.com', roles: ['Admin'], isActive: true },
+      { id: 'own', fullName: 'Own', email: 'own@test.com', roles: ['Owner'], isActive: true },
+      { id: 'mgr', fullName: 'Mgr', email: 'mgr@test.com', roles: ['Manager'], isActive: true },
+      { id: 'agt', fullName: 'Agt', email: 'agt@test.com', roles: ['Agent'], isActive: true }
+    ]);
+
+    expect(ownerComponent.staffRows().map(r => r.id)).toEqual(['mgr', 'agt']);
   });
 });

@@ -205,4 +205,11 @@ describe('SetupComponent', () => {
     component.saveCustomerFields();
     expect(toastSpy.error).toHaveBeenCalledWith('Failed to save field configuration.');
   });
+
+  it('exposes isSuperAdmin based on AuthService role check', () => {
+    expect(component.isSuperAdmin()).toBeTrue();
+    authSpy.hasAnyRole.and.returnValue(false);
+    const ownerFixture = TestBed.createComponent(SetupComponent);
+    expect(ownerFixture.componentInstance.isSuperAdmin()).toBeFalse();
+  });
 });
