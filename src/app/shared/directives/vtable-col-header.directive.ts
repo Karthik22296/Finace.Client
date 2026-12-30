@@ -6,6 +6,7 @@ import { TableLayoutController } from '../utils/table-layout-controller';
   standalone: true,
   host: {
     '[style.order]': 'layout().orderOf(colKey())',
+    '[style.display]': 'layout().isHidden(colKey()) ? "none" : null',
     '[class.vtable-th--draggable]': '!layout().isFixed(colKey())',
     '[class.is-dragging]': 'layout().isDragging(colKey())',
     '[class.is-drop-target]': 'layout().isDropTarget(colKey())',

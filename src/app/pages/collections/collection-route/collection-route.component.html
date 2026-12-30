@@ -52,8 +52,8 @@
             </div>
 
             <div class="vtable-filter-row" role="row">
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')"></div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanNumber')">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')" [style.display]="colLayout.isHidden('index') ? 'none' : null"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanNumber')" [style.display]="colLayout.isHidden('loanNumber') ? 'none' : null">
                 <input
                   type="search"
                   class="unified-filter-input"
@@ -62,7 +62,7 @@
                   [value]="loanFilter"
                   (input)="onLoanFilterInput($event)">
               </div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('customerName')">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('customerName')" [style.display]="colLayout.isHidden('customerName') ? 'none' : null">
                 <input
                   type="search"
                   class="unified-filter-input"
@@ -71,9 +71,9 @@
                   [value]="customerFilter"
                   (input)="onCustomerFilterInput($event)">
               </div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('balance')"></div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('dailyDue')"></div>
-              <div class="vtable-filter-cell vtable-filter-cell--actions" role="columnheader" [style.order]="colLayout.orderOf('amountCollected')">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('balance')" [style.display]="colLayout.isHidden('balance') ? 'none' : null"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('dailyDue')" [style.display]="colLayout.isHidden('dailyDue') ? 'none' : null"></div>
+              <div class="vtable-filter-cell vtable-filter-cell--actions" role="columnheader" [style.order]="colLayout.orderOf('amountCollected')" [style.display]="colLayout.isHidden('amountCollected') ? 'none' : null">
                 <button type="button" class="quick-fill-btn" (click)="fillAllDue()" [disabled]="filteredRows.length === 0 || isSavingBatch">
                   Fill Due
                 </button>
@@ -83,8 +83,8 @@
                   </button>
                 }
               </div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('status')"></div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('action')"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('status')" [style.display]="colLayout.isHidden('status') ? 'none' : null"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('action')" [style.display]="colLayout.isHidden('action') ? 'none' : null"></div>
             </div>
           </div>
 
@@ -111,28 +111,28 @@
                   role="row"
                   *cdkVirtualFor="let row of filteredRows; let i = index; trackBy: trackByRow"
                   [attr.aria-rowindex]="i + 3">
-                  <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')">{{ i + 1 }}</div>
-                  <div class="vtable-td tabular-nums" role="cell" [style.order]="colLayout.orderOf('loanNumber')">
+                  <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')" [style.display]="colLayout.isHidden('index') ? 'none' : null">{{ i + 1 }}</div>
+                  <div class="vtable-td tabular-nums" role="cell" [style.order]="colLayout.orderOf('loanNumber')" [style.display]="colLayout.isHidden('loanNumber') ? 'none' : null">
                     @if (row.loanId !== null) {
                       <a class="vtable-link truncate" [href]="'/loans/' + row.loanId" [title]="row.loanNumber" (click)="openLoanDrawer(row.loanId, $event)">{{ row.loanNumber }}</a>
                     } @else {
                       <span class="truncate">{{ row.loanNumber }}</span>
                     }
                   </div>
-                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('customerName')">
+                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('customerName')" [style.display]="colLayout.isHidden('customerName') ? 'none' : null">
                     @if (row.customerId !== null) {
                       <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" [title]="row.customerName" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.customerName }}</a>
                     } @else {
                       <span class="truncate" [title]="row.customerName">{{ row.customerName }}</span>
                     }
                   </div>
-                  <div class="vtable-td vtable-td--right tabular-nums" role="cell" [style.order]="colLayout.orderOf('balance')">
+                  <div class="vtable-td vtable-td--right tabular-nums" role="cell" [style.order]="colLayout.orderOf('balance')" [style.display]="colLayout.isHidden('balance') ? 'none' : null">
                     {{ row.balance | currency:'INR':'symbol':'1.2-2' }}
                   </div>
-                  <div class="vtable-td vtable-td--right tabular-nums font-semibold" role="cell" [style.order]="colLayout.orderOf('dailyDue')">
+                  <div class="vtable-td vtable-td--right tabular-nums font-semibold" role="cell" [style.order]="colLayout.orderOf('dailyDue')" [style.display]="colLayout.isHidden('dailyDue') ? 'none' : null">
                     {{ row.dailyDue | currency:'INR':'symbol':'1.2-2' }}
                   </div>
-                  <div class="vtable-td vtable-td--right" role="cell" [style.order]="colLayout.orderOf('amountCollected')">
+                  <div class="vtable-td vtable-td--right" role="cell" [style.order]="colLayout.orderOf('amountCollected')" [style.display]="colLayout.isHidden('amountCollected') ? 'none' : null">
                     <input
                       type="number"
                       min="0"
@@ -146,10 +146,10 @@
                       [attr.aria-label]="'Amount collected for ' + row.loanNumber"
                       (input)="onCollectedAmountInput(row, $event)" />
                   </div>
-                  <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('status')">
+                  <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('status')" [style.display]="colLayout.isHidden('status') ? 'none' : null">
                     <span [class]="row.statusPillClass">{{ row.statusLabel }}</span>
                   </div>
-                  <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('action')">
+                  <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('action')" [style.display]="colLayout.isHidden('action') ? 'none' : null">
                     <button
                       mat-stroked-button
                       type="button"

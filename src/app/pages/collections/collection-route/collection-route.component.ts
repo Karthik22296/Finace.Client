@@ -36,12 +36,12 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
 
 const COLLECTION_ROUTE_COLUMNS: readonly TableColumnDef[] = [
   { key: 'index', defaultWidth: 48, fixed: true },
-  { key: 'loanNumber', defaultWidth: 130, minWidth: 90 },
-  { key: 'customerName', defaultWidth: 220, minWidth: 130 },
-  { key: 'balance', defaultWidth: 125, minWidth: 90 },
-  { key: 'dailyDue', defaultWidth: 125, minWidth: 90 },
-  { key: 'amountCollected', defaultWidth: 165, minWidth: 130 },
-  { key: 'status', defaultWidth: 115, minWidth: 85 },
+  { key: 'loanNumber', label: 'Loan No.', defaultWidth: 130, minWidth: 90 },
+  { key: 'customerName', label: 'Customer', defaultWidth: 220, minWidth: 130 },
+  { key: 'balance', label: 'Balance', defaultWidth: 125, minWidth: 90 },
+  { key: 'dailyDue', label: 'Daily Due', defaultWidth: 125, minWidth: 90 },
+  { key: 'amountCollected', label: 'Amount Collected', defaultWidth: 165, minWidth: 130 },
+  { key: 'status', label: 'Status', defaultWidth: 115, minWidth: 85 },
   { key: 'action', defaultWidth: 95, fixed: true }
 ];
 

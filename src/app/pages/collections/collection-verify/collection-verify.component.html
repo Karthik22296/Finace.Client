@@ -70,8 +70,8 @@
             </div>
 
             <div class="vtable-filter-row" role="row">
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')"></div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('customerName')">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')" [style.display]="colLayout.isHidden('index') ? 'none' : null"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('customerName')" [style.display]="colLayout.isHidden('customerName') ? 'none' : null">
                 <input
                   type="search"
                   class="unified-filter-input"
@@ -80,7 +80,7 @@
                   [value]="customerFilter"
                   (input)="onCustomerFilterInput($event)">
               </div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanNumber')">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanNumber')" [style.display]="colLayout.isHidden('loanNumber') ? 'none' : null">
                 <input
                   type="search"
                   class="unified-filter-input"
@@ -89,8 +89,8 @@
                   [value]="loanFilter"
                   (input)="onLoanFilterInput($event)">
               </div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('amount')"></div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('paymentMode')">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('amount')" [style.display]="colLayout.isHidden('amount') ? 'none' : null"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('paymentMode')" [style.display]="colLayout.isHidden('paymentMode') ? 'none' : null">
                 <input
                   type="text"
                   class="unified-filter-input"
@@ -99,7 +99,7 @@
                   aria-label="Filter by payment mode"
                   (input)="onPaymentModeAutocompleteInput($event)">
               </div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('status')">
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('status')" [style.display]="colLayout.isHidden('status') ? 'none' : null">
                 <input
                   type="text"
                   class="unified-filter-input"
@@ -108,7 +108,7 @@
                   aria-label="Filter by verification status"
                   (input)="onStatusAutocompleteInput($event)">
               </div>
-              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('actions')"></div>
+              <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('actions')" [style.display]="colLayout.isHidden('actions') ? 'none' : null"></div>
             </div>
           </div>
 
@@ -143,9 +143,9 @@
                   [class.vtable-row--edited]="row.isEdited"
                   [class.vtable-row--saving]="row.isSaving"
                   [attr.aria-rowindex]="i + 3">
-                  <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')">{{ i + 1 }}</div>
+                  <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')" [style.display]="colLayout.isHidden('index') ? 'none' : null">{{ i + 1 }}</div>
 
-                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('customerName')">
+                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('customerName')" [style.display]="colLayout.isHidden('customerName') ? 'none' : null">
                     @if (row.customerId !== null) {
                       <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" [title]="row.customerName" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.customerName }}</a>
                     } @else {
@@ -156,7 +156,7 @@
                     }
                   </div>
 
-                  <div class="vtable-td tabular-nums" role="cell" [style.order]="colLayout.orderOf('loanNumber')">
+                  <div class="vtable-td tabular-nums" role="cell" [style.order]="colLayout.orderOf('loanNumber')" [style.display]="colLayout.isHidden('loanNumber') ? 'none' : null">
                     @if (row.loanId !== null) {
                       <a class="vtable-link truncate" [href]="'/loans/' + row.loanId" [title]="row.loanNumber" (click)="openLoanDrawer(row.loanId, $event)">{{ row.loanNumber }}</a>
                     } @else {
@@ -164,7 +164,7 @@
                     }
                   </div>
 
-                  <div class="vtable-td vtable-td--right tabular-nums" role="cell" [style.order]="colLayout.orderOf('amount')">
+                  <div class="vtable-td vtable-td--right tabular-nums" role="cell" [style.order]="colLayout.orderOf('amount')" [style.display]="colLayout.isHidden('amount') ? 'none' : null">
                     <span class="font-semibold">{{ row.amountPaid | currency:'INR':'symbol':'1.2-2' }}</span>
                     @if (row.canEditAmount) {
                       <button
@@ -179,18 +179,18 @@
                     }
                   </div>
 
-                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('paymentMode')">
+                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('paymentMode')" [style.display]="colLayout.isHidden('paymentMode') ? 'none' : null">
                     <span class="mode-chip" [class.mode-chip--upi]="row.isUpi">
                       <mat-icon>{{ row.paymentModeIcon }}</mat-icon>
                       {{ row.paymentModeLabel }}
                     </span>
                   </div>
 
-                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('status')">
+                  <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('status')" [style.display]="colLayout.isHidden('status') ? 'none' : null">
                     <span [class]="row.statusPillClass">{{ row.statusLabel }}</span>
                   </div>
 
-                  <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('actions')">
+                  <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('actions')" [style.display]="colLayout.isHidden('actions') ? 'none' : null">
                     <button
                       type="button"
                       class="vtable-row-btn"
