@@ -175,5 +175,15 @@ describe('CompanyBrandingService', () => {
     expect(service.formatCustomerCode(null)).toBe('KF-000');
     expect(service.formatLoanNumber('S0001')).toBe('KFL-S0001');
     expect(service.formatCollectionCode(123456)).toBe('RCPT-123456');
+
+    service.saveBranding({
+      customerPrefix: '',
+      loanPrefix: '   ',
+      collectionPrefix: ''
+    });
+    expect(service.formatCustomerCode(42)).toBe('042');
+    expect(service.formatCustomerCode(null)).toBe('000');
+    expect(service.formatLoanNumber('1001')).toBe('1001');
+    expect(service.formatCollectionCode(2026)).toBe('2026');
   });
 });

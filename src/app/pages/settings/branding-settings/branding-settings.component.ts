@@ -65,15 +65,15 @@ export class BrandingSettingsComponent {
     ],
     customerPrefix: [
       this.brandingService.branding().customerPrefix,
-      [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]
+      [Validators.pattern(/^[A-Za-z0-9]{0,10}$/)]
     ],
     loanPrefix: [
       this.brandingService.branding().loanPrefix,
-      [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]
+      [Validators.pattern(/^[A-Za-z0-9]{0,10}$/)]
     ],
     collectionPrefix: [
       this.brandingService.branding().collectionPrefix,
-      [Validators.required, Validators.pattern(/^[A-Za-z0-9]{1,10}$/)]
+      [Validators.pattern(/^[A-Za-z0-9]{0,10}$/)]
     ]
   });
 

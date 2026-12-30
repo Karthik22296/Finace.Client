@@ -85,9 +85,10 @@
         </mat-form-field>
       </div>
       <p class="logo-hint tabular-nums">
-        Sample: <strong>{{ (form.controls.customerPrefix.value || 'CUST').toUpperCase() }}-001</strong> ·
-        <strong>{{ (form.controls.loanPrefix.value || 'LN').toUpperCase() }}-1001</strong> ·
-        <strong>{{ (form.controls.collectionPrefix.value || 'COL').toUpperCase() }}-2026</strong>
+        Sample:
+        <strong>{{ form.controls.customerPrefix.value.trim() ? form.controls.customerPrefix.value.trim().toUpperCase() + '-001' : '001' }}</strong> ·
+        <strong>{{ form.controls.loanPrefix.value.trim() ? form.controls.loanPrefix.value.trim().toUpperCase() + '-1001' : '1001' }}</strong> ·
+        <strong>{{ form.controls.collectionPrefix.value.trim() ? form.controls.collectionPrefix.value.trim().toUpperCase() + '-2026' : '2026' }}</strong>
       </p>
     </section>
 
