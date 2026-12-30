@@ -35,6 +35,7 @@ import { userUploadProfilePhoto } from '../../../api/fn/user/user-upload-profile
 import { GlobalSearchResultDto, NotificationDto, UserResponse } from '../../../api/models';
 import { AuthService } from '../../core/services/auth.service';
 import { CompanyConfigService } from '../../core/services/company-config.service';
+import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import { CONFIGURE_COMPANY_ROLES, formatRoleLabel } from '../../core/constants/roles';
 
 @Component({
@@ -71,6 +72,7 @@ export class HeaderComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   readonly authService = inject(AuthService);
   readonly companyConfig = inject(CompanyConfigService);
+  private readonly entityDrawer = inject(EntityDrawerService);
 
   readonly companyName = computed(() => this.companyConfig.settings()?.companyName?.trim() || 'Daily Finance');
 
@@ -276,14 +278,14 @@ export class HeaderComponent implements OnInit {
     if (!id) return;
     this.showSearchOverlay = false;
     this.searchQuery = '';
-    void this.router.navigate(['/customers', id]);
+    this.entityDrawer.openCustomer(id);
   }
 
   navigateToLoan(id: number | undefined): void {
     if (!id) return;
     this.showSearchOverlay = false;
     this.searchQuery = '';
-    void this.router.navigate(['/loans', id]);
+    this.entityDrawer.openLoan(id);
   }
 
   navigateToCollections(): void {

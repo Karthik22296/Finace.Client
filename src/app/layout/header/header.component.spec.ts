@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { AuthService } from '../../core/services/auth.service';
+import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import { CompanyConfigService } from '../../core/services/company-config.service';
 import { HeaderComponent } from './header.component';
 
@@ -138,20 +139,23 @@ describe('HeaderComponent', () => {
 
   it('navigates to customers, loans, and collections and ignores missing identifiers', () => {
     const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    const entityDrawer = TestBed.inject(EntityDrawerService);
+    const openCustomerSpy = spyOn(entityDrawer, 'openCustomer');
+    const openLoanSpy = spyOn(entityDrawer, 'openLoan');
     component.searchQuery = 'alice';
     component.showSearchOverlay = true;
     component.navigateToCustomer(undefined);
-    expect(navigate).not.toHaveBeenCalled();
+    expect(openCustomerSpy).not.toHaveBeenCalled();
 
     component.navigateToCustomer(18);
-    expect(navigate).toHaveBeenCalledWith(['/customers', 18]);
+    expect(openCustomerSpy).toHaveBeenCalledWith(18);
     expect(component.searchQuery).toBe('');
     expect(component.showSearchOverlay).toBeFalse();
 
     component.searchQuery = 'loan';
     component.showSearchOverlay = true;
     component.navigateToLoan(22);
-    expect(navigate).toHaveBeenCalledWith(['/loans', 22]);
+    expect(openLoanSpy).toHaveBeenCalledWith(22);
     expect(component.searchQuery).toBe('');
     expect(component.showSearchOverlay).toBeFalse();
 

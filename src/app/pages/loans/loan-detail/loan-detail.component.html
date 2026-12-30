@@ -34,7 +34,11 @@
               </div>
               <div class="hero-meta-row">
                 @if (loan.customerId) {
-                  <a class="hero-meta-link" [routerLink]="['/customers', loan.customerId]" (click)="openCustomerDetail(loan.customerId, $event)">{{ customerDisplayName }}</a>
+                  @if (inDrawer()) {
+                    <a class="hero-meta-link" [href]="'/customers/' + loan.customerId" (click)="openCustomerDetail(loan.customerId, $event)">{{ customerDisplayName }}</a>
+                  } @else {
+                    <a class="hero-meta-link" [routerLink]="['/customers', loan.customerId]">{{ customerDisplayName }}</a>
+                  }
                   <span class="meta-sep" aria-hidden="true">·</span>
                   <span class="entity-code tabular-nums">ID {{ loan.customerId }}</span>
                 } @else {

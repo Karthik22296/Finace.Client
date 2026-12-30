@@ -8,7 +8,6 @@ import {
   inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -77,7 +76,6 @@ export interface CollectionVerifyRow {
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink,
     ScrollingModule,
     PageBreadcrumbComponent,
     MatButtonModule,

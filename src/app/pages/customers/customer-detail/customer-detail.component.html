@@ -125,7 +125,11 @@
                     <div class="sub-card">
                       <div class="loan-item-header">
                         @if (loan.loanId) {
-                          <a class="loan-number-link tabular-nums" [routerLink]="['/loans', loan.loanId]" (click)="openLoanDetail(loan.loanId, $event)">{{ loan.loanNumber }}</a>
+                          @if (inDrawer()) {
+                            <a class="loan-number-link tabular-nums" [href]="'/loans/' + loan.loanId" (click)="openLoanDetail(loan.loanId, $event)">{{ loan.loanNumber }}</a>
+                          } @else {
+                            <a class="loan-number-link tabular-nums" [routerLink]="['/loans', loan.loanId]">{{ loan.loanNumber }}</a>
+                          }
                         } @else {
                           <span class="loan-number tabular-nums">{{ loan.loanNumber }}</span>
                         }
