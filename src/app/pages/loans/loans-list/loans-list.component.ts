@@ -380,7 +380,8 @@ export class LoansListComponent implements OnInit {
   async openCreateLoanDialog(): Promise<void> {
     const { LoanCreateComponent } = await import('../loan-create/loan-create.component');
     const dialogRef = this.dialog.open(LoanCreateComponent, {
-      width: '600px',
+      width: '860px',
+      maxWidth: '96vw',
       disableClose: true
     });
 

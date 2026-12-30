@@ -162,6 +162,63 @@ describe('LoanCreateComponent', () => {
     expect(toast.error).toHaveBeenCalledWith('Unable to load active customers.');
   });
 
+  it('filters customers by name, ID, and mobile and handles quick amounts', async () => {
+    await initialize(null, [
+      { customerId: 42, fullName: 'Asha Kumar', mobileNumber: '9876543210', isActive: true } as Customer,
+      { customerId: 43, fullName: 'Bala Ravi', mobileNumber: '9000011111', isActive: true } as Customer
+    ]);
+
+    component.filterCustomers('asha');
+    expect(component.filteredCustomers.length).toBe(1);
+    expect(component.filteredCustomers[0].customerId).toBe(42);
+
+    component.filterCustomers('90000');
+    expect(component.filteredCustomers.length).toBe(1);
+    expect(component.filteredCustomers[0].customerId).toBe(43);
+
+    component.selectCustomer(component.filteredCustomers[0]);
+    expect(component.selectedCustomer?.customerId).toBe(43);
+    expect(component.loanForm.controls.customerId.value).toBe(43);
+
+    component.selectQuickAmount(15000);
+    expect(component.loanForm.controls.loanAmount.value).toBe(15000);
+    expect(component.totalPayable).toBe(15000);
+    expect(component.dailyDueAmount).toBe(150);
+
+    component.clearCustomer();
+    expect(component.selectedCustomer).toBeNull();
+    expect(component.loanForm.controls.customerId.value).toBeNull();
+    expect(component.getInitials('Asha Kumar')).toBe('AK');
+    expect(component.getInitials('Karthik')).toBe('KA');
+    expect(component.getInitials('')).toBe('CU');
+
+    // displayCustomer & non-string autocomplete valueChanges guard
+    expect(component.displayCustomer(null)).toBe('');
+    expect(component.displayCustomer('typed')).toBe('typed');
+    expect(component.displayCustomer(component.customers[0])).toBe('Asha Kumar');
+
+    component.onCustomerSelected({ option: { value: component.customers[0] } } as never);
+    expect(component.selectedCustomer?.customerId).toBe(42);
+    expect(() => component.customerSearchControl.setValue(component.customers[0])).not.toThrow();
+    expect(component.selectedCustomer?.customerId).toBe(42);
+
+    // Editing search text clears selection
+    component.customerSearchControl.setValue('other');
+    expect(component.selectedCustomer).toBeNull();
+    expect(component.loanForm.controls.customerId.value).toBeNull();
+
+    // Zero total payable resets split cleanly
+    component.loanForm.controls.loanAmount.setValue(0);
+    expect(component.principalSharePct).toBe(100);
+    expect(component.interestSharePct).toBe(0);
+  });
+
+  it('preselects customer object when dialog data provides customerId', async () => {
+    await initialize({ customerId: 42 });
+    expect(component.selectedCustomer?.customerId).toBe(42);
+    expect(component.customerSearchControl.value).toBe('Asha Kumar');
+  });
+
   it('submits interest mode, rate, and tenure snapshot fields to ApiConfiguration.rootUrl', async () => {
     await initialize({ customerId: 42 });
     component.loanForm.patchValue({

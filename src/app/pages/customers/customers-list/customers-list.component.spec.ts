@@ -234,7 +234,8 @@ describe('CustomersListComponent', () => {
     await component.openCreateLoanForCustomer(component.allRows()[0]);
 
     expect(dialog.open).toHaveBeenCalledWith(jasmine.any(Function), jasmine.objectContaining({
-      width: '600px',
+      width: '860px',
+      maxWidth: '96vw',
       disableClose: true,
       data: { customerId: 1 }
     }));
