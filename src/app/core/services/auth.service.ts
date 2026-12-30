@@ -252,6 +252,23 @@ export class AuthService {
     return this.userRole() || localStorage.getItem(this.ROLE_KEY);
   }
 
+  hasAnyRole(allowedRoles: readonly string[]): boolean {
+    if (!allowedRoles.length) return true;
+    const allowed = new Set(allowedRoles.map(r => r.toLowerCase()));
+    const user = this.currentUser();
+    const candidates = new Set<string>();
+    for (const r of user?.roles ?? []) {
+      if (r) candidates.add(r.toLowerCase());
+    }
+    if (user?.role) candidates.add(user.role.toLowerCase());
+    const storedRole = localStorage.getItem(this.ROLE_KEY);
+    if (storedRole && candidates.size === 0) candidates.add(storedRole.toLowerCase());
+    for (const role of candidates) {
+      if (allowed.has(role)) return true;
+    }
+    return false;
+  }
+
   hasToken(): boolean {
     return !!this.getToken();
   }

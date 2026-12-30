@@ -1,245 +1,205 @@
-<div [formGroup]="customerForm" style="display: contents;">
-        <!-- LEFT COLUMN: Form Section Cards -->
-        <div class="form-sections-col">
+<div [formGroup]="customerForm" class="wizard-col">
 
-          <!-- 1. Identification Document (KYC) Section Card -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-doc">
-                <mat-icon>assignment</mat-icon>
-              </div>
-              <mat-card-title>Identification Document (KYC)</mat-card-title>
-              <mat-card-subtitle>Upload a valid government issued ID proof.</mat-card-subtitle>
-            </mat-card-header>
+  <!-- Document Status Pill Bar -->
+  <div class="doc-status-bar app-card" role="status" aria-label="Document completion status">
+    <span class="doc-status-label">Checklist</span>
+    <div class="doc-status-pills">
+      <span class="status-pill" [class.status-pill--success]="isIdTypeSelected" [class.status-pill--neutral]="!isIdTypeSelected" [class.status-pill--dot]="!isIdTypeSelected">
+        @if (isIdTypeSelected) {
+          <mat-icon class="pill-check-icon" aria-hidden="true">check_circle</mat-icon>
+        }
+        ID Type
+      </span>
+      <span class="status-pill" [class.status-pill--success]="isIdNumberEntered" [class.status-pill--neutral]="!isIdNumberEntered" [class.status-pill--dot]="!isIdNumberEntered">
+        @if (isIdNumberEntered) {
+          <mat-icon class="pill-check-icon" aria-hidden="true">check_circle</mat-icon>
+        }
+        ID Number
+      </span>
+      <span class="status-pill" [class.status-pill--success]="isIdProofUploaded" [class.status-pill--neutral]="!isIdProofUploaded" [class.status-pill--dot]="!isIdProofUploaded">
+        @if (isIdProofUploaded) {
+          <mat-icon class="pill-check-icon" aria-hidden="true">check_circle</mat-icon>
+        }
+        ID File
+      </span>
+      <span class="status-pill" [class.status-pill--success]="isPhotoUploaded" [class.status-pill--neutral]="!isPhotoUploaded" [class.status-pill--dot]="!isPhotoUploaded">
+        @if (isPhotoUploaded) {
+          <mat-icon class="pill-check-icon" aria-hidden="true">check_circle</mat-icon>
+        }
+        Photo
+      </span>
+    </div>
+  </div>
 
-            <mat-card-content class="section-card-body">
-              <!-- ID Type & ID Number Row -->
-              <div class="form-row flex-row gap-12">
-                <div class="field-col half-width">
-                  <label class="field-label required" for="customer-id-type">ID Type</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-select id="customer-id-type" formControlName="idType">
-                      @for (t of idTypes; track t) {
-                        <mat-option [value]="t">{{ t }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                </div>
+  <!-- 1. Identification Document (KYC) -->
+  <section class="app-card" aria-labelledby="step2-kyc-title">
+    <div class="section-card-header">
+      <span class="icon-badge icon-badge--sm" aria-hidden="true">
+        <mat-icon>badge</mat-icon>
+      </span>
+      <div>
+        <h2 id="step2-kyc-title" class="section-title">Identification Document (KYC)</h2>
+        <p class="section-subtitle">Select and upload a valid government-issued ID proof</p>
+      </div>
+    </div>
 
-                <div class="field-col half-width">
-                  <label class="field-label required" for="customer-id-number">ID Number</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <input id="customer-id-number" matInput [type]="isIdNumberVisible ? 'text' : 'password'" formControlName="idNumber" placeholder="Enter ID number">
-                    <button mat-icon-button matSuffix type="button" (click)="toggleIdNumber.emit()" class="toggle-visibility-btn" aria-label="Toggle ID visibility">
-                      <mat-icon>{{ isIdNumberVisible ? 'visibility_off' : 'visibility' }}</mat-icon>
-                    </button>
-                    @if (customerForm.get('idNumber')?.hasError('required')) {
-                      <mat-error>ID number is required</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-              </div>
-
-              <!-- Upload ID Proof Container -->
-              <div class="field-col full-width mt-8">
-                <span class="field-label required">Upload ID Proof</span>
-
-                <div class="kyc-upload-container">
-
-                  <!-- Drag & Drop Upload Box -->
-                  <label class="dropzone-box" for="customer-id-proof-file">
-                    <input id="customer-id-proof-file" type="file" #idFileInput (change)="idProofSelected.emit($event)" accept="image/*,application/pdf" class="dropzone-file-input">
-                    <div class="dropzone-icon-circle">
-                      <mat-icon class="cloud-upload-icon">cloud_upload</mat-icon>
-                    </div>
-                    <span class="dropzone-title">Click to upload ID proof</span>
-                    <span class="dropzone-sub">JPG, PNG, PDF (Max 2MB)</span>
-                  </label>
-
-                  <!-- Uploaded File Preview Card (Matching Design Spec Image) -->
-                  @if (idProofFile) {
-                  <div class="uploaded-doc-preview-card">
-                    <div class="preview-card-body">
-                      <!-- Generic document preview; the actual file is uploaded separately. -->
-                      <div class="doc-thumbnail-wrap" aria-label="Document preview"><mat-icon>description</mat-icon><span>Document preview</span></div>
-
-                      <div class="uploaded-doc-info">
-                        <div class="file-status-badge">
-                          <mat-icon class="check-icon">check_circle</mat-icon>
-                          <span>Ready to upload</span>
-                        </div>
-                        <div class="file-name-text">{{ idProofFile.name }}</div>
-                        <div class="file-size-text">{{ idProofFile.size }}</div>
-
-                        <div class="uploaded-doc-actions">
-                          <button mat-button type="button" class="btn-doc-replace" (click)="triggerUpload(idFileInput)">
-                            <mat-icon>autorenew</mat-icon> Replace
-                          </button>
-                          <button mat-button type="button" class="btn-doc-remove" (click)="removeIdProof.emit()">
-                            <mat-icon>delete_outline</mat-icon> Remove
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  }
-
-                </div>
-              </div>
-
-            </mat-card-content>
-          </mat-card>
-
-          <!-- 2. Additional Documents (Optional) Section Card -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-doc">
-                <mat-icon>library_books</mat-icon>
-              </div>
-              <mat-card-title>Additional Documents <span class="sub-optional">(Optional)</span></mat-card-title>
-              <mat-card-subtitle>Upload any other relevant documents if available.</mat-card-subtitle>
-            </mat-card-header>
-
-            <mat-card-content class="section-card-body">
-              
-              @for (doc of additionalDocs; track doc.id; let i = $index) {
-              <div class="additional-doc-row">
-                <div class="field-col third-width">
-                  <label class="field-label" [attr.for]="'additional-doc-type-' + i">Document Type</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-select [id]="'additional-doc-type-' + i" [(ngModel)]="doc.docType" [ngModelOptions]="{standalone: true}">
-                      @for (dt of additionalDocTypes; track dt) {
-                        <mat-option [value]="dt">{{ dt }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col flex-fill">
-                  <span class="field-label" aria-hidden="true"></span>
-                  <label class="dropzone-box inline-dropzone" [attr.for]="'additional-doc-file-' + i">
-                    <input [id]="'additional-doc-file-' + i" type="file" #addFileInput (change)="onAdditionalDocSelectedInternal($event, i)" accept="image/*,application/pdf" class="dropzone-file-input">
-                    @if (!doc.file) {
-                      <mat-icon class="cloud-upload-icon-sm">cloud_upload</mat-icon>
-                      <span class="inline-dropzone-text">Click to upload additional document (JPG, PNG, PDF Max 2MB)</span>
-                    } @else {
-                      <mat-icon class="cloud-upload-icon-sm">cloud_upload</mat-icon>
-                      <span class="inline-dropzone-text uploaded-text">✓ {{ doc.file.name }} ({{ doc.file.size }})</span>
-                    }
-                  </label>
-                </div>
-
-                <button mat-icon-button type="button" class="btn-remove-add-doc" (click)="removeAdditionalDoc.emit(i)" title="Remove document">
-                  <mat-icon>close</mat-icon>
-                </button>
-              </div>
+    <div class="section-card-body">
+      <div class="field-row">
+        <div class="field-col half-width">
+          <label class="field-label required" for="customer-id-type">ID Type</label>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+            <mat-select id="customer-id-type" formControlName="idType" placeholder="Select ID type">
+              @for (t of idTypes; track t) {
+                <mat-option [value]="t">{{ t }}</mat-option>
               }
-
-              <div class="add-another-wrap">
-                <button mat-stroked-button type="button" class="btn-add-another" (click)="addAnotherDoc.emit()">
-                  <mat-icon>add</mat-icon> Add Another Document
-                </button>
-              </div>
-
-            </mat-card-content>
-          </mat-card>
-
-          <!-- Step 2 Form Actions Bar -->
-          <div class="form-actions-bar">
-            <button mat-stroked-button type="button" class="btn-cancel" (click)="prev.emit()">
-              Back
-            </button>
-
-            <button mat-flat-button color="primary" type="button" class="btn-next" (click)="next.emit()">
-              Next: Review & Save <mat-icon>arrow_forward</mat-icon>
-            </button>
-          </div>
-
+            </mat-select>
+            @if (customerForm.get('idType')?.hasError('required')) {
+              <mat-error>ID type is required</mat-error>
+            }
+          </mat-form-field>
         </div>
 
-        <!-- RIGHT COLUMN: Customer Photo, Document Checklist, Notes Sidebar Cards -->
-        <div class="sidebar-cards-col">
+        <div class="field-col half-width">
+          <label class="field-label required" for="customer-id-number">ID Number</label>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+            <input
+              id="customer-id-number"
+              matInput
+              [type]="isIdNumberVisible ? 'text' : 'password'"
+              formControlName="idNumber"
+              placeholder="Enter ID number"
+              class="tabular-nums">
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              class="toggle-visibility-btn"
+              (click)="toggleIdNumber.emit()"
+              aria-label="Toggle ID visibility"
+              [attr.aria-pressed]="isIdNumberVisible">
+              <mat-icon>{{ isIdNumberVisible ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            @if (customerForm.get('idNumber')?.hasError('required')) {
+              <mat-error>ID number is required</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </div>
 
-          <!-- Customer Photo Card -->
-          <mat-card class="sidebar-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-person">
-                <mat-icon>person_outline</mat-icon>
+      <div class="field-col">
+        <span class="field-label required">ID Proof File</span>
+        <input
+          id="customer-id-proof-file"
+          type="file"
+          #idFileInput
+          (change)="idProofSelected.emit($event)"
+          accept="image/jpeg,image/png,application/pdf"
+          class="sr-only">
+
+        @if (!idProofFile) {
+          <label class="dropzone-box" for="customer-id-proof-file">
+            <span class="dropzone-icon" aria-hidden="true">
+              <mat-icon>cloud_upload</mat-icon>
+            </span>
+            <span class="dropzone-title">Click to upload ID proof</span>
+            <span class="dropzone-sub">JPG, PNG or PDF · Max 2 MB</span>
+          </label>
+        } @else {
+          <div class="uploaded-file-card">
+            <span class="icon-badge" aria-hidden="true">
+              <mat-icon>description</mat-icon>
+            </span>
+            <div class="uploaded-file-meta">
+              <div class="uploaded-file-top">
+                <span class="uploaded-file-name truncate">{{ idProofFile.name }}</span>
+                <span class="status-pill status-pill--success">Ready</span>
               </div>
-              <mat-card-title>Customer Photo</mat-card-title>
-            </mat-card-header>
-
-            <mat-card-content class="profile-photo-body">
-              @if (profilePhotoUrl) {
-                <div class="already-uploaded-badge"><mat-icon class="check-icon">check_circle</mat-icon><span>Photo selected in Step 1</span></div>
-              } @else {
-                <div class="already-uploaded-badge"><mat-icon>info</mat-icon><span>No photo selected yet</span></div>
-              }
-
-              <div class="avatar-circle">
-                @if (profilePhotoUrl) {
-                  <img [src]="profilePhotoUrl" alt="Profile preview" class="avatar-img">
-                } @else {
-                  <mat-icon class="avatar-default-icon">person</mat-icon>
-                }
-              </div>
-
-              <button mat-stroked-button type="button" class="btn-upload-photo" (click)="triggerUpload(fileInputStep2)">
-                {{ profilePhotoUrl ? 'Change Photo' : 'Upload Photo' }}
+              <span class="uploaded-file-size tabular-nums">{{ idProofFile.size }}</span>
+            </div>
+            <div class="uploaded-file-actions">
+              <button mat-stroked-button type="button" class="btn-file-action" (click)="triggerUpload(idFileInput)">
+                <mat-icon>autorenew</mat-icon>
+                Replace
               </button>
-              <input type="file" #fileInputStep2 (change)="photoSelected.emit($event)" accept="image/*" class="hidden-file-input">
-            </mat-card-content>
-          </mat-card>
+              <button mat-button type="button" class="btn-file-action btn-file-action--danger" (click)="removeIdProof.emit()">
+                <mat-icon>delete_outline</mat-icon>
+                Remove
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
 
-          <!-- Document Checklist Card -->
-          <mat-card class="sidebar-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-doc">
-                <mat-icon>fact_check</mat-icon>
-              </div>
-              <mat-card-title>Document Checklist</mat-card-title>
-            </mat-card-header>
-
-            <mat-card-content class="checklist-card-body">
-              <ul class="checklist-items">
-                <li [class.item-checked]="isIdTypeSelected">
-                  <mat-icon class="chk-icon">{{ isIdTypeSelected ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>ID Type selected</span>
-                </li>
-                <li [class.item-checked]="isIdNumberEntered">
-                  <mat-icon class="chk-icon">{{ isIdNumberEntered ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>ID Number entered</span>
-                </li>
-                <li [class.item-checked]="isIdProofUploaded">
-                  <mat-icon class="chk-icon">{{ isIdProofUploaded ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>ID Proof selected</span>
-                </li>
-                <li [class.item-checked]="isPhotoUploaded">
-                  <mat-icon class="chk-icon">{{ isPhotoUploaded ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>Customer photo selected (in Step 1)</span>
-                </li>
-              </ul>
-            </mat-card-content>
-          </mat-card>
-
-          <!-- Notes Card -->
-          <mat-card class="sidebar-card notes-info-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-info">
-                <mat-icon>info</mat-icon>
-              </div>
-              <mat-card-title>Notes</mat-card-title>
-            </mat-card-header>
-
-            <mat-card-content>
-              <ul class="notes-bullet-list">
-                <li>Upload clear and readable documents.</li>
-                <li>Accepted formats: JPG, PNG, PDF (Max 2MB).</li>
-                <li>Ensure the ID proof matches the customer details.</li>
-                <li>You can add additional documents if available.</li>
-              </ul>
-            </mat-card-content>
-          </mat-card>
-
+  <!-- 2. Additional Documents (Optional) -->
+  <section class="app-card" aria-labelledby="step2-additional-title">
+    <div class="section-card-header additional-header">
+      <div class="additional-header-left">
+        <span class="icon-badge icon-badge--sm" aria-hidden="true">
+          <mat-icon>folder_open</mat-icon>
+        </span>
+        <div>
+          <h2 id="step2-additional-title" class="section-title">
+            Additional Documents <span class="title-optional">(Optional)</span>
+          </h2>
+          <p class="section-subtitle">Attach supporting records such as income proof or bank statements</p>
         </div>
+      </div>
+
+      <button mat-stroked-button type="button" class="btn-add-doc" (click)="addAnotherDoc.emit()">
+        <mat-icon>add</mat-icon>
+        Add Document
+      </button>
+    </div>
+
+    <div class="section-card-body">
+      @if (additionalDocs.length === 0) {
+        <p class="empty-docs-note">No additional documents added. Click "Add Document" to attach supporting files.</p>
+      } @else {
+        <div class="additional-doc-list">
+          @for (doc of additionalDocs; track doc.id; let i = $index) {
+            <div class="additional-doc-row">
+              <div class="doc-type-col">
+                <label class="sr-only" [attr.for]="'additional-doc-type-' + i">Document type</label>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+                  <mat-select [id]="'additional-doc-type-' + i" [(ngModel)]="doc.docType" [ngModelOptions]="{ standalone: true }">
+                    @for (dt of additionalDocTypes; track dt) {
+                      <mat-option [value]="dt">{{ dt }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+
+              <label class="inline-dropzone" [class.inline-dropzone--done]="!!doc.file" [attr.for]="'additional-doc-file-' + i">
+                <input
+                  [id]="'additional-doc-file-' + i"
+                  type="file"
+                  (change)="onAdditionalDocSelectedInternal($event, i)"
+                  accept="image/jpeg,image/png,application/pdf"
+                  class="sr-only">
+                @if (!doc.file) {
+                  <mat-icon class="inline-icon" aria-hidden="true">cloud_upload</mat-icon>
+                  <span class="inline-text truncate">Choose file (JPG, PNG, PDF · Max 2 MB)</span>
+                } @else {
+                  <mat-icon class="inline-icon inline-icon--done" aria-hidden="true">check_circle</mat-icon>
+                  <span class="inline-text inline-text--done truncate tabular-nums">{{ doc.file.name }} ({{ doc.file.size }})</span>
+                }
+              </label>
+
+              <button
+                mat-icon-button
+                type="button"
+                class="btn-remove-row"
+                (click)="removeAdditionalDoc.emit(i)"
+                aria-label="Remove document">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
 </div>

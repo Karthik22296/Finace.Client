@@ -4,135 +4,115 @@
   <!-- ── TOP ROW: Greeting + Date ───────────────────────────── -->
   <div class="dash-top-row">
     <div class="dash-greeting">
-      <h1 class="greeting-title">{{ greeting }}, {{ userName }}!</h1>
-      <p class="greeting-sub">Here's what's happening at Finance.Client today.</p>
+      <h1 class="greeting-title">{{ greeting }}, {{ userName }}</h1>
+      <p class="greeting-sub">{{ companySubtitle }}</p>
     </div>
     <div class="dash-date-box">
-      <mat-icon class="date-icon">calendar_today</mat-icon>
-      <div>
-        <div class="date-label">{{ todayFormatted }}</div>
-        <div class="date-sub">Have a productive day!</div>
-      </div>
+      <mat-icon class="date-icon" aria-hidden="true">calendar_today</mat-icon>
+      <span class="date-label tabular-nums">{{ todayFormatted }}</span>
     </div>
   </div>
 
   <!-- ── KPI CARDS ─────────────────────────────────────────── -->
   <div class="kpi-row">
-
-    <!-- Total Customers -->
-    <mat-card class="kpi-card" role="button" tabindex="0" aria-label="Open customers details" (click)="onKpiClick('customers')" (keydown.enter)="onKpiClick('customers')" (keydown.space)="$event.preventDefault(); onKpiClick('customers')" style="cursor: pointer;">
+    <mat-card class="app-card kpi-card" role="button" tabindex="0" aria-label="Open customers details" (click)="onKpiClick('customers')" (keydown.enter)="onKpiClick('customers')" (keydown.space)="$event.preventDefault(); onKpiClick('customers')">
       <mat-card-content class="kpi-content">
-        <div class="kpi-icon-wrap kpi-blue">
-          <mat-icon>people_alt</mat-icon>
-        </div>
-        <div class="kpi-body">
-          <div class="kpi-label">Total Customers</div>
-          <div class="kpi-value">{{ isLoading || hasDashboardError ? '—' : totalCustomers | number }}</div>
-          <div class="kpi-trend"><span>Current records</span></div>
-        </div>
+        <span class="kpi-label">Total Customers</span>
+        <span class="icon-badge icon-badge--blue kpi-icon" aria-hidden="true"><mat-icon>people_alt</mat-icon></span>
+        <div class="kpi-value tabular-nums">{{ isLoading || hasDashboardError ? '—' : totalCustomers | number }}</div>
       </mat-card-content>
     </mat-card>
 
-    <!-- Active Loans -->
-    <mat-card class="kpi-card" role="button" tabindex="0" aria-label="Open loans details" (click)="onKpiClick('loans')" (keydown.enter)="onKpiClick('loans')" (keydown.space)="$event.preventDefault(); onKpiClick('loans')" style="cursor: pointer;">
+    <mat-card class="app-card kpi-card" role="button" tabindex="0" aria-label="Open loans details" (click)="onKpiClick('loans')" (keydown.enter)="onKpiClick('loans')" (keydown.space)="$event.preventDefault(); onKpiClick('loans')">
       <mat-card-content class="kpi-content">
-        <div class="kpi-icon-wrap kpi-green">
-          <mat-icon>description</mat-icon>
-        </div>
-        <div class="kpi-body">
-          <div class="kpi-label">Active Loans</div>
-          <div class="kpi-value">{{ isLoading || hasDashboardError ? '—' : totalActiveLoans | number }}</div>
-          <div class="kpi-trend"><span>Current loan count</span></div>
-        </div>
+        <span class="kpi-label">Active Loans</span>
+        <span class="icon-badge icon-badge--green kpi-icon" aria-hidden="true"><mat-icon>description</mat-icon></span>
+        <div class="kpi-value tabular-nums">{{ isLoading || hasDashboardError ? '—' : totalActiveLoans | number }}</div>
       </mat-card-content>
     </mat-card>
 
-    <!-- Collection Today -->
-    <mat-card class="kpi-card" role="button" tabindex="0" aria-label="Open collections details" (click)="onKpiClick('collections')" (keydown.enter)="onKpiClick('collections')" (keydown.space)="$event.preventDefault(); onKpiClick('collections')" style="cursor: pointer;">
+    <mat-card class="app-card kpi-card" role="button" tabindex="0" aria-label="Open collections details" (click)="onKpiClick('collections')" (keydown.enter)="onKpiClick('collections')" (keydown.space)="$event.preventDefault(); onKpiClick('collections')">
       <mat-card-content class="kpi-content">
-        <div class="kpi-icon-wrap kpi-orange">
-          <mat-icon>currency_rupee</mat-icon>
-        </div>
-        <div class="kpi-body">
-          <div class="kpi-label">Collection Today</div>
-          <div class="kpi-value">{{ isLoading || hasDashboardError ? '—' : (collectedAmount | currency:'INR':'symbol':'1.0-0') }}</div>
-          <div class="kpi-trend"><span>Today's recorded amount</span></div>
-        </div>
+        <span class="kpi-label">Collection Today</span>
+        <span class="icon-badge icon-badge--amber kpi-icon" aria-hidden="true"><mat-icon>currency_rupee</mat-icon></span>
+        <div class="kpi-value tabular-nums">{{ isLoading || hasDashboardError ? '—' : (collectedAmount | currency:'INR':'symbol':'1.0-0') }}</div>
+        @if (!isLoading && !hasDashboardError) {
+          <div class="kpi-meta tabular-nums">
+            @if (todaysTarget > 0) {
+              {{ collectedAmount | currency:'INR':'symbol':'1.0-0' }} of {{ todaysTarget | currency:'INR':'symbol':'1.0-0' }} expected ({{ collectionTargetPct }}%)
+            } @else {
+              No target scheduled
+            }
+          </div>
+        }
       </mat-card-content>
     </mat-card>
 
-    <!-- Portfolio Outstanding -->
-    <mat-card class="kpi-card" role="button" tabindex="0" aria-label="Open portfolio details" (click)="onKpiClick('portfolio')" (keydown.enter)="onKpiClick('portfolio')" (keydown.space)="$event.preventDefault(); onKpiClick('portfolio')" style="cursor: pointer;">
+    <mat-card class="app-card kpi-card" role="button" tabindex="0" aria-label="Open portfolio details" (click)="onKpiClick('portfolio')" (keydown.enter)="onKpiClick('portfolio')" (keydown.space)="$event.preventDefault(); onKpiClick('portfolio')">
       <mat-card-content class="kpi-content">
-        <div class="kpi-icon-wrap kpi-purple">
-          <mat-icon>bar_chart</mat-icon>
-        </div>
-        <div class="kpi-body">
-          <div class="kpi-label">Portfolio Outstanding</div>
-          <div class="kpi-value">{{ isLoading || hasDashboardError ? '—' : (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') }}</div>
-          <div class="kpi-trend"><span>Current outstanding</span></div>
-        </div>
+        <span class="kpi-label">Portfolio Outstanding</span>
+        <span class="icon-badge kpi-icon" aria-hidden="true"><mat-icon>bar_chart</mat-icon></span>
+        <div class="kpi-value tabular-nums">{{ isLoading || hasDashboardError ? '—' : (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') }}</div>
       </mat-card-content>
     </mat-card>
-
   </div>
 
   <!-- ── MIDDLE ROW: Chart + Portfolio + Quick Actions ─────── -->
   <div class="mid-row">
-
     <!-- Collection Trend Chart -->
-    <mat-card class="chart-card">
+    <mat-card class="app-card panel-card chart-card">
       <mat-card-content>
-        <div class="chart-header">
-          <span class="chart-title">Collection Trend</span>
-
+        <div class="panel-header">
+          <span class="section-title">Collection Trend</span>
         </div>
         @if (isLoading) {
-          <output class="chart-empty-state">Loading trend data…</output>
+          <output class="state-panel state-panel--dashed panel-state">Loading trend data…</output>
         } @else if (hasDashboardError) {
-          <div class="chart-empty-state">
+          <div class="state-panel state-panel--dashed panel-state">
             <mat-icon>error_outline</mat-icon>
             <span>Unable to load collection trend.</span>
             <button mat-stroked-button (click)="loadDashboardData()">Retry</button>
           </div>
-        } @else if (chartBars.length === 0) {
-          <div class="chart-empty-state">
+        } @else if (!hasTrendData) {
+          <div class="state-panel state-panel--dashed panel-state">
             <mat-icon>bar_chart</mat-icon>
             <span>No collection trend data available yet.</span>
           </div>
         } @else {
           <div class="bar-chart">
-            <div class="bar-y-axis">
+            <div class="bar-y-axis tabular-nums">
               <span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span>
             </div>
             <div class="bars-area">
               @for (bar of chartBars; track bar.label || $index) {
-                <div class="bar-group">
+                <div class="bar-group" [attr.title]="bar.label + ': ' + (bar.collection ?? 0) + '% collected / ' + (bar.target ?? 0) + '% target'">
                   <div class="bar-pair">
-                    <div class="bar bar--collection" [style.height.%]="bar.collection"></div>
-                    <div class="bar bar--target" [style.height.%]="bar.target"></div>
+                    <div class="bar bar--collection" [style.height.%]="bar.collection" [attr.title]="barTooltip(bar, 'collection')"></div>
+                    <div class="bar bar--target" [style.height.%]="bar.target" [attr.title]="barTooltip(bar, 'target')"></div>
                   </div>
-                  <span class="bar-label">{{ bar.label }}</span>
+                  <span class="bar-label tabular-nums">{{ bar.label }}</span>
                 </div>
               }
             </div>
           </div>
           <div class="chart-legend">
-            <span class="legend-dot legend-dot--collection"></span> Collections
-            <span class="legend-dot legend-dot--target" style="margin-left:16px"></span> Target
+            <span class="legend-item"><span class="legend-dot legend-dot--collection"></span> Collections</span>
+            <span class="legend-item"><span class="legend-dot legend-dot--target"></span> Target</span>
           </div>
         }
       </mat-card-content>
     </mat-card>
 
     <!-- Loan Portfolio Donut -->
-    <mat-card class="portfolio-card">
+    <mat-card class="app-card panel-card portfolio-card">
       <mat-card-content>
-        <div class="chart-title" style="margin-bottom:16px">Loan Portfolio</div>
+        <div class="panel-header">
+          <span class="section-title">Loan Portfolio</span>
+        </div>
         @if (isLoading) {
-          <output class="chart-empty-state chart-empty-state--compact">Loading portfolio data…</output>
+          <output class="state-panel state-panel--dashed panel-state">Loading portfolio data…</output>
         } @else if (hasDashboardError) {
-          <div class="chart-empty-state chart-empty-state--compact">
+          <div class="state-panel state-panel--dashed panel-state">
             <mat-icon>error_outline</mat-icon>
             <span>Unable to load portfolio breakdown.</span>
             <button mat-stroked-button (click)="loadDashboardData()">Retry</button>
@@ -141,8 +121,8 @@
           <div class="donut-wrap">
             <div class="donut-chart" [style.background]="donutGradient">
               <div class="donut-hole">
-                <span class="donut-value">{{ totalPortfolioValue ? (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') : '₹0' }}</span>
-                <span class="donut-sub">Total Portfolio</span>
+                <span class="donut-value tabular-nums">{{ totalPortfolioValue ? (totalPortfolioValue | currency:'INR':'symbol':'1.0-0') : '₹0' }}</span>
+                <span class="donut-sub">Outstanding</span>
               </div>
             </div>
           </div>
@@ -150,21 +130,21 @@
             <div class="donut-legend-item">
               <span class="donut-dot donut-dot--active"></span>
               <span class="dl-label">Active</span>
-              <span class="dl-pct">{{ activeLoanPct }}%</span>
+              <span class="dl-pct tabular-nums">{{ activeLoanPct }}%</span>
             </div>
             <div class="donut-legend-item">
               <span class="donut-dot donut-dot--overdue"></span>
               <span class="dl-label">Overdue</span>
-              <span class="dl-pct">{{ overdueLoanPct }}%</span>
+              <span class="dl-pct tabular-nums">{{ overdueLoanPct }}%</span>
             </div>
             <div class="donut-legend-item">
               <span class="donut-dot donut-dot--npa"></span>
               <span class="dl-label">NPA</span>
-              <span class="dl-pct">{{ npaLoanPct }}%</span>
+              <span class="dl-pct tabular-nums">{{ npaLoanPct }}%</span>
             </div>
           </div>
         } @else {
-          <div class="chart-empty-state chart-empty-state--compact">
+          <div class="state-panel state-panel--dashed panel-state">
             <mat-icon>donut_large</mat-icon>
             <span>Portfolio breakdown unavailable.</span>
           </div>
@@ -173,129 +153,129 @@
     </mat-card>
 
     <!-- Quick Actions -->
-    <mat-card class="quick-actions-card">
+    <mat-card class="app-card panel-card quick-actions-card">
       <mat-card-content>
-        <div class="chart-title" style="margin-bottom:12px">Quick Actions</div>
+        <div class="panel-header">
+          <span class="section-title">Quick Actions</span>
+        </div>
         <div class="qa-list">
-          <button class="qa-btn" (click)="openNewCustomerDialog()">
-            <div class="qa-icon-wrap qa-blue"><mat-icon>person_add</mat-icon></div>
+          <button type="button" class="qa-btn" (click)="openNewCustomerDialog()">
+            <span class="icon-badge icon-badge--sm icon-badge--blue"><mat-icon>person_add</mat-icon></span>
             <span class="qa-label">Add New Customer</span>
             <mat-icon class="qa-arrow">chevron_right</mat-icon>
           </button>
-          <button class="qa-btn" (click)="openNewLoanDialog()">
-            <div class="qa-icon-wrap qa-green"><mat-icon>description</mat-icon></div>
+          <button type="button" class="qa-btn" (click)="openNewLoanDialog()">
+            <span class="icon-badge icon-badge--sm icon-badge--green"><mat-icon>description</mat-icon></span>
             <span class="qa-label">New Loan Application</span>
             <mat-icon class="qa-arrow">chevron_right</mat-icon>
           </button>
-          <button class="qa-btn" routerLink="/collections/route">
-            <div class="qa-icon-wrap qa-orange"><mat-icon>currency_rupee</mat-icon></div>
+          <button type="button" class="qa-btn" routerLink="/collections/route">
+            <span class="icon-badge icon-badge--sm icon-badge--amber"><mat-icon>currency_rupee</mat-icon></span>
             <span class="qa-label">Record Collection</span>
             <mat-icon class="qa-arrow">chevron_right</mat-icon>
           </button>
           @if (canManageCollectionsAndReports) {
-          <button class="qa-btn" routerLink="/collections/verify">
-            <div class="qa-icon-wrap qa-purple"><mat-icon>fact_check</mat-icon></div>
-            <span class="qa-label">Verify Collections</span>
-            <mat-icon class="qa-arrow">chevron_right</mat-icon>
-          </button>
+            <button type="button" class="qa-btn" routerLink="/collections/verify">
+              <span class="icon-badge icon-badge--sm"><mat-icon>fact_check</mat-icon></span>
+              <span class="qa-label">Verify Collections</span>
+              <mat-icon class="qa-arrow">chevron_right</mat-icon>
+            </button>
           }
         </div>
       </mat-card-content>
     </mat-card>
-
   </div>
 
   <!-- ── BOTTOM ROW: Recent Activities + Reminders ─────────── -->
   <div class="bottom-row">
-
-    <!-- Recent Activities -->
-    <mat-card class="activities-card">
+    <mat-card class="app-card panel-card">
       <mat-card-content>
-        <div class="section-header">
-          <span class="chart-title">Recent Activities</span>
-          @if (canManageCollectionsAndReports) { <a class="view-all-link" routerLink="/reports">View All</a> }
+        <div class="panel-header">
+          <span class="section-title">Recent Activities</span>
+          @if (canManageCollectionsAndReports) {
+            <a class="view-all-link" routerLink="/reports">View All</a>
+          }
         </div>
-        <table class="activity-table">
-          <thead>
-            <tr>
-              <th>Date &amp; Time</th>
-              <th>Customer Name</th>
-              <th>Activity</th>
-              <th>Amount</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (isLoading) {
-              <tr><td colspan="5" class="activity-empty">Loading recent activity…</td></tr>
-            } @else if (hasDashboardError) {
-              <tr><td colspan="5" class="activity-empty">Activity data is unavailable.</td></tr>
-            } @else if (recentActivities.length === 0) {
-              <tr><td colspan="5" class="activity-empty">No recent activity to display.</td></tr>
-            } @else {
-              @for (act of recentActivities; track $index) {
-                <tr>
-                  <td class="act-date">{{ act.date }}</td>
-                  <td>
-                    @if (act.customerId) {
-                      <a class="cust-link" [routerLink]="['/customers', act.customerId]">{{ act.customerName }}</a>
-                    } @else {
-                      {{ act.customerName || 'N/A' }}
-                    }
-                  </td>
-                  <td class="act-type">{{ act.activity }}</td>
-                  <td class="act-amount">{{ act.amount }}</td>
-                  <td>
-                    <span class="status-chip"
-                          [class.chip--success]="act.status === 'Success'"
-                          [class.chip--pending]="act.status === 'Pending'"
-                          [class.chip--overdue]="act.status === 'Overdue'">
-                      {{ act.status }}
-                    </span>
-                  </td>
-                </tr>
+        <div class="table-scroll">
+          <table class="activity-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Customer Name</th>
+                <th>Activity</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (isLoading) {
+                <tr><td colspan="5" class="activity-empty">Loading recent activity…</td></tr>
+              } @else if (hasDashboardError) {
+                <tr><td colspan="5" class="activity-empty">Activity data is unavailable.</td></tr>
+              } @else if (recentActivities.length === 0) {
+                <tr><td colspan="5" class="activity-empty">No recent activity to display.</td></tr>
+              } @else {
+                @for (act of recentActivities; track trackActivity(act, $index)) {
+                  <tr>
+                    <td class="act-date tabular-nums">{{ act.date }}</td>
+                    <td>
+                      @if (act.customerId) {
+                        <a class="cust-link" [routerLink]="['/customers', act.customerId]">{{ act.customerName }}</a>
+                      } @else {
+                        {{ act.customerName || 'N/A' }}
+                      }
+                    </td>
+                    <td class="act-type">{{ act.activity }}</td>
+                    <td class="act-amount tabular-nums">{{ act.amount }}</td>
+                    <td>
+                      <span class="status-pill status-pill--dot"
+                            [class.status-pill--success]="act.status === 'Success'"
+                            [class.status-pill--pending]="act.status === 'Pending'"
+                            [class.status-pill--overdue]="act.status === 'Overdue'">
+                        {{ act.status }}
+                      </span>
+                    </td>
+                  </tr>
+                }
               }
-            }
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       </mat-card-content>
     </mat-card>
 
-    <!-- Today's Reminders -->
-    <mat-card class="reminders-card">
+    <mat-card class="app-card panel-card">
       <mat-card-content>
-        <div class="section-header">
-          <span class="chart-title">Today's Reminders</span>
-          <span class="view-all-link">Today</span>
+        <div class="panel-header">
+          <span class="section-title">Today's Reminders</span>
+          <span class="count-badge">Today</span>
         </div>
         <div class="reminder-list">
           @if (isRemindersLoading) {
-            <output class="empty-state"><mat-spinner diameter="24"></mat-spinner><span>Loading reminders…</span></output>
+            <output class="state-panel state-panel--dashed panel-state"><mat-spinner diameter="24"></mat-spinner><span>Loading reminders…</span></output>
           } @else if (remindersError) {
-            <div class="empty-state"><mat-icon>error_outline</mat-icon><p>Reminders are unavailable. Please try again later.</p></div>
+            <div class="state-panel state-panel--dashed panel-state"><mat-icon>error_outline</mat-icon><p>Reminders are unavailable.</p></div>
           } @else if (reminders.length === 0) {
-            <div class="empty-state"><mat-icon>event_available</mat-icon><p>No reminders scheduled.</p></div>
+            <div class="state-panel state-panel--dashed panel-state"><mat-icon>event_available</mat-icon><p>No reminders scheduled.</p></div>
           } @else {
-          @for (r of reminders; track r.id || $index) {
-            <button type="button" class="reminder-item" [attr.aria-label]="(r.isCompleted ? 'Reopen ' : 'Complete ') + r.title" (click)="onReminderClick(r)" [class.reminder-item--completed]="r.isCompleted">
-              <span class="reminder-time-col"><span class="reminder-time">{{ r.time }}</span></span>
-              <span class="reminder-icon-wrap" [class]="'ri-' + r.type"><mat-icon>{{ r.isCompleted ? 'check_circle' : r.icon }}</mat-icon></span>
-              <span class="reminder-body">
-                <span class="reminder-title" [style.text-decoration]="r.isCompleted ? 'line-through' : 'none'">{{ r.title }}</span>
-                <span class="reminder-sub">{{ r.sub }}</span>
-              </span>
-            </button>
+            @for (r of reminders; track r.id ?? (r.title + '-' + $index)) {
+              <button type="button" class="reminder-item" [attr.aria-label]="(r.isCompleted ? 'Reopen ' : 'Complete ') + r.title" (click)="onReminderClick(r)" [class.reminder-item--completed]="r.isCompleted">
+                <span class="reminder-time tabular-nums">{{ r.time }}</span>
+                <span class="icon-badge icon-badge--sm"
+                      [class.icon-badge--blue]="!r.isCompleted && r.type === 'blue'"
+                      [class.icon-badge--green]="r.isCompleted || r.type === 'green'"
+                      [class.icon-badge--amber]="!r.isCompleted && r.type === 'orange'">
+                  <mat-icon>{{ r.isCompleted ? 'check_circle' : r.icon }}</mat-icon>
+                </span>
+                <span class="reminder-body">
+                  <span class="reminder-title" [class.is-done]="r.isCompleted">{{ r.title }}</span>
+                  <span class="reminder-sub">{{ r.sub }}</span>
+                </span>
+              </button>
+            }
           }
-          }
-        </div>
-        <!-- Quote -->
-        <div class="dash-quote">
-          <mat-icon class="quote-icon">format_quote</mat-icon>
-          <p>Small steps create big opportunities.</p>
         </div>
       </mat-card-content>
     </mat-card>
-
   </div>
-
 </div>

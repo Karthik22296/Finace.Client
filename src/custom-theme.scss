@@ -1,6 +1,5 @@
-
 // Custom Theming for Angular Material
-// For more information: https://material.angular.dev/guide/theming
+// High-density B2B fintech desktop theme (4px/8px grid, compact controls)
 @use '@angular/material' as mat;
 
 html {
@@ -11,6 +10,23 @@ html {
       tertiary: mat.$blue-palette,
     ),
     typography: Roboto,
-    density: 0,
+    density: -2,
   ));
+}
+
+.mat-mdc-option {
+  min-height: 34px !important;
+  font-size: 12.5px !important;
+  padding-inline: 12px !important;
+}
+
+.mat-mdc-form-field-infix { font-size: 12.5px; }
+.mat-mdc-select-value-text { font-size: 12.5px; }
+.mat-mdc-tab .mdc-tab__text-label { font-size: 12.5px; letter-spacing: 0; }
+
+@media (max-width: 599px) {
+  .mat-mdc-option {
+    min-height: 42px !important;
+    font-size: 14px !important;
+  }
 }

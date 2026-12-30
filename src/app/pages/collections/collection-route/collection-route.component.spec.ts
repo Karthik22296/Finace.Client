@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { CollectionRouteComponent } from './collection-route.component';
@@ -26,11 +26,11 @@ describe('CollectionRouteComponent', () => {
   let dialog: jasmine.SpyObj<MatDialog>;
   const rootUrl = 'https://api.example.test';
 
-  function createFixture(user: { branchId?: number | null } = { branchId: 7 }) {
+  function createFixture(user: { branchId?: number | null } = { branchId: 7 }): void {
     auth.currentUser.and.returnValue(user);
     fixture = TestBed.createComponent(CollectionRouteComponent);
     component = fixture.componentInstance;
-    (component as any).dialog = dialog;
+    (component as unknown as { dialog: MatDialog }).dialog = dialog;
   }
 
   async function loadRouteData(
@@ -80,11 +80,11 @@ describe('CollectionRouteComponent', () => {
     createFixture();
     await loadRouteData(
       [
-        { loanId: 101, loanNumber: 'LN-101', customerId: 10, isClosed: false, balanceAmount: 250 },
-        { loanId: 102, loanNumber: 'LN-102', customerId: 20, isClosed: false, balanceAmount: 150 },
-        { loanId: 103, loanNumber: 'LN-103', customerId: 10, isClosed: false, balanceAmount: 100 },
-        { loanId: 104, loanNumber: 'LN-104', customerId: 30, isClosed: false, balanceAmount: 80 },
-        { loanId: 105, loanNumber: 'LN-105', customerId: 10, isClosed: true, balanceAmount: 20 }
+        { loanId: 101, loanNumber: 'LN-101', customerId: 10, isClosed: false, loanAmount: 10000, balanceAmount: 250, dailyDueAmount: 100.25 },
+        { loanId: 102, loanNumber: 'LN-102', customerId: 20, isClosed: false, balanceAmount: 150, dailyDueAmount: 50 },
+        { loanId: 103, loanNumber: 'LN-103', customerId: 10, isClosed: false, balanceAmount: 100, dailyDueAmount: 49.75 },
+        { loanId: 104, loanNumber: 'LN-104', customerId: 30, isClosed: false, balanceAmount: 80, dailyDueAmount: 25 },
+        { loanId: 105, loanNumber: 'LN-105', customerId: 10, isClosed: true, balanceAmount: 20, dailyDueAmount: 10 }
       ],
       [
         { loanId: 102, verificationStatus: 1 },
@@ -97,29 +97,53 @@ describe('CollectionRouteComponent', () => {
     );
 
     expect(component.activeLoans.map(loan => loan.loanId)).toEqual([101, 103]);
-    expect(component.activeLoans[0].customer?.fullName).toBe('Asha Customer');
+    expect(component.filteredRows.map(row => row.loanId)).toEqual([101, 103]);
+    expect(component.filteredRows[0].customerName).toBe('Asha Customer');
+    expect(component.dailyTargetTotal).toBe(150);
     expect(component.isLoading).toBeFalse();
     expect(component.hasError).toBeFalse();
   });
 
-  it('filters the route by loan number, loan ID, customer ID and customer name', async () => {
+  it('filters precomputed rows by loan number, loan ID, customer name and customer ID and resets viewport scroll', async () => {
     createFixture();
     await loadRouteData(
-      [{ loanId: 101, loanNumber: 'LN-101', customerId: 10, isClosed: false, customer: { fullName: 'Asha Customer' } }],
+      [
+        { loanId: 101, loanNumber: 'LN-101', customerId: 10, isClosed: false, dailyDueAmount: 100, customer: { fullName: 'Asha Customer' } },
+        { loanId: 202, loanNumber: 'LN-202', customerId: 20, isClosed: false, dailyDueAmount: 250, customer: { fullName: 'Bala Trader' } }
+      ],
       [],
-      [{ customerId: 10, fullName: 'Asha Customer' }]
+      [
+        { customerId: 10, fullName: 'Asha Customer' },
+        { customerId: 20, fullName: 'Bala Trader' }
+      ]
     );
 
-    component.searchTerm = '  asha  ';
-    expect(component.filteredLoans.length).toBe(1);
-    component.searchTerm = '101';
-    expect(component.filteredLoans.length).toBe(1);
-    component.searchTerm = '10';
-    expect(component.filteredLoans.length).toBe(1);
-    component.searchTerm = 'no-match';
-    expect(component.filteredLoans).toEqual([]);
-    component.searchTerm = ' ';
-    expect(component.filteredLoans).toBe(component.activeLoans);
+    const scrollToIndex = jasmine.createSpy('scrollToIndex');
+    (component as unknown as { viewport: { scrollToIndex: jasmine.Spy } }).viewport = { scrollToIndex };
+
+    component.setLoanFilter('ln-101');
+    expect(component.filteredRows.map(r => r.loanId)).toEqual([101]);
+    expect(component.dailyTargetTotal).toBe(100);
+    expect(scrollToIndex).toHaveBeenCalledWith(0);
+
+    component.setLoanFilter('202');
+    expect(component.filteredRows.map(r => r.loanId)).toEqual([202]);
+    expect(component.dailyTargetTotal).toBe(250);
+
+    component.setLoanFilter('');
+    component.setCustomerFilter('  asha  ');
+    expect(component.filteredRows.map(r => r.loanId)).toEqual([101]);
+
+    component.setCustomerFilter('20');
+    expect(component.filteredRows.map(r => r.loanId)).toEqual([202]);
+
+    component.setCustomerFilter('no-match');
+    expect(component.filteredRows).toEqual([]);
+    expect(component.dailyTargetTotal).toBe(0);
+
+    component.setCustomerFilter('   ');
+    expect(component.filteredRows).toBe(component.allRows);
+    expect(component.dailyTargetTotal).toBe(350);
   });
 
   it('includes all customer branches when the signed-in user has no branch assigned', async () => {
@@ -133,13 +157,31 @@ describe('CollectionRouteComponent', () => {
     expect(customerRequest.request.params.has('branchId')).toBeFalse();
 
     loanRequest.flush(new Blob([JSON.stringify([
-      { loanId: 1, customerId: 99, isClosed: false }
+      { loanId: 1, customerId: 99, isClosed: false, dailyDueAmount: 75 }
     ])]));
     collectionRequest.flush(new Blob(['[]']));
     customerRequest.flush(new Blob([JSON.stringify([{ customerId: 99, fullName: 'Unassigned Branch Customer' }])]));
 
     await waitFor(() => !component.isLoading);
-    expect(component.activeLoans.length).toBe(1);
+    expect(component.filteredRows).toHaveSize(1);
+    expect(component.filteredRows[0].loanNumber).toBe('LN-1');
+  });
+
+  it('opens loan and customer drawers on normal clicks and preserves modifier clicks', () => {
+    createFixture();
+    const openLoan = spyOn(component.entityDrawer, 'openLoan');
+    const openCustomer = spyOn(component.entityDrawer, 'openCustomer');
+    const normal = { metaKey: false, ctrlKey: false, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(7, normal);
+    component.openCustomerDrawer(8, normal);
+    expect(normal.preventDefault).toHaveBeenCalledTimes(2);
+    expect(openLoan).toHaveBeenCalledWith(7);
+    expect(openCustomer).toHaveBeenCalledWith(8);
+
+    const meta = { metaKey: true, ctrlKey: false, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(9, meta);
+    component.openCustomerDrawer(10, meta);
+    expect(meta.preventDefault).not.toHaveBeenCalled();
   });
 
   it('shows a retryable error state when one of the route requests fails', () => {
@@ -155,37 +197,54 @@ describe('CollectionRouteComponent', () => {
     expect(component.hasError).toBeTrue();
     expect(component.errorMessage).toBe('Unable to load today’s collection route. Please retry.');
     expect(component.activeLoans).toEqual([]);
+    expect(component.filteredRows).toEqual([]);
+    expect(component.dailyTargetTotal).toBe(0);
   });
 
-  it('does not filter anything when the search term is empty', () => {
-    createFixture();
-    component.activeLoans = [
-      { loanId: 1, loanNumber: 'LN-1' } as never,
-      { loanId: 2, loanNumber: 'LN-2' } as never
-    ];
-    component.searchTerm = '';
-    expect(component.filteredLoans).toBe(component.activeLoans);
-    component.searchTerm = '   ';
-    expect(component.filteredLoans).toBe(component.activeLoans);
-  });
-  it('uses the loan ID, customer ID and customer name search fallbacks', () => {
-    createFixture();
-    const loan = {
-      loanNumber: 'LN-OTHER',
-      loanId: 77,
-      customerId: 88,
-      customer: { fullName: 'Unique Search Customer' }
-    } as never;
-    component.activeLoans = [loan];
+  it('shows the processing-error fallback when customer payload data is not an array', async () => {
+    createFixture({ branchId: null });
+    fixture.detectChanges();
 
-    component.searchTerm = '77';
-    expect(component.filteredLoans).toEqual([loan]);
-    component.searchTerm = '88';
-    expect(component.filteredLoans).toEqual([loan]);
-    component.searchTerm = 'unique search';
-    expect(component.filteredLoans).toEqual([loan]);
-    component.searchTerm = 'no-match';
-    expect(component.filteredLoans).toEqual([]);
+    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
+      { loanId: 91, customerId: 999, isClosed: false }
+    ])]));
+    http.expectOne(req => req.url === `${rootUrl}/api/collections`).flush(new Blob(['[]']));
+    http.expectOne(req => req.url === `${rootUrl}/api/customers`).flush(new Blob([JSON.stringify({ customerId: 999 })]));
+
+    await waitFor(() => component.hasError);
+
+    expect(component.isLoading).toBeFalse();
+    expect(component.errorMessage).toBe('Unable to process today’s collection route. Please retry.');
+    expect(component.activeLoans).toEqual([]);
+    expect(component.allRows).toEqual([]);
+  });
+
+  it('keeps loans without a matching customer and excludes collected, closed or unidentified loans', async () => {
+    createFixture({ branchId: null });
+    fixture.detectChanges();
+
+    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
+      { loanId: 92, customerId: 92, isClosed: false },
+      { loanId: 93, customerId: null, isClosed: false },
+      { loanId: 94, customerId: 94, isClosed: false },
+      { loanId: 95, customerId: 95, isClosed: true },
+      { customerId: 96, isClosed: false }
+    ])]));
+    http.expectOne(req => req.url === `${rootUrl}/api/collections`).flush(new Blob([JSON.stringify([
+      { loanId: 92, verificationStatus: 0 },
+      { loanId: 94, verificationStatus: 3 },
+      { verificationStatus: 0 }
+    ])]));
+    http.expectOne(req => req.url === `${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
+      { customerId: 92, fullName: 'Mapped Customer' }
+    ])]));
+
+    await waitFor(() => !component.isLoading);
+
+    expect(component.activeLoans.map(loan => loan.loanId)).toEqual([93, 94]);
+    expect(component.filteredRows[0].customerName).toBe('Customer unavailable');
+    expect(component.filteredRows[1].customerName).toBe('Customer #94');
+    expect(component.trackByRow(0, component.filteredRows[0])).toBe(93);
   });
 
   it('opens collection entry and reloads after a successful collection', async () => {
@@ -225,95 +284,21 @@ describe('CollectionRouteComponent', () => {
     http.expectNone(req => req.url === `${rootUrl}/api/customers`);
   });
 
-  it('uses the dashboard route when going back without browser history', () => {
+  it('handles filter input DOM events via typed handlers', async () => {
     createFixture();
-    spyOnProperty(window.history, 'length', 'get').and.returnValue(1);
-    const router = TestBed.inject(Router);
-    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    await loadRouteData(
+      [{ loanId: 7, loanNumber: 'LN-007', customerId: 70, isClosed: false, customer: { fullName: 'Bond' } }],
+      [],
+      [{ customerId: 70, fullName: 'Bond' }]
+    );
 
-    component.goBack();
+    component.onLoanFilterInput({ target: { value: '007' } } as unknown as Event);
+    expect(component.loanFilter).toBe('007');
+    expect(component.filteredRows).toHaveSize(1);
 
-    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
-  });
-
-
-  it('shows the processing-error fallback when customer payload data is not an array', async () => {
-    createFixture({ branchId: null });
-    fixture.detectChanges();
-
-    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
-      { loanId: 91, customerId: 999, isClosed: false }
-    ])]));
-    http.expectOne(req => req.url === `${rootUrl}/api/collections`).flush(new Blob(['[]']));
-    http.expectOne(req => req.url === `${rootUrl}/api/customers`).flush(new Blob([JSON.stringify({ customerId: 999 })]));
-
-    await waitFor(() => component.hasError);
-
-    expect(component.isLoading).toBeFalse();
-    expect(component.errorMessage).toBe('Unable to process today’s collection route. Please retry.');
-    expect(component.activeLoans).toEqual([]);
-  });
-
-  it('keeps loans without a matching customer and excludes collected, closed or unidentified loans', async () => {
-    createFixture({ branchId: null });
-    fixture.detectChanges();
-
-    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
-      { loanId: 92, customerId: 92, isClosed: false },
-      { loanId: 93, customerId: null, isClosed: false },
-      { loanId: 94, customerId: 94, isClosed: false },
-      { loanId: 95, customerId: 95, isClosed: true },
-      { customerId: 96, isClosed: false }
-    ])]));
-    http.expectOne(req => req.url === `${rootUrl}/api/collections`).flush(new Blob([JSON.stringify([
-      { loanId: 92, verificationStatus: 0 },
-      { loanId: 94, verificationStatus: 3 },
-      { verificationStatus: 0 }
-    ])]));
-    http.expectOne(req => req.url === `${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
-      { customerId: 92, fullName: 'Mapped Customer' }
-    ])]));
-
-    await waitFor(() => !component.isLoading);
-
-    expect(component.activeLoans.map(loan => loan.loanId)).toEqual([93, 94]);
-    expect(component.activeLoans[0].customer).toBeNull();
-    expect(component.activeLoans[1].customer).toBeNull();
-  });
-
-
-  it('matches route search by loan number, loan ID, customer ID and customer name', () => {
-    createFixture();
-    const loan = {
-      loanNumber: 'LN-SEARCH',
-      loanId: 901,
-      customerId: 902,
-      customer: { fullName: 'Customer Search' }
-    } as never;
-    component.activeLoans = [loan];
-
-    component.searchTerm = 'LN-SEARCH';
-    expect(component.filteredLoans).toEqual([loan]);
-    component.searchTerm = '901';
-    expect(component.filteredLoans).toEqual([loan]);
-    component.searchTerm = '902';
-    expect(component.filteredLoans).toEqual([loan]);
-    component.searchTerm = 'customer search';
-    expect(component.filteredLoans).toEqual([loan]);
-    component.searchTerm = 'missing';
-    expect(component.filteredLoans).toEqual([]);
-  });
-
-
-  it('returns no search matches when all optional searchable loan fields are missing', () => {
-    createFixture();
-    const loan = { loanNumber: undefined, loanId: undefined, customerId: undefined, customer: null } as never;
-    component.activeLoans = [loan];
-
-    component.searchTerm = 'anything';
-    expect(component.filteredLoans).toEqual([]);
-    component.searchTerm = ' ';
-    expect(component.filteredLoans).toEqual([loan]);
+    component.onCustomerFilterInput({ target: { value: 'missing' } } as unknown as Event);
+    expect(component.customerFilter).toBe('missing');
+    expect(component.filteredRows).toEqual([]);
   });
 
   it('excludes loans without a branch customer match when a branch is assigned', async () => {
@@ -333,5 +318,4 @@ describe('CollectionRouteComponent', () => {
 
     expect(component.activeLoans.map(loan => loan.loanId)).toEqual([2]);
   });
-
 });

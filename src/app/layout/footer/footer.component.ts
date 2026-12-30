@@ -1,4 +1,5 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
+import { CompanyConfigService } from '../../core/services/company-config.service';
 
 @Component({
   selector: 'app-footer',
@@ -8,5 +9,8 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class FooterComponent {
-  currentYear = new Date().getFullYear();
+  private readonly companyConfig = inject(CompanyConfigService);
+
+  readonly currentYear = new Date().getFullYear();
+  readonly companyName = computed(() => this.companyConfig.settings()?.companyName?.trim() || 'Daily Finance');
 }

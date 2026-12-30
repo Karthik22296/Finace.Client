@@ -2,18 +2,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router } from '@angular/router';
-import { Location } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
-import { Customer } from '../../../../api/models/customer';
-import { Loan } from '../../../../api/models/loan';
 import { LoansListComponent } from './loans-list.component';
 
 async function waitForLoans(condition: () => boolean, timeoutMs = 2000): Promise<void> {
   const start = Date.now();
   while (!condition()) {
-    if (Date.now() - start > timeoutMs) throw new Error('Loan list state did not settle.');
+    if (Date.now() - start > timeoutMs) {
+      throw new Error('Loan list state did not settle.');
+    }
     await new Promise(resolve => setTimeout(resolve, 0));
   }
 }
@@ -25,230 +24,288 @@ describe('LoansListComponent', () => {
   let router: Router;
   let routeParams: Subject<ParamMap>;
   let dialog: jasmine.SpyObj<MatDialog>;
-  let location: jasmine.SpyObj<Location>;
   const rootUrl = 'https://api.example.test';
 
-  const customers: Customer[] = [
-    { customerId: 10, fullName: 'Asha Kumar' } as Customer,
-    { customerId: 11, fullName: 'Bala Ravi' } as Customer
+  const sampleLoans = [
+    {
+      loanId: 1,
+      loanNumber: 'LN-001',
+      customerId: 10,
+      customerName: 'Asha Kumar',
+      loanAmount: 10000,
+      totalCollected: 4200,
+      balanceAmount: 5800,
+      dailyDueAmount: 100,
+      startDate: '2026-05-01T00:00:00Z',
+      expectedEndDate: '2026-08-09T00:00:00Z',
+      daysElapsed: 42,
+      tenureDays: 100,
+      status: 'Green',
+      isClosed: false
+    },
+    {
+      loanId: 2,
+      loanNumber: 'LN-002',
+      customerId: 11,
+      customer: { customerId: 11, fullName: 'Bala Ravi' },
+      loanAmount: 20000,
+      totalCollected: 20000,
+      balanceAmount: 0,
+      dailyDueAmount: 200,
+      startDate: '2026-01-01T00:00:00Z',
+      expectedEndDate: '2026-04-11T00:00:00Z',
+      daysElapsed: 100,
+      tenureDays: 100,
+      status: 'Red',
+      isClosed: true
+    },
+    {
+      loanId: 3,
+      loanNumber: 'LN-003',
+      customerId: 12,
+      customerName: 'Chitra Devi',
+      loanAmount: 15000,
+      totalCollected: 1000,
+      balanceAmount: 14000,
+      dailyDueAmount: 150,
+      status: 'Red',
+      isClosed: false
+    },
+    {
+      loanId: 4,
+      loanNumber: 'LN-004',
+      customerId: null,
+      loanAmount: 5000,
+      totalCollected: 1500,
+      balanceAmount: 3500,
+      dailyDueAmount: 50,
+      status: 'Yellow',
+      isClosed: false
+    }
   ];
-
-  function createLoans(): Loan[] {
-    return [
-      { loanId: 1, loanNumber: 'LN-001', customerId: 10, loanAmount: 10000, isClosed: false } as Loan,
-      { loanId: 2, loanNumber: 'LN-002', customerId: 11, loanAmount: 20000, isClosed: true,
-        customer: { customerId: 11, fullName: 'Existing Customer' } as Customer } as Loan,
-      { loanId: 3, loanNumber: 'LN-003', customerId: 99, loanAmount: 30000, isClosed: false } as Loan
-    ];
-  }
 
   beforeEach(() => {
     routeParams = new Subject<ParamMap>();
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
-    location = jasmine.createSpyObj<Location>('Location', ['back']);
     TestBed.configureTestingModule({
       imports: [LoansListComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { queryParamMap: routeParams.asObservable(), snapshot: { queryParamMap: convertToParamMap({}) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: routeParams.asObservable(),
+            snapshot: { queryParamMap: convertToParamMap({}) }
+          }
+        },
         { provide: ApiConfiguration, useValue: { rootUrl } },
-        { provide: MatDialog, useValue: dialog },
-        { provide: Location, useValue: location }
+        { provide: MatDialog, useValue: dialog }
       ]
+    }).overrideComponent(LoansListComponent, {
+      set: { providers: [{ provide: MatDialog, useValue: dialog }] }
     });
-    TestBed.overrideComponent(LoansListComponent, { set: { template: '' } });
+
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(LoansListComponent);
     component = fixture.componentInstance;
-    (component as any).dialog = dialog;
     fixture.detectChanges();
   });
 
   afterEach(() => http.verify({ ignoreCancelled: true }));
 
-  async function flushLoad(loans: Loan[] = createLoans(), customerRecords: Customer[] = customers, expectedCustomerId?: number): Promise<void> {
-    const loanRequest = http.expectOne(req =>
-      req.url === `${rootUrl}/api/loans` && (expectedCustomerId === undefined
-        ? !req.params.has('customerId')
-        : req.params.get('customerId') === String(expectedCustomerId))
+  async function flushLoans(loans: unknown[] = sampleLoans, expectedCustomerId?: number): Promise<void> {
+    const req = http.expectOne(r =>
+      r.url === `${rootUrl}/api/loans` &&
+      (expectedCustomerId === undefined
+        ? !r.params.has('customerId')
+        : r.params.get('customerId') === String(expectedCustomerId))
     );
-    const customerRequest = http.expectOne(`${rootUrl}/api/customers`);
-    loanRequest.flush(new Blob([JSON.stringify(loans)]));
-    customerRequest.flush(new Blob([JSON.stringify(customerRecords)]));
-    await waitForLoans(() => !component.isLoading);
+    req.flush(new Blob([JSON.stringify(loans)]));
+    await waitForLoans(() => !component.isLoading());
+    fixture.detectChanges();
   }
 
-  it('loads loans and attaches customer records from the customer response', async () => {
+  it('loads loans without calling customers API and maps LoanRowVM', async () => {
     routeParams.next(convertToParamMap({}));
-    await flushLoad();
+    await flushLoans();
 
-    expect(component.dataSource.data.length).toBe(3);
-    expect(component.dataSource.data[0].customer?.fullName).toBe('Asha Kumar');
-    expect(component.dataSource.data[1].customer?.fullName).toBe('Existing Customer');
-    expect(component.dataSource.data[2].customer).toBeNull();
-    expect(component.isLoading).toBeFalse();
-    expect(component.hasError).toBeFalse();
+    http.expectNone(`${rootUrl}/api/customers`);
+    expect(component.isLoading()).toBeFalse();
+    expect(component.hasError()).toBeFalse();
+    expect(component.allRows()).toHaveSize(4);
+
+    const [first, second, third, fourth] = component.allRows();
+    expect(first.customerName).toBe('Asha Kumar');
+    expect(first.statusLabel).toBe('Green');
+    expect(first.statusTone).toBe('green');
+    expect(first.dayProgress).toBe('Day 42/100');
+
+    expect(second.customerName).toBe('Bala Ravi');
+    expect(second.statusLabel).toBe('Closed');
+    expect(second.statusTone).toBe('closed');
+
+    expect(third.statusLabel).toBe('Red');
+    expect(third.statusTone).toBe('red');
+    expect(third.dayProgress).toBe('');
+
+    expect(fourth.customerName).toBe('N/A');
+    expect(fourth.statusLabel).toBe('Yellow');
+    expect(fourth.statusTone).toBe('yellow');
   });
 
-  it('filters by a customer ID from the query string and avoids duplicate reloads', async () => {
+  it('shows loading state while waiting for API response', () => {
+    routeParams.next(convertToParamMap({}));
+    expect(component.isLoading()).toBeTrue();
+    const shade = fixture.nativeElement.querySelector('.loading-shade');
+    expect(shade).not.toBeNull();
+    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob(['[]']));
+  });
+
+  it('filters by customerId query param and ignores duplicate or invalid values', async () => {
     routeParams.next(convertToParamMap({ customerId: '10' }));
-    await flushLoad(createLoans().filter(loan => loan.customerId === 10), customers, 10);
-    expect(component.customerIdFilter).toBe(10);
-    expect(component.dataSource.data.map(loan => loan.customerId)).toEqual([10]);
+    await flushLoans([sampleLoans[0]], 10);
+    expect(component.customerIdFilter()).toBe(10);
 
     routeParams.next(convertToParamMap({ customerId: '10' }));
     http.expectNone(req => req.url === `${rootUrl}/api/loans`);
-    http.expectNone(`${rootUrl}/api/customers`);
-  });
-
-  it('clears invalid, missing, zero and negative customer query filters', async () => {
-    routeParams.next(convertToParamMap({ customerId: 'not-a-number' }));
-    await flushLoad();
-    expect(component.customerIdFilter).toBeNull();
 
     routeParams.next(convertToParamMap({ customerId: '0' }));
-    http.expectNone(req => req.url === `${rootUrl}/api/loans`);
+    await flushLoans(sampleLoans);
+    expect(component.customerIdFilter()).toBeNull();
 
-    routeParams.next(convertToParamMap({ customerId: '-5' }));
+    routeParams.next(convertToParamMap({ customerId: 'invalid' }));
     http.expectNone(req => req.url === `${rootUrl}/api/loans`);
+  });
 
+  it('filters rows by loan number, customer name, and status and updates outstanding total', async () => {
     routeParams.next(convertToParamMap({}));
-    http.expectNone(req => req.url === `${rootUrl}/api/loans`);
-    expect(component.customerIdFilter).toBeNull();
+    await flushLoans();
+
+    component.loanNumberFilter.set('ln-001');
+    expect(component.filteredRows().map(row => row.loanId)).toEqual([1]);
+
+    component.resetFilters();
+    component.customerNameFilter.set('chitra');
+    expect(component.filteredRows().map(row => row.loanId)).toEqual([3]);
+
+    component.resetFilters();
+    component.statusFilter.set('Red');
+    expect(component.filteredRows().map(row => row.loanId)).toEqual([3]);
+
+    component.resetFilters();
+    component.statusFilter.set('Active');
+    expect(component.filteredRows().map(row => row.loanId)).toEqual([1, 3, 4]);
+    expect(component.totalOutstandingFormatted()).toBe('₹23,300');
+
+    component.resetFilters();
+    component.statusFilter.set('Closed');
+    expect(component.filteredRows().map(row => row.loanId)).toEqual([2]);
   });
 
-  it('reloads when the selected customer changes to a different positive ID', async () => {
-    routeParams.next(convertToParamMap({ customerId: '10' }));
-    await flushLoad([createLoans()[0]], customers, 10);
-
-    routeParams.next(convertToParamMap({ customerId: '11' }));
-    await flushLoad([createLoans()[1]], customers, 11);
-    expect(component.customerIdFilter).toBe(11);
-    expect(component.dataSource.data[0].customer?.fullName).toBe('Existing Customer');
-  });
-
-  it('applies the multi-column search predicate and sorting accessors', () => {
-    const loans = createLoans();
-    component.dataSource.data = loans;
-
-    component.dataSource.filter = JSON.stringify({ loanNumber: 'ln-00', customerName: '' });
-    expect(component.dataSource.filteredData.length).toBe(3);
-
-    component.dataSource.filter = JSON.stringify({ loanNumber: 'ln-002', customerName: 'existing' });
-    expect(component.dataSource.filteredData.map(loan => loan.loanId)).toEqual([2]);
-
-    component.dataSource.filter = JSON.stringify({ loanNumber: 'ln-002', customerName: 'asha' });
-    expect(component.dataSource.filteredData).toEqual([]);
-
-    expect(component.dataSource.sortingDataAccessor(loans[1], 'customerName')).toBe('existing customer');
-    expect(component.dataSource.sortingDataAccessor(loans[0], 'status')).toBe(0);
-    expect(component.dataSource.sortingDataAccessor(loans[1], 'status')).toBe(1);
-    expect(component.dataSource.sortingDataAccessor(loans[0], 'loanAmount')).toBe(10000);
-  });
-
-  it('sets a recoverable error state when either API request fails', () => {
+  it('toggles sort direction across numeric and string columns', async () => {
     routeParams.next(convertToParamMap({}));
-    http.expectOne(req => req.url === `${rootUrl}/api/loans`).flush(new Blob(['failed']), {
+    await flushLoans();
+
+    component.toggleSort('balance');
+    expect(component.sortDir()).toBe('asc');
+    expect(component.filteredRows()[0].loanId).toBe(2);
+
+    component.toggleSort('balance');
+    expect(component.sortDir()).toBe('desc');
+    expect(component.filteredRows()[0].loanId).toBe(3);
+
+    component.toggleSort('customerName');
+    expect(component.sortKey()).toBe('customerName');
+    expect(component.sortDir()).toBe('asc');
+    expect(component.filteredRows()[0].customerName).toBe('Asha Kumar');
+  });
+
+  it('sets a recoverable error state when the loans request fails', () => {
+    routeParams.next(convertToParamMap({}));
+    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob(['failed']), {
       status: 500,
       statusText: 'Server Error'
     });
-    expect(component.isLoading).toBeFalse();
-    expect(component.hasError).toBeTrue();
-    expect(component.errorMessage).toBe('Failed to load loan records. Please verify your connection.');
+
+    expect(component.isLoading()).toBeFalse();
+    expect(component.hasError()).toBeTrue();
+    expect(component.errorMessage()).toBe('Failed to load loan records. Please verify your connection.');
   });
 
-  it('handles a failure while loading customer records', () => {
-    routeParams.next(convertToParamMap({}));
-    http.expectOne(req => req.url === `${rootUrl}/api/loans`)
-      .flush(new Blob([JSON.stringify(createLoans())]));
-    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob(['failed']), {
-      status: 500,
-      statusText: 'Server Error'
-    });
-
-    expect(component.isLoading).toBeFalse();
-    expect(component.hasError).toBeTrue();
-    expect(component.errorMessage).toBe('Failed to load loan records. Please verify your connection.');
-  });
-
-  it('uses a fallback route when there is no browser history', () => {
-    spyOnProperty(window.history, 'length', 'get').and.returnValue(1);
-    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
-    component.goBack();
-    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
-  });
-
-  it('clears the customer filter by navigating to the unfiltered loans list', () => {
+  it('clears the customer filter by navigating to /loans', () => {
     const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
     component.clearCustomerFilter();
     expect(navigate).toHaveBeenCalledWith(['/loans']);
   });
 
-  it('opens the loan-create dialog and reloads after a successful create', async () => {
+  it('opens the loan-create dialog and reloads only when saved', async () => {
+    routeParams.next(convertToParamMap({}));
+    await flushLoans();
+
     const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
     dialogRef.afterClosed.and.returnValue(of(true));
     dialog.open.and.returnValue(dialogRef);
 
     await component.openCreateLoanDialog();
-
     expect(dialog.open).toHaveBeenCalled();
-    expect(dialog.open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({
-      width: '600px',
-      disableClose: true
-    }));
-    await flushLoad([], []);
-  });
+    await flushLoans([]);
 
-  it('does not reload after the loan-create dialog is cancelled', async () => {
-    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
     dialogRef.afterClosed.and.returnValue(of(false));
-    dialog.open.and.returnValue(dialogRef);
-
     await component.openCreateLoanDialog();
-
     http.expectNone(req => req.url === `${rootUrl}/api/loans`);
-    http.expectNone(req => req.url === `${rootUrl}/api/customers`);
   });
 
-  it('uses browser history when navigating back', () => {
-    spyOnProperty(window.history, 'length', 'get').and.returnValue(2);
-    component.goBack();
-    expect(location.back).toHaveBeenCalled();
+  it('opens loan and customer drawers on normal clicks and preserves modifier clicks', () => {
+    const openLoan = spyOn(component.entityDrawer, 'openLoan');
+    const openCustomer = spyOn(component.entityDrawer, 'openCustomer');
+
+    const normal = { metaKey: false, ctrlKey: false, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(5, normal);
+    component.openCustomerDrawer(8, normal);
+    expect(normal.preventDefault).toHaveBeenCalledTimes(2);
+    expect(openLoan).toHaveBeenCalledWith(5);
+    expect(openCustomer).toHaveBeenCalledWith(8);
+
+    const ctrlClick = { metaKey: false, ctrlKey: true, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(6, ctrlClick);
+    component.openCustomerDrawer(9, ctrlClick);
+    expect(ctrlClick.preventDefault).not.toHaveBeenCalled();
+    expect(openLoan).toHaveBeenCalledTimes(1);
+    expect(openCustomer).toHaveBeenCalledTimes(1);
   });
 
-  it('handles absent loan numbers and customer objects in its search predicate', () => {
-    const predicate = component.dataSource.filterPredicate;
-    const loan = { loanId: 90, loanNumber: undefined, customer: null } as unknown as Loan;
-
-    expect(predicate(loan, JSON.stringify({ loanNumber: '', customerName: '' }))).toBeTrue();
-    expect(predicate(loan, JSON.stringify({ loanNumber: 'LN-', customerName: '' }))).toBeFalse();
-    expect(predicate(loan, JSON.stringify({ loanNumber: '', customerName: 'asha' }))).toBeFalse();
-  });
-
-  it('uses the generic loan field for unknown sorting columns', () => {
-    const loan = { loanId: 99, loanNumber: 'LN-099', interestRate: 15 } as Loan;
-    expect(component.dataSource.sortingDataAccessor(loan, 'interestRate')).toBe(15);
-  });
-
-
-  it('sorts both open and closed loans by status', () => {
-    const accessor = component.dataSource.sortingDataAccessor;
-    expect(accessor({ isClosed: false } as Loan, 'status')).toBe(0);
-    expect(accessor({ isClosed: true } as Loan, 'status')).toBe(1);
-  });
-
-  it('leaves a loan customer null when the loan has no customer ID', async () => {
+  it('handles numeric statuses, missing/invalid dates, filter inputs, all sort keys, and trackByLoanId', async () => {
     routeParams.next(convertToParamMap({}));
-    const loanRequest = http.expectOne(req => req.url === `${rootUrl}/api/loans`);
-    const customerRequest = http.expectOne(`${rootUrl}/api/customers`);
-    loanRequest.flush(new Blob([JSON.stringify([{ loanId: 202, isClosed: false }])]));
-    customerRequest.flush(new Blob(['[]']));
-    await waitForLoans(() => !component.isLoading);
+    await flushLoans([
+      { loanId: 10, loanNumber: 'LN-10', customerName: 'Zoe', loanAmount: 1000, totalCollected: 100, balanceAmount: 900, dailyDueAmount: 10, startDate: 'bad-date', expectedEndDate: undefined, status: 0, isClosed: false },
+      { loanId: 11, loanNumber: 'LN-11', customerName: 'Amy', loanAmount: 2000, totalCollected: 200, balanceAmount: 1800, dailyDueAmount: 20, startDate: '2026-01-01T00:00:00Z', expectedEndDate: '2026-04-01T00:00:00Z', status: 1, isClosed: false },
+      { loanId: 12, loanNumber: 'LN-12', customerName: 'Ben', loanAmount: 3000, totalCollected: 300, balanceAmount: 2700, dailyDueAmount: 30, status: 2, isClosed: false },
+      { loanId: 13, loanNumber: 'LN-13', customerName: 'Cal', loanAmount: 4000, totalCollected: 400, balanceAmount: 3600, dailyDueAmount: 40, status: 'closed', isClosed: false },
+      { loanId: 14, loanNumber: 'LN-14', customerName: 'Dan', loanAmount: 5000, totalCollected: 500, balanceAmount: 4500, dailyDueAmount: 50, status: 'unknown', isClosed: false }
+    ]);
 
-    expect(component.dataSource.data[0].customer).toBeNull();
+    const rows = component.allRows();
+    expect(rows[0].statusLabel).toBe('Green');
+    expect(rows[0].startDate).toBe('—');
+    expect(rows[1].statusLabel).toBe('Yellow');
+    expect(rows[2].statusLabel).toBe('Red');
+    expect(rows[3].statusLabel).toBe('Closed');
+    expect(rows[4].statusLabel).toBe('Active');
+    expect(component.trackByLoanId(0, rows[0])).toBe(10);
+    expect(component.trackByLoanId(3, { ...rows[0], loanId: 0 })).toBe(3);
+
+    component.onTextFilterInput('loanNumberFilter', { target: { value: 'LN-11' } } as unknown as Event);
+    expect(component.filteredRows()).toHaveSize(1);
+    component.onStatusFilterInput({ target: { value: 'Any' } } as unknown as Event);
+    expect(component.statusFilter()).toBe('');
+    component.resetFilters();
+
+    for (const key of ['principal', 'collected', 'dailyDue', 'startDate', 'endDate', 'statusLabel', 'loanNumber'] as const) {
+      component.toggleSort(key);
+      expect(component.sortKey()).toBe(key);
+    }
   });
-
 });

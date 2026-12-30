@@ -1,5 +1,5 @@
 /* ===================================================
-   SIDENAV
+   SIDENAV — Calm B2B Fintech Navigation Rail
    =================================================== */
 :host {
   display: flex;
@@ -11,52 +11,115 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #ffffff;
-  padding-top: 8px;
+  background: var(--color-surface);
 }
 
 .sidenav-nav {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.sidenav-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidenav-nav::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-pill);
 }
 
 .nav-list {
-  padding: 4px 8px !important;
+  padding: 10px 8px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* Nav Item base */
+/* Uniform 38px Nav Item */
 .nav-item {
-  border-radius: var(--radius-lg) !important;
-  margin-bottom: 2px !important;
-  height: 44px !important;
-  transition: background 0.15s ease;
+  position: relative;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding-inline: 12px !important;
+  margin: 0 !important;
+  border-radius: var(--radius-md) !important;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+
+  --mdc-list-list-item-one-line-container-height: 38px;
+  --mdc-list-list-item-container-shape: 8px;
+  --mdc-list-list-item-leading-icon-size: 18px;
+  --mdc-list-list-item-leading-icon-start-space: 0px;
+  --mdc-list-list-item-leading-icon-end-space: 10px;
+  --mdc-list-list-item-label-text-size: 13px;
+  --mdc-list-list-item-label-text-weight: 500;
+  --mdc-list-list-item-label-text-color: var(--color-text-body);
+  --mdc-list-list-item-leading-icon-color: var(--color-text-secondary);
+  --mdc-list-list-item-hover-state-layer-color: transparent;
+  --mdc-list-list-item-focus-state-layer-color: transparent;
+  --mdc-list-list-item-label-text-tracking: 0;
 }
 
 .nav-item:hover:not(.nav-active) {
   background: var(--color-hover) !important;
 }
 
+.nav-item:hover:not(.nav-active) .nav-icon {
+  color: var(--color-text-body) !important;
+}
+
+.nav-item:hover:not(.nav-active) .nav-label {
+  color: var(--color-text) !important;
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
 /* Icon */
 .nav-icon {
-  font-size: 20px !important;
-  height: 20px !important;
-  width: 20px !important;
+  font-size: 18px !important;
+  height: 18px !important;
+  width: 18px !important;
+  margin-left: 0 !important;
+  margin-right: 10px !important;
   color: var(--color-text-secondary) !important;
-  transition: color 0.15s;
+  transition: color 140ms ease;
 }
 
 /* Label */
 .nav-label {
-  font-size: 13.5px !important;
+  font-size: var(--text-base) !important;
   font-weight: 500 !important;
-  color: var(--color-text-secondary) !important;
-  transition: color 0.15s;
+  line-height: 20px !important;
+  letter-spacing: 0 !important;
+  color: var(--color-text-body) !important;
+  transition: color 140ms ease;
 }
 
-/* Active state */
+/* Active Pill with subtle border & left accent bar */
 .nav-active {
-  background: var(--color-primary-light) !important;
+  background: var(--color-selected) !important;
+  border-color: var(--color-border);
+}
+
+.nav-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #111111;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .nav-active .nav-icon {
@@ -66,53 +129,4 @@
 .nav-active .nav-label {
   color: var(--color-primary) !important;
   font-weight: 600 !important;
-}
-
-/* Separator */
-.nav-separator {
-  height: 1px;
-  background: var(--color-border-light);
-  margin: 8px 16px;
-}
-
-/* Bottom watermark */
-.sidenav-watermark {
-  padding: 20px 16px 24px;
-  border-top: 1px solid var(--color-border-light);
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  opacity: 0.45;
-}
-
-.watermark-icon {
-  font-size: 28px;
-  height: 28px;
-  width: 28px;
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.watermark-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.watermark-tagline {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  color: var(--color-text-secondary);
-  margin: 0;
-  text-transform: uppercase;
-}
-
-.watermark-motto {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text);
-  margin: 0;
-  letter-spacing: -0.2px;
 }

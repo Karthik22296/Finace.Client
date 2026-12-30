@@ -1,31 +1,74 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
-import { of } from 'rxjs';
+import { Title } from '@angular/platform-browser';
+import { of, throwError } from 'rxjs';
+import { ActiveConfigResponse, CompanyConfigService } from '../../core/services/company-config.service';
 import { MainLayoutComponent } from './main-layout.component';
 
 describe('MainLayoutComponent', () => {
-  function createFixture(matches: boolean) {
-    const observer = jasmine.createSpyObj<BreakpointObserver>('BreakpointObserver', ['observe']);
-    observer.observe.and.returnValue(of({ matches, breakpoints: {} } as BreakpointState));
+  function createFixture(options?: { companyName?: string; failLoad?: boolean }) {
+    const settingsSignal = signal<{ companyName: string } | null>(null);
+    const companyConfig = {
+      settings: settingsSignal.asReadonly(),
+      loadActiveConfig: jasmine.createSpy('loadActiveConfig').and.callFake(() => {
+        if (options?.failLoad) {
+          return throwError(() => new Error('network error'));
+        }
+        if (options?.companyName) {
+          settingsSignal.set({ companyName: options.companyName });
+        }
+        return of({ settings: { companyName: options?.companyName ?? '' } } as ActiveConfigResponse);
+      })
+    };
+    const titleService = jasmine.createSpyObj<Title>('Title', ['setTitle']);
+
     TestBed.configureTestingModule({
       imports: [MainLayoutComponent],
-      providers: [{ provide: BreakpointObserver, useValue: observer }]
+      providers: [
+        { provide: CompanyConfigService, useValue: companyConfig },
+        { provide: Title, useValue: titleService }
+      ]
     });
     TestBed.overrideComponent(MainLayoutComponent, { set: { template: '' } });
     const fixture = TestBed.createComponent(MainLayoutComponent);
     fixture.detectChanges();
-    return fixture;
+    return { fixture, companyConfig, titleService };
   }
 
-  it('closes the sidenav and switches to overlay mode on handset/tablet breakpoints', () => {
-    const fixture = createFixture(true);
-    expect(fixture.componentInstance.isSidenavOpened).toBeFalse();
-    expect(fixture.componentInstance.sidenavMode).toBe('over');
+  it('keeps the overlay sidenav closed by default', () => {
+    const { fixture } = createFixture();
+    expect(fixture.componentInstance.isSidenavOpen()).toBeFalse();
   });
 
-  it('opens the sidenav in side mode on larger screens', () => {
-    const fixture = createFixture(false);
-    expect(fixture.componentInstance.isSidenavOpened).toBeTrue();
-    expect(fixture.componentInstance.sidenavMode).toBe('side');
+  it('loads active company configuration once on init and updates document title', () => {
+    const { companyConfig, titleService } = createFixture({ companyName: 'Acme Daily Finance' });
+    expect(companyConfig.loadActiveConfig).toHaveBeenCalledTimes(1);
+    expect(titleService.setTitle).toHaveBeenCalledWith('Acme Daily Finance');
+  });
+
+  it('ignores company configuration load errors silently', () => {
+    const { fixture, companyConfig, titleService } = createFixture({ failLoad: true });
+    expect(companyConfig.loadActiveConfig).toHaveBeenCalledTimes(1);
+    expect(titleService.setTitle).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.isSidenavOpen()).toBeFalse();
+  });
+
+  it('closes the entity drawer when sidenav opens or drawer emits closed', () => {
+    const { fixture } = createFixture();
+    const closeSpy = spyOn(fixture.componentInstance.entityDrawer, 'close');
+
+    fixture.componentInstance.onNavToggle(true);
+    expect(fixture.componentInstance.isSidenavOpen()).toBeTrue();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.onNavToggle(false);
+    expect(fixture.componentInstance.isSidenavOpen()).toBeFalse();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.onEntityDrawerOpenedChange(true);
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.onEntityDrawerOpenedChange(false);
+    expect(closeSpy).toHaveBeenCalledTimes(2);
   });
 });

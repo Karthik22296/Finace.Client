@@ -15,7 +15,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../core/services/auth.service';
-
+import { CompanyConfigService } from '../../core/services/company-config.service';
+import { MANAGE_COLLECTIONS_AND_REPORTS_ROLES, formatRoleLabel } from '../../core/constants/roles';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
 
 @Component({
@@ -37,14 +38,15 @@ import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardComponent implements OnInit {
-  private http = inject(HttpClient);
-  private config = inject(ApiConfiguration);
-  private authService = inject(AuthService);
-  private router = inject(Router);
-  private snackBar = inject(MatSnackBar);
-  private dialog = inject(MatDialog);
-  private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ApiConfiguration);
+  private readonly authService = inject(AuthService);
+  private readonly companyConfig = inject(CompanyConfigService);
+  private readonly router = inject(Router);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // ── Live Calculated State ─────────────────────────────────
   isLoading = true;
@@ -65,15 +67,12 @@ export class DashboardComponent implements OnInit {
   recentActivities: DashboardActivityDto[] = [];
   reminders: ReminderDto[] = [];
 
-  // ── Display Fields (computed once) ────────────────────────
+  // ── Display Fields ────────────────────────────────────────
   greeting = '';
   userName = '';
   todayFormatted = '';
   donutGradient = '';
 
-  // ── Chart ──────────────────────────────────────────────────
-
-  // ── Lifecycle ──────────────────────────────────────────────
   ngOnInit(): void {
     const h = new Date().getHours();
     if (h < 12) {
@@ -85,13 +84,41 @@ export class DashboardComponent implements OnInit {
     }
     const role = this.authService.getRole();
     const sessionUser = this.authService.currentUser();
-    this.userName = sessionUser?.fullName || (role === 'Admin' ? 'Administrator' : 'Collector');
+    this.userName = sessionUser?.fullName || formatRoleLabel(role);
     this.todayFormatted = new Date().toLocaleDateString('en-IN', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
     });
 
     this.loadDashboardData();
     this.loadReminders();
+  }
+
+  get companySubtitle(): string {
+    const name = this.companyConfig.settings()?.companyName?.trim();
+    return name ? `Today's overview for ${name}.` : 'Today\'s portfolio and collection overview.';
+  }
+
+  get collectionTargetPct(): number {
+    if (this.todaysTarget <= 0) return 0;
+    return Math.round((this.collectedAmount / this.todaysTarget) * 100);
+  }
+
+  get hasTrendData(): boolean {
+    return this.chartBars.some(bar => (bar.collection ?? 0) > 0 || (bar.target ?? 0) > 0);
+  }
+
+  get canManageCollectionsAndReports(): boolean {
+    return this.authService.hasAnyRole(MANAGE_COLLECTIONS_AND_REPORTS_ROLES);
+  }
+
+  trackActivity(act: DashboardActivityDto, index: number): string {
+    return `${act.date ?? ''}|${act.customerId ?? ''}|${act.activity ?? ''}|${act.amount ?? ''}|${index}`;
+  }
+
+  barTooltip(bar: DashboardTrendBarDto, series: 'collection' | 'target'): string {
+    const label = bar.label || 'Period';
+    const pct = Math.round(bar[series] ?? 0);
+    return `${label} — ${series === 'collection' ? 'Collected' : 'Target'}: ${pct}%`;
   }
 
   loadDashboardData(): void {
@@ -113,14 +140,13 @@ export class DashboardComponent implements OnInit {
             this.overdueLoanPct = summary.overdueLoanPct ?? 0;
             this.npaLoanPct = summary.npaLoanPct ?? 0;
 
-            // Recompute donut gradient from API data
             const total = this.activeLoanPct + this.overdueLoanPct + this.npaLoanPct;
             if (total > 0) {
-              const activeEnd = this.activeLoanPct / total * 100;
-              const overdueEnd = activeEnd + this.overdueLoanPct / total * 100;
-              this.donutGradient = `conic-gradient(#34a853 0% ${activeEnd}%, #fbbc04 ${activeEnd}% ${overdueEnd}%, #ea4335 ${overdueEnd}% 100%)`;
+              const activeEnd = (this.activeLoanPct / total) * 100;
+              const overdueEnd = activeEnd + (this.overdueLoanPct / total) * 100;
+              this.donutGradient = `conic-gradient(var(--color-success) 0% ${activeEnd}%, var(--color-warning) ${activeEnd}% ${overdueEnd}%, var(--color-danger) ${overdueEnd}% 100%)`;
             } else {
-              this.donutGradient = 'conic-gradient(#e5e5e5 0% 100%)';
+              this.donutGradient = 'conic-gradient(var(--color-border) 0% 100%)';
             }
 
             this.chartBars = summary.trendBars || [];
@@ -160,14 +186,7 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  get canManageCollectionsAndReports(): boolean {
-    const user = this.authService.currentUser();
-    const roles = user?.roles ?? [];
-    return [...roles, ...(user?.role ? [user.role] : [])]
-      .some(role => ['Admin', 'Manager'].includes(role));
-  }
-
-  // ── Action Handlers ──
+  // ── Action Handlers ───────────────────────────────────────
 
   onKpiClick(type: 'customers' | 'loans' | 'collections' | 'portfolio'): void {
     const routes: Record<string, string> = {
@@ -217,4 +236,3 @@ export class DashboardComponent implements OnInit {
       });
   }
 }
-

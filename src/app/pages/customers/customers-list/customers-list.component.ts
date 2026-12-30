@@ -1,297 +1,363 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
-import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
-import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatSortModule } from '@angular/material/sort';
-import { MatInputModule } from '@angular/material/input';
+import { Router, RouterModule } from '@angular/router';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatCardModule } from '@angular/material/card';
-import { MatSelectModule } from '@angular/material/select';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
-import { branchGetAll } from '../../../../api/fn/branch/branch-get-all';
-import { Branch } from '../../../../api/models/branch';
 import { ApiConfiguration } from '../../../../api/api-configuration';
+import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
+import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { Customer } from '../../../../api/models/customer';
-import { BaseTableComponent } from '../../../shared/components/base-table.component';
-import { parseBlobJson } from '../../../shared/utils/api-response.util';
-import { PhoneFormatPipe, CustomerCodePipe } from '../../../shared/pipes';
-
+import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
+import { parseBlobJson } from '../../../shared/utils/api-response.util';
+
+export type CustomerSortKey =
+  | 'idCode'
+  | 'fullName'
+  | 'formattedMobile'
+  | 'typeLabel'
+  | 'loanStatusLabel'
+  | 'outstanding'
+  | 'createdAt';
+
+export type SortDirection = 'asc' | 'desc';
+
+export type CustomerStatusTone = 'active' | 'pending' | 'overdue' | 'closed' | 'inactive' | 'neutral';
+
+export interface CustomerRowVM {
+  customerId: number;
+  idCode: string;
+  fullName: string;
+  mobileRaw: string;
+  formattedMobile: string;
+  typeLabel: string;
+  loanStatusLabel: string;
+  loanStatusTone: CustomerStatusTone;
+  outstanding: number;
+  outstandingFormatted: string;
+  createdDate: string;
+  createdTimestamp: number;
+  isActive: boolean;
+  hasActiveLoan: boolean;
+}
+
+const INR_WHOLE = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0
+});
+
+const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric'
+});
+
+const DEFAULT_TYPE_OPTIONS = ['Individual', 'Self Employed', 'Business'] as const;
+
+function isOverdueLoan(loan: Loan): boolean {
+  const status: unknown = loan.status;
+  if (typeof status === 'string') {
+    return status.toLowerCase() === 'red';
+  }
+  return status === 2;
+}
+
+function resolveCustomerLoanStatus(customer: Customer): { label: string; tone: CustomerStatusTone; hasActiveLoan: boolean } {
+  const loans = customer.loans ?? [];
+  const activeLoans = loans.filter(loan => loan.isClosed === false);
+  const hasActiveLoan = activeLoans.length > 0;
+
+  if (!customer.isActive) {
+    return { label: 'Inactive', tone: 'inactive', hasActiveLoan };
+  }
+  if (!customer.idProofNumber) {
+    return { label: 'Pending KYC', tone: 'pending', hasActiveLoan };
+  }
+  if (activeLoans.some(isOverdueLoan)) {
+    return { label: 'Overdue', tone: 'overdue', hasActiveLoan: true };
+  }
+  if (hasActiveLoan) {
+    return { label: 'Active', tone: 'active', hasActiveLoan: true };
+  }
+  if (loans.length > 0) {
+    return { label: 'Closed', tone: 'closed', hasActiveLoan: false };
+  }
+  return { label: 'No Loan', tone: 'neutral', hasActiveLoan: false };
+}
+
+function formatCreatedDate(value?: string): { label: string; timestamp: number } {
+  if (!value) {
+    return { label: '—', timestamp: 0 };
+  }
+  const date = new Date(value);
+  const timestamp = date.getTime();
+  if (Number.isNaN(timestamp)) {
+    return { label: '—', timestamp: 0 };
+  }
+  return { label: DATE_FORMAT.format(date), timestamp };
+}
 
 @Component({
   selector: 'app-customers-list',
   standalone: true,
   imports: [
-    PageBreadcrumbComponent,
     CommonModule,
     RouterModule,
-    FormsModule,
-    MatTableModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatInputModule,
+    ScrollingModule,
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
     MatMenuModule,
-    MatCardModule,
-    MatSelectModule,
-    MatDividerModule,
-    MatSnackBarModule,
-    MatDatepickerModule,
-    PhoneFormatPipe,
-    CustomerCodePipe
+    PageBreadcrumbComponent
   ],
   templateUrl: './customers-list.component.html',
-  styleUrls: ['./customers-list.component.css'],
+  styleUrl: './customers-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class CustomersListComponent extends BaseTableComponent<Customer> implements OnInit {
-  private http = inject(HttpClient);
-  private config = inject(ApiConfiguration);
-  private location = inject(Location);
-  private router = inject(Router);
-  private dialog = inject(MatDialog);
-  private snackBar = inject(MatSnackBar);
-  private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
+export class CustomersListComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ApiConfiguration);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly entityDrawer = inject(EntityDrawerService);
 
-  // Columns defined matching design spec
-  displayedColumns: string[] = [
-    'actions',
-    'index',
-    'customerId',
-    'fullName',
-    'mobileNumber',
-    'customerType',
-    'status',
-    'outstanding'
-  ];
-
-  // Filters
-  searchQuery = '';
-  selectedBranch = '';
-  branches: Array<{ id: number; name: string }> = [];
-  selectedCustomerType = '';
-  selectedStatus = '';
-  selectedDate: Date | null = null;
-  private searchSubject = new Subject<string>();
-
-  // Tracks the customer row whose actions menu is currently open.
-  activeMenuRowId: number | null = null;
-
-  goBack(): void {
-    navigateBack(this.location, this.router, '/dashboard');
+  openCustomerDrawer(customerId: number, event?: MouseEvent): void {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
+    event?.preventDefault();
+    this.entityDrawer.openCustomer(customerId);
   }
 
   private readonly customerCodePipe = new CustomerCodePipe();
+  private readonly phoneFormatPipe = new PhoneFormatPipe();
+
+  readonly viewport = viewChild(CdkVirtualScrollViewport);
+
+  readonly isLoading = signal(true);
+  readonly hasError = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly allRows = signal<CustomerRowVM[]>([]);
+
+  readonly idFilter = signal('');
+  readonly nameFilter = signal('');
+  readonly mobileFilter = signal('');
+  readonly selectedCustomerType = signal('');
+  readonly selectedStatus = signal('');
+
+  readonly sortKey = signal<CustomerSortKey>('idCode');
+  readonly sortDir = signal<SortDirection>('asc');
+  readonly activeMenuRowId = signal<number | null>(null);
+
+  readonly totalCount = computed(() => this.allRows().length);
+  readonly activeCount = computed(() => this.allRows().filter(row => row.isActive).length);
+  readonly withLoansCount = computed(() => this.allRows().filter(row => row.hasActiveLoan).length);
+
+  readonly typeOptions = computed(() => {
+    const options = new Set<string>(DEFAULT_TYPE_OPTIONS);
+    for (const row of this.allRows()) {
+      if (row.typeLabel) {
+        options.add(row.typeLabel);
+      }
+    }
+    return Array.from(options).sort((a, b) => a.localeCompare(b));
+  });
+
+  readonly hasActiveFilters = computed(() =>
+    Boolean(
+      this.idFilter().trim() ||
+      this.nameFilter().trim() ||
+      this.mobileFilter().trim() ||
+      this.selectedCustomerType().trim() ||
+      this.selectedStatus().trim()
+    )
+  );
+
+  readonly filteredRows = computed(() => {
+    const idQuery = this.idFilter().trim().toLowerCase();
+    const nameQuery = this.nameFilter().trim().toLowerCase();
+    const mobileQuery = this.mobileFilter().trim().toLowerCase();
+    const mobileDigits = mobileQuery.replace(/\D/g, '');
+    const typeRaw = this.selectedCustomerType().trim().toLowerCase();
+    const typeQuery = typeRaw === 'any' ? '' : typeRaw;
+    const statusRaw = this.selectedStatus().trim().toLowerCase();
+    const statusQuery = statusRaw === 'any' ? '' : statusRaw;
+
+    const filtered = this.allRows().filter(row => {
+      const matchesId = !idQuery || row.idCode.toLowerCase().includes(idQuery) || String(row.customerId).includes(idQuery);
+      const matchesName = !nameQuery || row.fullName.toLowerCase().includes(nameQuery);
+      const matchesMobile = !mobileQuery ||
+        row.formattedMobile.toLowerCase().includes(mobileQuery) ||
+        row.mobileRaw.toLowerCase().includes(mobileQuery) ||
+        (Boolean(mobileDigits) && row.mobileRaw.replace(/\D/g, '').includes(mobileDigits));
+      const matchesType = !typeQuery || row.typeLabel.toLowerCase().includes(typeQuery);
+      const matchesStatus = !statusQuery || row.loanStatusLabel.toLowerCase().includes(statusQuery);
+      return matchesId && matchesName && matchesMobile && matchesType && matchesStatus;
+    });
+
+    const key = this.sortKey();
+    const multiplier = this.sortDir() === 'asc' ? 1 : -1;
+
+    return [...filtered].sort((a, b) => {
+      switch (key) {
+        case 'idCode':
+          return (a.customerId - b.customerId) * multiplier;
+        case 'fullName':
+          return a.fullName.localeCompare(b.fullName) * multiplier;
+        case 'formattedMobile':
+          return a.mobileRaw.localeCompare(b.mobileRaw) * multiplier;
+        case 'typeLabel':
+          return a.typeLabel.localeCompare(b.typeLabel) * multiplier;
+        case 'loanStatusLabel':
+          return a.loanStatusLabel.localeCompare(b.loanStatusLabel) * multiplier;
+        case 'outstanding':
+          return (a.outstanding - b.outstanding) * multiplier;
+        case 'createdAt':
+          return (a.createdTimestamp - b.createdTimestamp) * multiplier;
+      }
+    });
+  });
 
   ngOnInit(): void {
-    this.dataSource.filterPredicate = (data: Customer, filterStr: string): boolean => {
-      const f = JSON.parse(filterStr);
-      const code = this.customerCodePipe.transform(data.customerId).toLowerCase();
-      const name = (data.fullName || '').toLowerCase();
-      const mobile = (data.mobileNumber || '').toLowerCase();
-      const type = this.getCustomerType(data).toLowerCase();
-      const status = this.getCustomerLoanStatus(data).toLowerCase();
-
-      const matchesSearch = !f.search || code.includes(f.search) || name.includes(f.search) || mobile.includes(f.search);
-      const matchesBranch = !f.branch || String(data.branchId) === f.branch;
-      const matchesType = !f.type || type === f.type.toLowerCase();
-      const matchesStatus = !f.status || status === f.status.toLowerCase();
-      const matchesDate = !f.date || (data.createdAt ? new Date(data.createdAt).toDateString() === f.date : false);
-
-      return Boolean(matchesSearch && matchesBranch && matchesType && matchesStatus && matchesDate);
-    };
-
-    this.dataSource.sortingDataAccessor = (customer, property) => {
-      switch (property) {
-        case 'customerId': return customer.customerId ?? 0;
-        case 'fullName': return customer.fullName?.toLowerCase() ?? '';
-        case 'mobileNumber': return customer.mobileNumber ?? '';
-        case 'customerType': return this.getCustomerType(customer).toLowerCase();
-        case 'status': return this.getCustomerLoanStatus(customer).toLowerCase();
-        case 'outstanding': return this.getCustomerOutstanding(customer);
-        default: return (customer as unknown as Record<string, unknown>)[property] as string | number;
-      }
-    };
-
-    // Debounced search handling to avoid recalculating filter predicates on each keystroke
-    this.searchSubject.pipe(
-      debounceTime(250),
-      distinctUntilChanged(),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      this.applyFilters();
-    });
-
     this.loadCustomers();
-    this.loadBranches();
   }
 
-  private loadBranches(): void {
-    branchGetAll(this.http, this.config.rootUrl).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: async response => {
-        const branches = await parseBlobJson<Branch[]>(response.body, []);
-        this.branches = branches.filter(branch => branch.isActive !== false && branch.branchId !== undefined)
-          .map(branch => ({ id: branch.branchId!, name: branch.branchName }));
-        this.cdr.markForCheck();
-      },
-      error: () => this.snackBar.open('Unable to load branch filters.', 'Close', { duration: 3000 })
-    });
-  }
+  loadCustomers(): void {
+    this.isLoading.set(true);
+    this.hasError.set(false);
+    this.errorMessage.set(null);
 
-  getSelectedBranchName(): string {
-    return this.branches.find(branch => String(branch.id) === this.selectedBranch)?.name || this.selectedBranch;
-  }
-
-  onSearchInput(value: string): void {
-    this.searchQuery = value;
-    this.searchSubject.next(value);
-  }
-
-  loadCustomers() {
-    this.startLoading();
     customerGetAll(this.http, this.config.rootUrl)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: async (response) => {
-          this.dataSource.data = await parseBlobJson<Customer[]>(response.body, []);
-          this.isLoading = false;
-          this.clearError();
-          this.cdr.markForCheck();
+        next: async response => {
+          const customers = await parseBlobJson<Customer[]>(response.body, []);
+          this.allRows.set(customers.map(customer => this.toRowVM(customer)));
+          this.isLoading.set(false);
+          this.resetScroll();
         },
-        error: (err) => {
-          this.setError(err, 'Failed to load customers from server. Please verify your connection.');
-          this.cdr.markForCheck();
+        error: (err: unknown) => {
+          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
+          this.isLoading.set(false);
+          this.hasError.set(true);
+          this.errorMessage.set(
+            typeof serverMessage === 'string' && serverMessage
+              ? serverMessage
+              : 'Failed to load customers from server. Please verify your connection.'
+          );
         }
       });
   }
 
-  // ── KPI Summary Calculations ───────────────────────────
-  get activeCustomersCount(): number {
-    return this.dataSource.data.filter(c => c.isActive).length;
-  }
+  private toRowVM(customer: Customer): CustomerRowVM {
+    const status = resolveCustomerLoanStatus(customer);
+    const outstanding = (customer.loans ?? []).reduce((total, loan) => total + (loan.balanceAmount ?? 0), 0);
+    const created = formatCreatedDate(customer.createdAt);
 
-  get pendingKycCount(): number {
-    return this.dataSource.data.filter(c => c.isActive && !c.idProofNumber).length;
-  }
-
-  get noActiveLoanCount(): number {
-    return this.dataSource.data.filter(customer => customer.isActive && !(customer.loans || []).some(loan => loan.isClosed === false)).length;
-  }
-
-  // ── Helper Data Formatters ──────────────────────────────
-  getCustomerType(cust: Customer): string {
-    return cust.occupationType || 'Individual';
-  }
-
-  getCustomerLoanStatus(cust: Customer): string {
-    if (!cust.isActive) return 'Inactive';
-    if (!cust.idProofNumber) return 'Pending KYC';
-    const loans = cust.loans || [];
-    if (loans.some(loan => loan.isClosed === false)) return 'Active';
-    return loans.length ? 'Closed' : 'No Loan';
-  }
-
-  getCustomerOutstanding(cust: Customer): number {
-    return (cust.loans || []).reduce((total, loan) => total + (loan.balanceAmount || 0), 0);
-  }
-
-  // ── Filter Handlers ────────────────────────────────────
-  applyFilters() {
-    const filterObj = {
-      search: (this.searchQuery || '').toLowerCase().trim(),
-      branch: this.selectedBranch,
-      type: this.selectedCustomerType,
-      status: this.selectedStatus,
-      date: this.selectedDate ? this.selectedDate.toDateString() : null
+    return {
+      customerId: customer.customerId ?? 0,
+      idCode: this.customerCodePipe.transform(customer.customerId),
+      fullName: customer.fullName || 'N/A',
+      mobileRaw: customer.mobileNumber ?? '',
+      formattedMobile: this.phoneFormatPipe.transform(customer.mobileNumber),
+      typeLabel: customer.occupationType || 'Individual',
+      loanStatusLabel: status.label,
+      loanStatusTone: status.tone,
+      outstanding,
+      outstandingFormatted: INR_WHOLE.format(outstanding),
+      createdDate: created.label,
+      createdTimestamp: created.timestamp,
+      isActive: Boolean(customer.isActive),
+      hasActiveLoan: status.hasActiveLoan
     };
-    this.dataSource.filter = JSON.stringify(filterObj);
-    this.dataSource.paginator?.firstPage();
-    this.cdr.markForCheck();
   }
 
-  resetFilters() {
-    this.searchQuery = '';
-    this.selectedBranch = '';
-    this.selectedCustomerType = '';
-    this.selectedStatus = '';
-    this.selectedDate = null;
-    this.dataSource.filter = '';
-    this.dataSource.paginator?.firstPage();
-    this.cdr.markForCheck();
+  onTextFilterInput(column: 'idFilter' | 'nameFilter' | 'mobileFilter', event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this[column].set(value);
+    this.resetScroll();
   }
 
-  get activeFiltersCount(): number {
-    let count = 0;
-    if (this.searchQuery.trim()) count++;
-    if (this.selectedBranch) count++;
-    if (this.selectedCustomerType) count++;
-    if (this.selectedStatus) count++;
-    if (this.selectedDate) count++;
-    return count;
+  onOptionFilterInput(column: 'selectedCustomerType' | 'selectedStatus', event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this[column].set(value.trim() === 'Any' ? '' : value);
+    this.resetScroll();
   }
 
-  // Active row state for the action menu
-  onMenuOpened(row: Customer) {
-    if (row.customerId) this.activeMenuRowId = row.customerId;
+  toggleSort(key: CustomerSortKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortKey.set(key);
+      this.sortDir.set('asc');
+    }
+    this.resetScroll();
   }
 
-  onMenuClosed() {
-    this.activeMenuRowId = null;
+  resetFilters(): void {
+    this.idFilter.set('');
+    this.nameFilter.set('');
+    this.mobileFilter.set('');
+    this.selectedCustomerType.set('');
+    this.selectedStatus.set('');
+    this.resetScroll();
   }
 
-  // ── Action Handlers ────────────────────────────────────
-  openCreateCustomerDialog() {
-    this.router.navigate(['/customers/new']);
+  trackByCustomerId(index: number, row: CustomerRowVM): number {
+    return row.customerId || index;
   }
 
-  async openCreateLoanForCustomer(customer: Customer) {
+  onMenuOpened(row: CustomerRowVM): void {
+    this.activeMenuRowId.set(row.customerId > 0 ? row.customerId : null);
+  }
+
+  onMenuClosed(): void {
+    this.activeMenuRowId.set(null);
+  }
+
+  openCreateCustomerDialog(): void {
+    void this.router.navigate(['/customers/new']);
+  }
+
+  async openCreateLoanForCustomer(row: CustomerRowVM): Promise<void> {
     const { LoanCreateComponent } = await import('../../loans/loan-create/loan-create.component');
     const dialogRef = this.dialog.open(LoanCreateComponent, {
       width: '600px',
       disableClose: true,
-      data: { customerId: customer.customerId }
+      data: { customerId: row.customerId }
     });
 
-    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
-      if (result === true) {
-        this.router.navigate(['/loans']);
-      }
-    });
+    dialogRef.afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        if (result === true) {
+          void this.router.navigate(['/loans']);
+        }
+      });
   }
 
-  viewLoanHistory(customer: Customer) {
-    this.router.navigate(['/loans'], { queryParams: { customerId: customer.customerId } });
+  viewLoanHistory(row: CustomerRowVM): void {
+    void this.router.navigate(['/loans'], { queryParams: { customerId: row.customerId } });
   }
 
-  sendSms(_customer: Customer) {
-    this.snackBar.open('SMS integration is not configured. No message was sent.', 'Close', { duration: 3000 });
-  }
-
-  toggleCustomerStatus(_customer: Customer) {
-    this.snackBar.open('Status changes are not available from this screen. No data was changed.', 'Close', { duration: 3000 });
-  }
-
-  deleteCustomer(_customer: Customer) {
-    this.snackBar.open('Customer deletion is not available yet. No data was deleted.', 'Close', { duration: 3000 });
+  private resetScroll(): void {
+    this.viewport()?.scrollToIndex(0);
   }
 }
-
-

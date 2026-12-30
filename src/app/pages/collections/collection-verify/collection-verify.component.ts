@@ -3,21 +3,20 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
-  ElementRef,
   OnInit,
   ViewChild,
   inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTableModule } from '@angular/material/table';
 import { Observable, forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
@@ -31,22 +30,59 @@ import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { Collection } from '../../../../api/models/collection';
 import { Customer } from '../../../../api/models/customer';
 import { AuthService } from '../../../core/services/auth.service';
+import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
-import { RejectCollectionDialogComponent } from './reject-collection-dialog.component';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { RejectCollectionDialogComponent } from './reject-collection-dialog.component';
+import {
+  EditCollectionAmountDialogComponent,
+  EditCollectionAmountDialogData,
+  EditCollectionAmountDialogResult
+} from './edit-collection-amount-dialog.component';
+
+export interface CollectionVerifyRow {
+  collection: Collection;
+  trackKey: number | string;
+  collectionId: number | undefined;
+  customerId: number | null;
+  customerIdText: string;
+  customerName: string;
+  customerNameLower: string;
+  collectionCode: string;
+  collectionCodeLower: string;
+  loanId: number | null;
+  loanIdText: string;
+  loanNumber: string;
+  loanNumberLower: string;
+  amountPaid: number;
+  paymentMode: number;
+  paymentModeLabel: string;
+  paymentModeIcon: string;
+  isUpi: boolean;
+  status: number;
+  statusLabel: string;
+  statusPillClass: string;
+  isPending: boolean;
+  isVerified: boolean;
+  isRejected: boolean;
+  canEditAmount: boolean;
+  isEdited: boolean;
+  isSaving: boolean;
+  isActionPending: boolean;
+}
 
 @Component({
   selector: 'app-collection-verify',
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
+    ScrollingModule,
     PageBreadcrumbComponent,
-    MatTableModule,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
-    MatCardModule,
     MatDialogModule,
     MatProgressSpinnerModule
   ],
@@ -62,19 +98,26 @@ export class CollectionVerifyComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  readonly entityDrawer = inject(EntityDrawerService);
 
-  @ViewChild('tableScroll') tableScroll?: ElementRef<HTMLDivElement>;
-  @ViewChild('amountEditInput') amountEditInput?: ElementRef<HTMLInputElement>;
+  openLoanDrawer(loanId: number, event?: MouseEvent): void {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
+    event?.preventDefault();
+    this.entityDrawer.openLoan(loanId);
+  }
 
-  readonly displayedColumns = ['index', 'customer', 'loan', 'amount', 'paymentMode', 'status', 'actions'];
-  readonly initialLoadSize = 50;
-  readonly loadMoreSize = 50;
+  openCustomerDrawer(customerId: number, event?: MouseEvent): void {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return;
+    event?.preventDefault();
+    this.entityDrawer.openCustomer(customerId);
+  }
+
+  @ViewChild(CdkVirtualScrollViewport) viewport?: CdkVirtualScrollViewport;
+
+  readonly rowHeight = 38;
 
   allCollections: Collection[] = [];
-  filteredCollections: Collection[] = [];
-  visibleCollections: Collection[] = [];
-  visibleCount = this.initialLoadSize;
-  hasMoreRecords = false;
+  filteredRows: CollectionVerifyRow[] = [];
 
   isLoading = true;
   hasError = false;
@@ -85,16 +128,14 @@ export class CollectionVerifyComponent implements OnInit {
   paymentModeFilter = 'all';
   statusFilter = 'all';
 
-  editingAmountId: number | null = null;
-  editingAmount = '';
-  editingAmountReason = '';
-  amountEditError = '';
-  blockedAmountEditId: number | null = null;
-  blockedAmountEditMessage = '';
   physicalCashCount: number | null = null;
   selectedDate = this.toLocalDateString(new Date());
 
   totalAmount = 0;
+  pendingCount = 0;
+  verifiedCount = 0;
+  rejectedCount = 0;
+
   private loadSequence = 0;
   private readonly editedCollectionIds = new Set<number>();
   private readonly pendingActionIds = new Set<number>();
@@ -119,7 +160,11 @@ export class CollectionVerifyComponent implements OnInit {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
-    return year + '-' + month + '-' + day;
+    return `${year}-${month}-${day}`;
+  }
+
+  onVerificationDateInput(event: Event): void {
+    this.onVerificationDateChange((event.target as HTMLInputElement).value);
   }
 
   onVerificationDateChange(value: string): void {
@@ -129,8 +174,12 @@ export class CollectionVerifyComponent implements OnInit {
 
     this.selectedDate = value;
     this.physicalCashCount = null;
-    this.cancelAmountEdit();
+    this.viewport?.scrollToIndex(0);
     this.loadCollections();
+  }
+
+  onPhysicalCashInput(event: Event): void {
+    this.onPhysicalCashCount((event.target as HTMLInputElement).value);
   }
 
   onPhysicalCashCount(value: string): void {
@@ -147,10 +196,11 @@ export class CollectionVerifyComponent implements OnInit {
     const requestSequence = ++this.loadSequence;
     this.isLoading = true;
     this.totalAmount = 0;
+    this.pendingCount = 0;
+    this.verifiedCount = 0;
+    this.rejectedCount = 0;
     this.allCollections = [];
-    this.filteredCollections = [];
-    this.visibleCollections = [];
-    this.hasMoreRecords = false;
+    this.filteredRows = [];
     this.hasError = false;
     this.errorMessage = null;
     this.cdr.markForCheck();
@@ -188,11 +238,11 @@ export class CollectionVerifyComponent implements OnInit {
               ?? null
           }));
 
-          this.updateTotalAmount();
+          this.updateSummaryMetrics();
           this.isLoading = false;
           this.hasError = false;
           this.errorMessage = null;
-          this.applyFilters();
+          this.applyFilters(true);
         } catch (error) {
           if (requestSequence !== this.loadSequence) {
             return;
@@ -212,10 +262,11 @@ export class CollectionVerifyComponent implements OnInit {
   private setError(error: unknown, fallback: string): void {
     this.isLoading = false;
     this.totalAmount = 0;
+    this.pendingCount = 0;
+    this.verifiedCount = 0;
+    this.rejectedCount = 0;
     this.allCollections = [];
-    this.filteredCollections = [];
-    this.visibleCollections = [];
-    this.hasMoreRecords = false;
+    this.filteredRows = [];
     this.hasError = true;
 
     const serverMessage = (error as { error?: { message?: string } })?.error?.message;
@@ -229,31 +280,86 @@ export class CollectionVerifyComponent implements OnInit {
     this.loadCollections();
   }
 
-  applyFilters(): void {
+  private buildRow(collection: Collection, index: number): CollectionVerifyRow {
+    const id = collection.collectionId;
+    const customerId = collection.customerId ?? null;
+    const loanId = collection.loanId ?? null;
+    const loanNumber = this.getLoanNumber(collection);
+    const customerName = collection.customer?.fullName
+      || (customerId !== null ? `Customer #${customerId}` : 'Customer unavailable');
+    const collectionCode = collection.collectionCode ?? '';
+    const paymentMode = Number(collection.paymentMode);
+    const status = Number(collection.verificationStatus);
+    const isSaving = id !== undefined && this.savingAmountIds.has(id);
+    const isActionPending = id !== undefined && (this.pendingActionIds.has(id) || isSaving);
+
+    return {
+      collection,
+      trackKey: id ?? (collectionCode || `row-${index}`),
+      collectionId: id,
+      customerId,
+      customerIdText: customerId !== null ? String(customerId) : '',
+      customerName,
+      customerNameLower: customerName.toLowerCase(),
+      collectionCode,
+      collectionCodeLower: collectionCode.toLowerCase(),
+      loanId,
+      loanIdText: loanId !== null ? String(loanId) : '',
+      loanNumber,
+      loanNumberLower: loanNumber.toLowerCase(),
+      amountPaid: Number(collection.amountPaid ?? 0),
+      paymentMode,
+      paymentModeLabel: this.getPaymentModeName(collection.paymentMode),
+      paymentModeIcon: this.getPaymentModeIcon(collection.paymentMode),
+      isUpi: paymentMode === 1,
+      status,
+      statusLabel: this.getStatusName(collection.verificationStatus),
+      statusPillClass: this.getStatusPillClass(collection.verificationStatus),
+      isPending: status === 0,
+      isVerified: status === 1,
+      isRejected: status === 3,
+      canEditAmount: this.canEditAmount(status),
+      isEdited: this.isAmountEdited(collection),
+      isSaving,
+      isActionPending
+    };
+  }
+
+  applyFilters(resetScroll = true): void {
     const customerQuery = this.customerFilter.trim().toLowerCase();
     const loanQuery = this.loanFilter.trim().toLowerCase();
 
-    this.filteredCollections = this.allCollections.filter(collection => {
-      const customerName = collection.customer?.fullName ?? '';
-      const collectionCode = collection.collectionCode ?? '';
-      const loanNumber = this.getLoanNumber(collection);
+    const rows: CollectionVerifyRow[] = [];
+    for (let i = 0; i < this.allCollections.length; i++) {
+      const collection = this.allCollections[i];
+      const row = this.buildRow(collection, i);
+
       const customerMatches = !customerQuery
-        || customerName.toLowerCase().includes(customerQuery)
-        || collectionCode.toLowerCase().includes(customerQuery)
-        || String(collection.customerId ?? '').includes(customerQuery);
+        || row.customerNameLower.includes(customerQuery)
+        || row.collectionCodeLower.includes(customerQuery)
+        || row.customerIdText.includes(customerQuery);
       const loanMatches = !loanQuery
-        || loanNumber.toLowerCase().includes(loanQuery)
-        || String(collection.loanId ?? '').includes(loanQuery);
+        || row.loanNumberLower.includes(loanQuery)
+        || row.loanIdText.includes(loanQuery);
       const paymentMatches = this.paymentModeFilter === 'all'
-        || Number(collection.paymentMode) === Number(this.paymentModeFilter);
+        || row.paymentMode === Number(this.paymentModeFilter);
       const statusMatches = this.statusFilter === 'all'
-        || Number(collection.verificationStatus) === Number(this.statusFilter);
+        || row.status === Number(this.statusFilter);
 
-      return customerMatches && loanMatches && paymentMatches && statusMatches;
-    });
+      if (customerMatches && loanMatches && paymentMatches && statusMatches) {
+        rows.push(row);
+      }
+    }
 
-    this.visibleCount = this.initialLoadSize;
-    this.refreshVisibleCollections(true);
+    this.filteredRows = rows;
+    if (resetScroll) {
+      this.viewport?.scrollToIndex(0);
+    }
+    this.cdr.markForCheck();
+  }
+
+  onCustomerFilterInput(event: Event): void {
+    this.onCustomerFilterChange((event.target as HTMLInputElement).value);
   }
 
   onCustomerFilterChange(value: string): void {
@@ -261,9 +367,29 @@ export class CollectionVerifyComponent implements OnInit {
     this.applyFilters();
   }
 
+  onLoanFilterInput(event: Event): void {
+    this.onLoanFilterChange((event.target as HTMLInputElement).value);
+  }
+
   onLoanFilterChange(value: string): void {
     this.loanFilter = value;
     this.applyFilters();
+  }
+
+  onPaymentModeAutocompleteInput(event: Event): void {
+    this.onPaymentModeAutocomplete((event.target as HTMLInputElement).value);
+  }
+
+  onPaymentModeAutocomplete(label: string): void {
+    const map: Record<string, string> = {
+      any: 'all',
+      cash: '0',
+      upi: '1',
+      bank: '2',
+      other: '3'
+    };
+    const key = label.trim().toLowerCase();
+    this.onPaymentModeFilterChange(!key ? 'all' : (map[key] ?? 'all'));
   }
 
   onPaymentModeFilterChange(value: string): void {
@@ -271,82 +397,54 @@ export class CollectionVerifyComponent implements OnInit {
     this.applyFilters();
   }
 
+  onStatusAutocompleteInput(event: Event): void {
+    this.onStatusAutocomplete((event.target as HTMLInputElement).value);
+  }
+
+  onStatusAutocomplete(label: string): void {
+    const map: Record<string, string> = {
+      any: 'all',
+      pending: '0',
+      verified: '1',
+      approved: '2',
+      rejected: '3'
+    };
+    const key = label.trim().toLowerCase();
+    this.onStatusFilterChange(!key ? 'all' : (map[key] ?? 'all'));
+  }
+
   onStatusFilterChange(value: string): void {
     this.statusFilter = value;
     this.applyFilters();
   }
 
-  onTableScroll(event: Event): void {
-    if (!this.hasMoreRecords) {
-      return;
-    }
-
-    const element = event.target as HTMLDivElement;
-    const distanceToBottom = element.scrollHeight - element.scrollTop - element.clientHeight;
-
-    if (distanceToBottom <= 240) {
-      this.visibleCount = Math.min(
-        this.visibleCount + this.loadMoreSize,
-        this.filteredCollections.length
-      );
-      this.refreshVisibleCollections(false);
-    }
-  }
-
-  private refreshVisibleCollections(scrollToTop: boolean): void {
-    this.visibleCollections = this.filteredCollections.slice(0, this.visibleCount);
-    this.hasMoreRecords = this.visibleCollections.length < this.filteredCollections.length;
-
-    if (scrollToTop) {
-      this.tableScroll?.nativeElement.scrollTo({ top: 0 });
-    }
-
-    this.cdr.markForCheck();
+  trackByRow(_index: number, row: CollectionVerifyRow): number | string {
+    return row.trackKey;
   }
 
   getLoanNumber(collection: Collection): string {
     return collection.loan?.loanNumber
-      || (collection.loanId ? 'LN-' + collection.loanId : '—');
+      || (collection.loanId ? `LN-${collection.loanId}` : '—');
   }
 
   getPaymentModeName(paymentMode: number | undefined): string {
     switch (Number(paymentMode)) {
       case 0: return 'Cash';
       case 1: return 'UPI';
-      case 2: return 'Bank Transfer';
-      case 3: return 'Cheque';
+      case 2: return 'Bank';
+      case 3: return 'Other';
       default: return 'Unknown';
     }
-  }
-
-  isUpiPayment(paymentMode: number | undefined): boolean {
-    return Number(paymentMode) === 1;
   }
 
   getPaymentModeIcon(paymentMode: number | undefined): string {
     switch (Number(paymentMode)) {
       case 0: return 'payments';
       case 1: return 'phone_android';
-      default: return 'account_balance';
+      case 2: return 'account_balance';
+      case 3: return 'more_horiz';
+      default: return 'help_outline';
     }
-  }
-
-  isPendingStatus(status: number | undefined): boolean {
-    return Number(status) === 0;
-  }
-
-  isVerifiedStatus(status: number | undefined): boolean {
-    return Number(status) === 1;
-  }
-
-  isRejectedStatus(status: number | undefined): boolean {
-    return Number(status) === 3;
-  }
-
-  getStatusIcon(status: number | undefined): string {
-    if (this.isPendingStatus(status)) return 'schedule';
-    if (this.isRejectedStatus(status)) return 'cancel';
-    return 'check_circle';
   }
 
   getStatusName(status: number | undefined): string {
@@ -359,13 +457,13 @@ export class CollectionVerifyComponent implements OnInit {
     }
   }
 
-  getStatusClass(status: number | undefined): string {
+  getStatusPillClass(status: number | undefined): string {
     switch (Number(status)) {
-      case 0: return 'pending';
-      case 1: return 'verified';
-      case 2: return 'approved';
-      case 3: return 'rejected';
-      default: return '';
+      case 0: return 'status-pill status-pill--pending status-pill--dot';
+      case 1: return 'status-pill status-pill--info status-pill--dot';
+      case 2: return 'status-pill status-pill--success status-pill--dot';
+      case 3: return 'status-pill status-pill--rejected status-pill--dot';
+      default: return 'status-pill status-pill--neutral';
     }
   }
 
@@ -380,140 +478,64 @@ export class CollectionVerifyComponent implements OnInit {
       || (collection.remarks ?? '').toLowerCase().includes('adjustment:');
   }
 
-  startAmountEdit(collection: Collection): void {
+  openEditAmountDialog(row: CollectionVerifyRow): void {
+    const id = row.collectionId;
+    if (id === undefined || this.isActionPending(id) || !this.canEditAmount(row.status)) {
+      return;
+    }
+
+    const data: EditCollectionAmountDialogData = {
+      collectionId: id,
+      customerName: row.customerName,
+      loanNumber: row.loanNumber,
+      currentAmount: row.amountPaid
+    };
+
+    const dialogRef = this.dialog.open<
+      EditCollectionAmountDialogComponent,
+      EditCollectionAmountDialogData,
+      EditCollectionAmountDialogResult
+    >(EditCollectionAmountDialogComponent, {
+      width: '460px',
+      data,
+      disableClose: true
+    });
+
+    dialogRef.afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        if (!result) {
+          return;
+        }
+        this.submitAmountUpdate(row.collection, result.amount, result.reason);
+      });
+  }
+
+  private submitAmountUpdate(collection: Collection, amount: number, rawReason: string): void {
     const id = collection.collectionId;
-    if (id === undefined || this.isActionPending(id) || !this.canEditAmount(Number(collection.verificationStatus))) {
-      return;
-    }
-
-    // Do not replace another row's active edit session. Its amount/reason may
-    // still be invalid or unsaved after the editor loses focus.
-    if (this.editingAmountId !== null && this.editingAmountId !== id) {
-      this.blockedAmountEditId = id;
-      this.blockedAmountEditMessage = 'Finish or cancel the current amount edit before editing this row.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    this.blockedAmountEditId = null;
-    this.blockedAmountEditMessage = '';
-    this.editingAmountId = id;
-    this.editingAmount = String(collection.amountPaid ?? '');
-    this.editingAmountReason = '';
-    this.amountEditError = '';
-    this.cdr.detectChanges();
-    setTimeout(() => this.amountEditInput?.nativeElement.select(), 0);
-  }
-
-  cancelAmountEdit(): void {
-    this.blockedAmountEditId = null;
-    this.blockedAmountEditMessage = '';
-    this.editingAmountId = null;
-    this.editingAmount = '';
-    this.editingAmountReason = '';
-    this.amountEditError = '';
-    this.cdr.markForCheck();
-  }
-
-  onAmountInput(value: string): void {
-    this.editingAmount = value;
-    this.amountEditError = '';
-    this.cdr.markForCheck();
-  }
-
-  onAmountReasonInput(value: string): void {
-    this.editingAmountReason = value;
-    this.amountEditError = '';
-  }
-
-  hasAmountChanged(collection: Collection): boolean {
-    const amount = Number(this.editingAmount);
-    return this.editingAmount.trim() !== ''
-      && Number.isFinite(amount)
-      && Math.round(amount * 100) !== Math.round(Number(collection.amountPaid ?? 0) * 100);
-  }
-
-  onAmountEditorFocusOut(event: FocusEvent, collection: Collection): void {
-    if (this.editingAmountId !== collection.collectionId) {
-      return;
-    }
-
-    const editor = event.currentTarget as HTMLElement;
-    const nextTarget = event.relatedTarget as Node | null;
-
-    if (nextTarget && editor.contains(nextTarget)) {
-      return;
-    }
-
-    const id = collection.collectionId;
-    if (id === undefined || this.savingAmountIds.has(id)) {
-      return;
-    }
-
-    if (!this.hasAmountChanged(collection)) {
-      if (/^\d+(\.\d{1,2})?$/.test(this.editingAmount.trim())
-        && Number(this.editingAmount) > 0) {
-        this.cancelAmountEdit();
-        return;
-      }
-      this.amountEditError = 'Enter a valid amount before leaving this field.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    this.saveAmount(collection);
-  }
-
-  onAmountKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.cancelAmountEdit();
-      return;
-    }
-
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      (event.target as HTMLInputElement).blur();
-    }
-  }
-
-  saveAmount(collection: Collection): void {
-    const id = collection.collectionId;
-    const amountText = this.editingAmount.trim();
-    const amount = Number(amountText);
-
-    if (id === undefined || this.savingAmountIds.has(id) || this.pendingActionIds.has(id)) {
-      return;
-    }
-
-    if (!Number.isFinite(amount) || amount <= 0 || !/^\d+(\.\d{1,2})?$/.test(amountText)) {
-      this.amountEditError = 'Enter a valid amount greater than zero.';
-      this.cdr.markForCheck();
+    const reason = rawReason.trim();
+    if (
+      id === undefined
+      || !reason
+      || !Number.isFinite(amount)
+      || amount <= 0
+      || this.savingAmountIds.has(id)
+      || this.pendingActionIds.has(id)
+    ) {
       return;
     }
 
     const previousAmount = Number(collection.amountPaid ?? 0);
     if (Math.round(amount * 100) === Math.round(previousAmount * 100)) {
-      this.cancelAmountEdit();
-      return;
-    }
-
-    const reason = this.editingAmountReason.trim();
-    if (!reason) {
-      this.amountEditError = 'Add a reason for this adjustment to save.';
-      this.cdr.markForCheck();
       return;
     }
 
     this.savingAmountIds.add(id);
-    this.amountEditError = '';
-    this.cdr.markForCheck();
+    this.applyFilters(false);
 
-    const adjustmentRemark = 'Adjustment: ' + reason
-      + ' (amount changed from ' + previousAmount.toFixed(2)
-      + ' to ' + amount.toFixed(2) + ')';
+    const adjustmentRemark = `Adjustment: ${reason} (amount changed from ${previousAmount.toFixed(2)} to ${amount.toFixed(2)})`;
     const updatedRemarks = collection.remarks
-      ? collection.remarks + ' | ' + adjustmentRemark
+      ? `${collection.remarks} | ${adjustmentRemark}`
       : adjustmentRemark;
 
     collectionUpdate(this.http, this.config.rootUrl, {
@@ -526,38 +548,51 @@ export class CollectionVerifyComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => {
         this.savingAmountIds.delete(id);
-        this.cdr.markForCheck();
+        this.applyFilters(false);
       })
     ).subscribe({
       next: () => {
-        collection.amountPaid = amount;
-        collection.remarks = updatedRemarks;
+        const updatedCollection: Collection = {
+          ...collection,
+          amountPaid: amount,
+          remarks: updatedRemarks
+        };
+        this.allCollections = this.allCollections.map(item =>
+          item.collectionId === id ? updatedCollection : item
+        );
         this.editedCollectionIds.add(id);
-        if (this.editingAmountId === id) {
-          this.cancelAmountEdit();
-        }
-        this.updateTotalAmount();
-        this.visibleCollections = [...this.visibleCollections];
+        this.updateSummaryMetrics();
+        this.toast.success('Collection amount updated');
       },
       error: () => {
-        if (this.editingAmountId === id) {
-          this.amountEditError = 'Could not save. Your entered value is still here; try leaving the cell again.';
-          this.cdr.markForCheck();
-        }
         this.toast.error('Unable to update amount. Please try again.');
       }
     });
   }
 
-  private updateTotalAmount(): void {
-    // Physical cash reconciliation compares cash collections only.
-    // UPI/bank/cheque entries and rejected collections are excluded.
-    const total = this.allCollections
-      .filter(collection => Number(collection.paymentMode) === 0
-        && Number(collection.verificationStatus) !== 3)
-      .reduce((sum, collection) => sum + Number(collection.amountPaid ?? 0), 0);
+  private updateSummaryMetrics(): void {
+    let cashTotal = 0;
+    let pending = 0;
+    let verified = 0;
+    let rejected = 0;
 
-    this.totalAmount = Math.round(total * 100) / 100;
+    for (const collection of this.allCollections) {
+      const status = Number(collection.verificationStatus);
+      if (status === 0) pending++;
+      else if (status === 1) verified++;
+      else if (status === 3) rejected++;
+
+      // Physical cash reconciliation compares cash collections only.
+      // UPI/bank/other entries and rejected collections are excluded.
+      if (Number(collection.paymentMode) === 0 && status !== 3) {
+        cashTotal += Number(collection.amountPaid ?? 0);
+      }
+    }
+
+    this.totalAmount = Math.round(cashTotal * 100) / 100;
+    this.pendingCount = pending;
+    this.verifiedCount = verified;
+    this.rejectedCount = rejected;
   }
 
   isAmountSaving(id?: number): boolean {
@@ -579,13 +614,13 @@ export class CollectionVerifyComponent implements OnInit {
     }
 
     this.pendingActionIds.add(id);
-    this.cdr.markForCheck();
+    this.applyFilters(false);
 
     request.pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => {
         this.pendingActionIds.delete(id);
-        this.cdr.markForCheck();
+        this.applyFilters(false);
       })
     ).subscribe({
       next: () => {

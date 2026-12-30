@@ -1,0 +1,287 @@
+<div class="page-container app-page">
+  <div class="app-page-toolbar">
+    <app-page-breadcrumb currentLabel="Company Setup"></app-page-breadcrumb>
+  </div>
+
+  @if (loading()) {
+    <div class="app-card state-panel">
+      <mat-spinner diameter="32"></mat-spinner>
+      <p class="state-caption">Loading configuration…</p>
+    </div>
+  } @else if (loadError()) {
+    <mat-card class="app-card state-panel" role="alert">
+      <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>
+      <p>{{ loadError() }}</p>
+      <button mat-stroked-button color="primary" type="button" (click)="loadConfig()">Retry</button>
+    </mat-card>
+  } @else {
+    <mat-card class="app-card setup-card">
+      <mat-tab-group class="app-tabs" animationDuration="150ms">
+        <mat-tab label="Company & Locale">
+          <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="tab-form">
+            <div class="grid-2">
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Company Name</mat-label>
+                <input matInput formControlName="companyName" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Currency Code</mat-label>
+                <input matInput formControlName="currencyCode" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Timezone</mat-label>
+                <input matInput formControlName="timeZoneId" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Day Cutoff Time (HH:mm)</mat-label>
+                <input matInput formControlName="dayCutoffTime" placeholder="00:00" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Default Language</mat-label>
+                <mat-select formControlName="defaultLanguage">
+                  @for (lang of languageOptions; track lang.code) {
+                    <mat-option [value]="lang.code">{{ lang.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div class="form-actions">
+              <button mat-flat-button color="primary" type="submit" [disabled]="savingSettings()">
+                <mat-icon>save</mat-icon>
+                Save Settings
+              </button>
+            </div>
+          </form>
+        </mat-tab>
+
+        <mat-tab label="Loan Rules">
+          <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="tab-form">
+            <div class="grid-2">
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Default Tenure (Days)</mat-label>
+                <input matInput type="number" formControlName="defaultTenureDays" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Max Active Loans / Customer</mat-label>
+                <input matInput type="number" formControlName="maxActiveLoansPerCustomer" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Default Interest Mode</mat-label>
+                <mat-select formControlName="defaultInterestMode">
+                  <mat-option value="UpfrontDeduction">Upfront Deduction</mat-option>
+                  <mat-option value="AddOn">Add-on Interest</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Default Interest Rate (%)</mat-label>
+                <input matInput type="number" step="0.25" formControlName="defaultInterestRate" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Min Interest Rate (%)</mat-label>
+                <input matInput type="number" step="0.25" formControlName="minInterestRate" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Max Interest Rate (%)</mat-label>
+                <input matInput type="number" step="0.25" formControlName="maxInterestRate" />
+              </mat-form-field>
+            </div>
+
+            <div class="toggle-list">
+              <mat-slide-toggle formControlName="allowUpfrontDeduction">Allow Upfront Deduction Loans</mat-slide-toggle>
+              <mat-slide-toggle formControlName="allowAddOnInterest">Allow Add-on Interest Loans</mat-slide-toggle>
+              <mat-slide-toggle formControlName="allowPerLoanOverride">Allow Per-Loan Mode &amp; Rate Override</mat-slide-toggle>
+              <mat-slide-toggle formControlName="processingFeeEnabled">Enable Processing / Document Fee</mat-slide-toggle>
+              <mat-slide-toggle formControlName="allowEarlySettlementDiscount">Allow Early Settlement Discount</mat-slide-toggle>
+            </div>
+
+            @if (settingsForm.controls.processingFeeEnabled.value) {
+              <div class="conditional-panel">
+                <div class="grid-2">
+                  <mat-form-field appearance="outline" class="field-no-subscript">
+                    <mat-label>Processing Fee Type</mat-label>
+                    <mat-select formControlName="processingFeeType">
+                      <mat-option value="Fixed">Fixed Amount (₹)</mat-option>
+                      <mat-option value="Percent">Percentage (%)</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="field-no-subscript">
+                    <mat-label>Processing Fee Value</mat-label>
+                    <input matInput type="number" min="0" step="0.25" formControlName="processingFeeValue" />
+                  </mat-form-field>
+                </div>
+                <mat-slide-toggle formControlName="processingFeeDeductUpfront">Deduct Processing Fee Upfront</mat-slide-toggle>
+              </div>
+            }
+
+            <div class="form-actions">
+              <button mat-flat-button color="primary" type="submit" [disabled]="savingSettings()">
+                <mat-icon>save</mat-icon>
+                Save Settings
+              </button>
+            </div>
+          </form>
+        </mat-tab>
+
+        <mat-tab label="Calendar & Health">
+          <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="tab-form">
+            <div class="grid-2">
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Collection Schedule</mat-label>
+                <mat-select formControlName="collectionScheduleMode">
+                  <mat-option value="AllDays">Every Day (All 7 Days)</mat-option>
+                  <mat-option value="SkipSundays">Skip Sundays</mat-option>
+                  <mat-option value="SkipSundaysAndHolidays">Skip Sundays &amp; Holidays</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Green Status Max Days</mat-label>
+                <input matInput type="number" formControlName="greenMaxDays" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Yellow Status Max Days</mat-label>
+                <input matInput type="number" formControlName="yellowMaxDays" />
+              </mat-form-field>
+            </div>
+
+            <div class="toggle-list">
+              <mat-slide-toggle formControlName="latePenaltyEnabled">Enable Late Penalty After Tenure</mat-slide-toggle>
+            </div>
+
+            @if (settingsForm.controls.latePenaltyEnabled.value) {
+              <div class="conditional-panel">
+                <div class="grid-2">
+                  <mat-form-field appearance="outline" class="field-no-subscript">
+                    <mat-label>Late Penalty Rate (%)</mat-label>
+                    <input matInput type="number" min="0" max="100" step="0.25" formControlName="latePenaltyRatePercent" />
+                  </mat-form-field>
+                </div>
+              </div>
+            }
+
+            <div class="form-actions">
+              <button mat-flat-button color="primary" type="submit" [disabled]="savingSettings()">
+                <mat-icon>save</mat-icon>
+                Save Settings
+              </button>
+            </div>
+          </form>
+        </mat-tab>
+
+        <mat-tab label="Collections & Operations">
+          <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="tab-form">
+            <div class="section-block">
+              <h3>Enabled Payment Modes</h3>
+              <div class="checkbox-row">
+                @for (mode of paymentModeOptions; track mode) {
+                  <mat-checkbox
+                    [checked]="isPaymentModeEnabled(mode)"
+                    (change)="togglePaymentMode(mode, $event.checked)">
+                    {{ mode }}
+                  </mat-checkbox>
+                }
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Approval Flow</mat-label>
+                <mat-select formControlName="approvalFlowMode">
+                  <mat-option value="TwoStep">Two-Step (Draft → Verified → Approved)</mat-option>
+                  <mat-option value="OneStep">One-Step (Draft → Approved)</mat-option>
+                  <mat-option value="AutoApprove">Auto-Approve on Submit</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Backdated Entry Policy</mat-label>
+                <mat-select formControlName="backdatedEntryPolicy">
+                  <mat-option value="None">Disabled</mat-option>
+                  <mat-option value="ManagerAndAbove">Manager &amp; Above Only</mat-option>
+                  <mat-option value="AgentWithMaxDays">Agents Allowed (Max Days)</mat-option>
+                </mat-select>
+              </mat-form-field>
+              @if (settingsForm.controls.backdatedEntryPolicy.value === 'AgentWithMaxDays') {
+                <mat-form-field appearance="outline" class="field-no-subscript">
+                  <mat-label>Agent Max Backdate Days</mat-label>
+                  <input matInput type="number" min="0" max="365" formControlName="agentMaxBackdateDays" />
+                </mat-form-field>
+              }
+              <mat-form-field appearance="outline" class="field-no-subscript">
+                <mat-label>Route Assignment Mode</mat-label>
+                <mat-select formControlName="routeAssignmentMode">
+                  <mat-option value="FixedPerAgent">Fixed Route per Agent</mat-option>
+                  <mat-option value="AnyInBranch">Any Agent in Branch</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="toggle-list">
+              <mat-slide-toggle formControlName="allowPartialPayments">Allow Partial Payments</mat-slide-toggle>
+              <mat-slide-toggle formControlName="allowLumpSumPayments">Allow Extra / Lump-Sum Payments</mat-slide-toggle>
+              <mat-slide-toggle formControlName="allowMissedVisits">Allow Missed Visit (₹0 + Reason)</mat-slide-toggle>
+              <mat-slide-toggle formControlName="allowMultipleCollectionsPerDay">Allow Multiple Collections / Loan / Day</mat-slide-toggle>
+              <mat-slide-toggle formControlName="allowOverpayment">Allow Overpayment</mat-slide-toggle>
+              <mat-slide-toggle formControlName="requireEodCashHandover">Require End-of-Day Cash Handover</mat-slide-toggle>
+              <mat-slide-toggle formControlName="allowRouteCover">Allow Temporary Route Cover</mat-slide-toggle>
+            </div>
+
+            <div class="form-actions">
+              <button mat-flat-button color="primary" type="submit" [disabled]="savingSettings()">
+                <mat-icon>save</mat-icon>
+                Save Settings
+              </button>
+            </div>
+          </form>
+        </mat-tab>
+
+        <mat-tab label="Customer Fields">
+          <div class="tab-form">
+            <p class="hint-text">Toggle visibility and required rules for each customer field. Full Name and Mobile Number are always required.</p>
+            <div class="fields-table">
+              <div class="fields-header">
+                <span>Field Key</span>
+                <span>Label (English)</span>
+                <span>Label (Tamil)</span>
+                <span>Visible</span>
+                <span>Required</span>
+              </div>
+              @for (field of editableFields(); track field.fieldKey) {
+                <div class="fields-row">
+                  <code class="field-key">{{ field.fieldKey }}</code>
+                  <input
+                    class="inline-input"
+                    [value]="field.displayLabelEn"
+                    (input)="onFieldLabelInput(field.fieldKey, 'en', $event)"
+                    [attr.aria-label]="'English label for ' + field.fieldKey" />
+                  <input
+                    class="inline-input"
+                    [value]="field.displayLabelTa"
+                    (input)="onFieldLabelInput(field.fieldKey, 'ta', $event)"
+                    [attr.aria-label]="'Tamil label for ' + field.fieldKey" />
+                  <mat-slide-toggle
+                    [checked]="field.isVisible"
+                    [disabled]="isCoreField(field.fieldKey)"
+                    (change)="toggleFieldFlag(field.fieldKey, 'isVisible', $event.checked)"
+                    [attr.aria-label]="'Visible toggle for ' + field.fieldKey">
+                  </mat-slide-toggle>
+                  <mat-slide-toggle
+                    [checked]="field.isRequired"
+                    [disabled]="isCoreField(field.fieldKey)"
+                    (change)="toggleFieldFlag(field.fieldKey, 'isRequired', $event.checked)"
+                    [attr.aria-label]="'Required toggle for ' + field.fieldKey">
+                  </mat-slide-toggle>
+                </div>
+              }
+            </div>
+
+            <div class="form-actions">
+              <button mat-flat-button color="primary" type="button" [disabled]="savingFields()" (click)="saveCustomerFields()">
+                <mat-icon>save</mat-icon>
+                Save Field Rules
+              </button>
+            </div>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </mat-card>
+  }
+</div>

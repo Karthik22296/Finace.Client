@@ -1,7 +1,5 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
-import { Router } from '@angular/router';
-import { goBack as navigateBack } from '../../shared/utils/navigation.util';
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -24,7 +22,6 @@ import { Branch } from '../../../api/models/branch';
 import { parseBlobJson } from '../../shared/utils/api-response.util';
 import { downloadBlob } from '../../shared/utils/download.util';
 import { ToastService } from '../../core/services/toast.service';
-
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
 
 @Component({
@@ -53,8 +50,6 @@ export class ReportsComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfiguration);
   private readonly toast = inject(ToastService);
-  private readonly location = inject(Location);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -74,10 +69,6 @@ export class ReportsComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadBranches();
-  }
-
-  goBack(): void {
-    navigateBack(this.location, this.router, '/dashboard');
   }
 
   private loadBranches(): void {

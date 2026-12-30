@@ -1,311 +1,115 @@
 /* ============================================================
-   LOGIN PAGE — Redesigned
-   100-Day Microfinance | Split-Panel Layout
+   LOGIN PAGE — Focused Monochrome B2B Sign-In
    ============================================================ */
-
-/* Override the global body background just for the login page */
 :host {
   display: block;
 }
 
-/* --- Animations --- */
-@keyframes slideUpFade {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-/* --- Root Layout --- */
-.login-split-container {
-  position: fixed;
-  inset: 0;                /* top:0 right:0 bottom:0 left:0 */
-  display: flex;
-  overflow: hidden;
-  background: #ffffff;
-  z-index: 0;
-}
-
-/* ============================================================
-   LEFT PANEL — Branding
-   ============================================================ */
-.login-brand-panel {
-  flex: 1.1;
-  background: #111111;
-  color: #ffffff;
+.login-page {
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 60px 56px;
-  position: relative;
-  overflow: hidden;
+  padding: var(--space-6) var(--space-4);
+  background: var(--color-page);
+  box-sizing: border-box;
 }
 
-/* Subtle decorative circles behind content */
-.login-brand-panel::before {
-  content: '';
-  position: absolute;
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.06);
-  top: -140px;
-  left: -140px;
-  pointer-events: none;
-}
-
-.login-brand-panel::after {
-  content: '';
-  position: absolute;
-  width: 360px;
-  height: 360px;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.06);
-  bottom: -100px;
-  right: -80px;
-  pointer-events: none;
-}
-
-/* Hide on tablet/mobile */
-@media (max-width: 900px) {
-  :is(.login-brand-panel) {
-    display: none;
-  }
-}
-
-.brand-content {
-  max-width: 420px;
-  animation: slideUpFade 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  position: relative;
-  z-index: 1;
-}
-
-/* Logo mark container */
-.brand-logo-mark {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 32px;
-}
-
-.brand-icon {
-  font-size: 32px;
-  height: 32px;
-  width: 32px;
-  color: #ffffff;
-}
-
-.brand-name {
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -1.5px;
-  margin: 0 0 20px 0;
-  color: #ffffff;
-}
-
-.brand-tagline {
-  font-size: 16px;
-  color: rgba(255, 255, 255, 0.60);
-  line-height: 1.65;
-  margin: 0 0 36px 0;
-}
-
-.brand-divider {
-  width: 40px;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.25);
-  margin-bottom: 24px;
-  border-radius: 2px;
-}
-
-.brand-dots {
-  font-size: 11px;
-  letter-spacing: 2.5px;
-  color: rgba(255, 255, 255, 0.35);
-  margin: 0 0 40px 0;
-  font-weight: 500;
-}
-
-/* Feature pills */
-.brand-features {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.feature-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 100px;
-  padding: 6px 14px 6px 10px;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.80);
-  letter-spacing: 0.2px;
-}
-
-.pill-icon {
-  font-size: 14px;
-  height: 14px;
-  width: 14px;
-  color: rgba(255, 255, 255, 0.60);
-}
-
-/* ============================================================
-   RIGHT PANEL — Form
-   ============================================================ */
-.login-form-panel {
-  flex: 1;
+.login-shell {
+  width: min(100%, 400px);
   display: flex;
   flex-direction: column;
+  gap: var(--space-5);
+}
+
+.login-brand {
+  display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  padding: 48px 24px;
-  overflow-y: auto;
-}
-
-.login-form-wrapper {
-  width: 100%;
-  max-width: 420px;
-  animation: slideUpFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-}
-
-/* --- Mobile-only Brand Header --- */
-.mobile-brand {
-  display: none;
-  align-items: center;
   gap: 10px;
-  margin-bottom: 32px;
 }
 
-.mobile-brand-icon {
-  font-size: 28px;
-  height: 28px;
-  width: 28px;
-  color: #111111;
+.login-brand-mark {
+  box-shadow: var(--shadow-xs);
 }
 
-.mobile-brand-name {
-  font-size: 16px;
+.login-brand-name {
+  font-size: var(--text-lg);
   font-weight: 700;
-  color: #111111;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
 }
 
-@media (max-width: 900px) {
-  .mobile-brand {
-    display: flex;
-  }
+.login-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 28px 24px 24px;
+  box-shadow: var(--shadow-sm);
 }
 
-/* --- Form Heading --- */
 .form-heading {
-  margin-bottom: 32px;
+  margin-bottom: var(--space-5);
 }
 
 .form-title {
-  font-size: 30px;
+  font-size: var(--text-xl);
   font-weight: 700;
-  color: #111111;
-  margin: 0 0 8px 0;
-  letter-spacing: -0.75px;
-  line-height: 1.15;
+  color: var(--color-text);
+  margin: 0 0 4px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .form-subtitle {
-  font-size: 14px;
-  color: #666666;
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
-/* --- Form Layout --- */
 .login-form {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.full-width {
-  width: 100%;
-}
-
-/* Prefix icon inside fields */
 .field-prefix-icon {
   font-size: 18px;
   height: 18px;
   width: 18px;
-  color: #999999;
+  color: var(--color-text-secondary);
   margin-right: 4px;
 }
 
-/* Password toggle button */
 .password-toggle-btn {
-  color: #999999;
+  color: var(--color-text-secondary);
 }
 
 .password-toggle-btn:hover {
-  color: #111111;
+  color: var(--color-text);
 }
 
-/* --- Options Row (Remember Me + Forgot) --- */
-.form-options-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 8px 0 4px;
+.forgot-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
 }
 
-.remember-me-check {
-  font-size: 13px;
-  color: #444444;
-}
-
-/* Override mat-checkbox label size */
-.remember-me-check .mdc-form-field {
-  font-size: 13px;
-}
-
-.forgot-link {
-  font-size: 13px;
-  font-weight: 500;
-  color: #111111;
-  text-decoration: none;
-  transition: opacity 0.15s ease;
-}
-
-.forgot-link:hover {
-  opacity: 0.6;
-  text-decoration: underline;
-}
-
-/* --- Error Banner --- */
 .error-banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff5f5;
-  border: 1px solid #fecaca;
-  border-radius: 6px;
-  padding: 10px 14px;
-  color: #b91c1c;
-  font-size: 13px;
+  margin-top: var(--space-2);
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
   font-weight: 500;
-  margin-top: 4px;
-  animation: fadeIn 0.3s ease;
+  line-height: 1.4;
 }
 
 .error-icon {
@@ -313,96 +117,53 @@
   height: 17px;
   width: 17px;
   flex-shrink: 0;
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
-/* --- Submit Button --- */
 .login-btn {
   width: 100%;
-  margin-top: 20px;
-  height: 48px;
-  font-size: 14px;
+  margin-top: var(--space-3);
+  height: 40px;
+  min-height: 40px;
+  font-size: var(--text-base);
   font-weight: 600;
-  letter-spacing: 0.2px;
-  border-radius: 8px !important;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: #ffffff;
 }
 
 .login-btn:hover:not([disabled]) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(17, 17, 17, 0.20);
+  background-color: var(--color-primary-hover);
 }
 
-.login-btn:active:not([disabled]) {
-  transform: translateY(0);
+.login-btn[disabled] {
+  background-color: var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
 }
 
-.btn-content {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+:host ::ng-deep .login-btn[disabled] .btn-spinner circle {
+  stroke: var(--color-text-secondary);
 }
 
-.btn-spinner circle {
-  stroke: #ffffff;
-}
-
-/* --- Trust Footer --- */
-.trust-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid #eeeeee;
-}
-
-.trust-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #999999;
-  letter-spacing: 0.1px;
-}
-
-.trust-icon {
-  font-size: 13px;
-  height: 13px;
-  width: 13px;
-  color: #bbbbbb;
-}
-
-.trust-divider {
-  color: #dddddd;
-  font-size: 13px;
-}
-
-/* --- Copyright --- */
 .copyright {
+  margin: 0;
   text-align: center;
-  font-size: 11px;
-  color: #bbbbbb;
-  margin-top: 16px;
-  margin-bottom: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
 }
 
-
-/* Responsive login refinements from the consolidated screen spec. */
-:is(.login-brand-panel) { flex: 1 1 52%; }
-:is(.login-form-panel) { flex: 1 1 48%; }
-:is(.login-form-wrapper) { width: min(100%, 440px); }
-:is(.login-btn) { min-height: 48px; }
 @media (max-width: 599px) {
-  .login-split-container { position: relative; min-height: 100svh; height: auto; overflow: auto; flex-direction: column; }
-  :is(.login-brand-panel) { display: none; }
-  .login-form-panel { min-height: 100svh; padding: 28px 20px; }
-  .login-form-wrapper { width: 100%; }
-}
+  .login-page {
+    padding: var(--space-5) var(--space-4);
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .login-split-container, .login-brand-panel, .login-form-panel, .login-btn { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .login-card {
+    padding: 22px 18px 20px;
+  }
+
+  .login-btn {
+    height: 44px;
+    min-height: 44px;
+  }
 }

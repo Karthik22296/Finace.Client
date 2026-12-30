@@ -1,4 +1,17 @@
-import { Component, EventEmitter, OnInit, Output, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  OnInit,
+  Output,
+  inject,
+  input,
+  computed,
+  viewChild,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  DestroyRef
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -7,7 +20,6 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatDividerModule } from '@angular/material/divider';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,6 +34,8 @@ import { userGetProfile } from '../../../api/fn/user/user-get-profile';
 import { userUploadProfilePhoto } from '../../../api/fn/user/user-upload-profile-photo';
 import { GlobalSearchResultDto, NotificationDto, UserResponse } from '../../../api/models';
 import { AuthService } from '../../core/services/auth.service';
+import { CompanyConfigService } from '../../core/services/company-config.service';
+import { CONFIGURE_COMPANY_ROLES, formatRoleLabel } from '../../core/constants/roles';
 
 @Component({
   selector: 'app-header',
@@ -33,16 +47,21 @@ import { AuthService } from '../../core/services/auth.service';
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
-    MatDividerModule,
     MatBadgeModule,
     MatSnackBarModule
   ],
   templateUrl: './header.component.html',
   styleUrl: './header.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown)': 'onGlobalKeydown($event)'
+  }
 })
 export class HeaderComponent implements OnInit {
+  readonly sidenavOpen = input(false);
   @Output() toggleSidenav = new EventEmitter<void>();
+
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   private http = inject(HttpClient);
   private config = inject(ApiConfiguration);
@@ -50,7 +69,18 @@ export class HeaderComponent implements OnInit {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
-  authService = inject(AuthService);
+  readonly authService = inject(AuthService);
+  readonly companyConfig = inject(CompanyConfigService);
+
+  readonly companyName = computed(() => this.companyConfig.settings()?.companyName?.trim() || 'Daily Finance');
+
+  get canConfigureCompany(): boolean {
+    return this.authService.hasAnyRole(CONFIGURE_COMPANY_ROLES);
+  }
+
+  onOpenSetup(): void {
+    void this.router.navigate(['/settings/setup']);
+  }
 
   // ── Search State ───────────────────────────────────────────
   searchQuery = '';
@@ -102,24 +132,40 @@ export class HeaderComponent implements OnInit {
     });
   }
 
-  // ── Computed display values ────────────────────────────────
-  private getRoleDisplayName(role: string | null | undefined): string {
-    if (!role) return 'User';
-    if (role === 'Admin') return 'Administrator';
-    return role;
+  // ── Keyboard Shortcuts ─────────────────────────────────────
+  onGlobalKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      const inputEl = this.searchInput()?.nativeElement;
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.select();
+        this.showSearchOverlay = true;
+        this.cdr.markForCheck();
+      }
+      return;
+    }
+
+    if (event.key === 'Escape' && this.showSearchOverlay) {
+      this.showSearchOverlay = false;
+      this.searchInput()?.nativeElement.blur();
+      this.cdr.markForCheck();
+    }
   }
 
+  // ── Computed display values ────────────────────────────────
   get userName(): string {
     if (this.userProfile?.fullName) return this.userProfile.fullName;
     const sessionUser = this.authService.currentUser();
     if (sessionUser?.fullName) return sessionUser.fullName;
     const role = this.authService.getRole();
-    return this.getRoleDisplayName(role);
+    return role ? formatRoleLabel(role) : 'User';
   }
 
   get userInitials(): string {
     return this.userName
       .split(' ')
+      .filter(Boolean)
       .map(w => w[0])
       .join('')
       .toUpperCase()
@@ -134,10 +180,15 @@ export class HeaderComponent implements OnInit {
   }
 
   get userRole(): string {
-    if (this.userProfile?.roles?.length) return this.userProfile.roles.join(', ');
+    if (this.userProfile?.roles?.length) {
+      return this.userProfile.roles.map(formatRoleLabel).join(', ');
+    }
     const sessionUser = this.authService.currentUser();
-    if (sessionUser?.roles?.length) return sessionUser.roles.join(', ');
-    return this.authService.getRole() || 'User';
+    if (sessionUser?.roles?.length) {
+      return sessionUser.roles.map(formatRoleLabel).join(', ');
+    }
+    const role = this.authService.getRole();
+    return role ? formatRoleLabel(role) : 'User';
   }
 
   // ── Sidenav ────────────────────────────────────────────────
@@ -235,6 +286,12 @@ export class HeaderComponent implements OnInit {
     void this.router.navigate(['/loans', id]);
   }
 
+  navigateToCollections(): void {
+    this.showSearchOverlay = false;
+    this.searchQuery = '';
+    void this.router.navigate(['/collections/verify']);
+  }
+
   // ── Dialogs ────────────────────────────────────────────────
   onViewProfile(): void {
     this.showProfileModal = true;
@@ -250,9 +307,23 @@ export class HeaderComponent implements OnInit {
     }
   }
 
+  onMenuContainerKeydown(event: KeyboardEvent): void {
+    if (
+      event.key === 'Escape' ||
+      event.key === 'Tab' ||
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'Home' ||
+      event.key === 'End'
+    ) {
+      return;
+    }
+    event.stopPropagation();
+  }
+
   onUploadPhoto(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
     this.snackBar.open('Uploading photo...', '', { duration: 2000 });

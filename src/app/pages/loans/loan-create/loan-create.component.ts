@@ -11,12 +11,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { loanCreate } from '../../../../api/fn/loan/loan-create';
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { ToastService } from '../../../core/services/toast.service';
 import { Customer } from '../../../../api/models/customer';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { CompanyConfigService, InterestCalculationMode } from '../../../core/services/company-config.service';
 
 @Component({
   selector: 'app-loan-create',
@@ -37,20 +37,32 @@ import { parseBlobJson } from '../../../shared/utils/api-response.util';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class LoanCreateComponent implements OnInit {
-  private fb = inject(FormBuilder);
-  private http = inject(HttpClient);
-  private config = inject(ApiConfiguration);
-  private dialogRef = inject(MatDialogRef<LoanCreateComponent>, { optional: true });
-  private data = inject<{ customerId?: number } | null>(MAT_DIALOG_DATA, { optional: true });
-  private toastService = inject(ToastService);
-  private location = inject(Location);
-  private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ApiConfiguration);
+  private readonly companyConfig = inject(CompanyConfigService);
+  private readonly dialogRef = inject(MatDialogRef<LoanCreateComponent>, { optional: true });
+  private readonly data = inject<{ customerId?: number } | null>(MAT_DIALOG_DATA, { optional: true });
+  private readonly toastService = inject(ToastService);
+  private readonly location = inject(Location);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   isLoading = false;
   customers: Customer[] = [];
   dailyDueAmount = 0;
+  disbursedAmount = 0;
+  interestAmount = 0;
+  totalPayable = 0;
+  expectedEndDate: Date | null = null;
+  minInterestRate = 0;
+  maxInterestRate = 100;
+  allowPerLoanOverride = true;
+  availableModes: { value: InterestCalculationMode; label: string }[] = [
+    { value: 'UpfrontDeduction', label: 'Upfront Deduction' },
+    { value: 'AddOn', label: 'Add-on Interest' }
+  ];
 
   todayDate = this.toLocalDateString(new Date());
   defaultLoanNumber = 'LN-' + Math.floor(1000 + Math.random() * 9000);
@@ -59,7 +71,9 @@ export class LoanCreateComponent implements OnInit {
     customerId: [null as number | null, [Validators.required]],
     loanNumber: [this.defaultLoanNumber, [Validators.required]],
     loanAmount: [10000, [Validators.required, Validators.min(100)]],
-    interestRate: [20, [Validators.required, Validators.min(0)]],
+    interestMode: ['UpfrontDeduction' as InterestCalculationMode, [Validators.required]],
+    interestRate: [5, [Validators.required, Validators.min(0), Validators.max(100)]],
+    tenureDays: [100, [Validators.required, Validators.min(1), Validators.max(3650)]],
     startDate: [this.todayDate, [Validators.required]]
   });
 
@@ -70,13 +84,14 @@ export class LoanCreateComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.loadActiveCustomers();
+    this.applyCompanyDefaults();
 
-    if (this.data && this.data.customerId) {
+    if (this.data?.customerId) {
       this.loanForm.patchValue({ customerId: this.data.customerId });
     }
-    
+
     this.loanForm.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -85,65 +100,152 @@ export class LoanCreateComponent implements OnInit {
     this.calculateDailyDue();
   }
 
-  loadActiveCustomers() {
+  private applyCompanyDefaults(): void {
+    const existing = this.companyConfig.settings();
+    if (existing) {
+      this.patchSettings(existing);
+      return;
+    }
+
+    this.companyConfig.loadActiveConfig()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: active => {
+          this.patchSettings(active.settings);
+        },
+        error: () => {
+          this.calculateDailyDue();
+        }
+      });
+  }
+
+  private patchSettings(s: {
+    allowUpfrontDeduction: boolean;
+    allowAddOnInterest: boolean;
+    allowPerLoanOverride: boolean;
+    defaultInterestMode: InterestCalculationMode;
+    defaultInterestRate: number;
+    minInterestRate: number;
+    maxInterestRate: number;
+    defaultTenureDays: number;
+  }): void {
+    const modes: { value: InterestCalculationMode; label: string }[] = [];
+    if (s.allowUpfrontDeduction) modes.push({ value: 'UpfrontDeduction', label: 'Upfront Deduction' });
+    if (s.allowAddOnInterest) modes.push({ value: 'AddOn', label: 'Add-on Interest' });
+    this.availableModes = modes.length ? modes : [{ value: 'UpfrontDeduction', label: 'Upfront Deduction' }];
+    this.allowPerLoanOverride = s.allowPerLoanOverride;
+    this.minInterestRate = s.minInterestRate ?? 0;
+    this.maxInterestRate = s.maxInterestRate ?? 100;
+
+    this.loanForm.controls.interestRate.setValidators([
+      Validators.required,
+      Validators.min(this.minInterestRate),
+      Validators.max(this.maxInterestRate)
+    ]);
+
+    this.loanForm.patchValue({
+      interestMode: s.defaultInterestMode,
+      interestRate: s.defaultInterestRate,
+      tenureDays: s.defaultTenureDays
+    }, { emitEvent: false });
+
+    this.loanForm.controls.interestRate.updateValueAndValidity({ emitEvent: false });
+
+    if (!s.allowPerLoanOverride) {
+      this.loanForm.controls.interestMode.disable({ emitEvent: false });
+      this.loanForm.controls.interestRate.disable({ emitEvent: false });
+    } else {
+      this.loanForm.controls.interestMode.enable({ emitEvent: false });
+      this.loanForm.controls.interestRate.enable({ emitEvent: false });
+    }
+    this.calculateDailyDue();
+  }
+
+  loadActiveCustomers(): void {
     customerGetAll(this.http, this.config.rootUrl, { isActive: true })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async (response) => {
           this.customers = await parseBlobJson<Customer[]>(response.body, []);
-          if (this.data && this.data.customerId) {
+          if (this.data?.customerId) {
             this.loanForm.patchValue({ customerId: this.data.customerId });
           }
           this.cdr.markForCheck();
         },
         error: (err) => {
           console.error('Error loading customers', err);
-        }
-      });
-  }
-
-  calculateDailyDue() {
-    const principal = Number(this.loanForm.get('loanAmount')?.value) || 0;
-    const rate = Number(this.loanForm.get('interestRate')?.value) || 0;
-    
-    const totalRepayment = principal + (principal * (rate / 100));
-    this.dailyDueAmount = totalRepayment / 100;
-    this.cdr.markForCheck();
-  }
-
-  onSubmit() {
-    if (this.loanForm.valid) {
-      this.isLoading = true;
-      const formValue = this.loanForm.value;
-
-      const dateStr = formValue.startDate + 'T00:00:00Z';
-
-      loanCreate(this.http, this.config.rootUrl, {
-        body: {
-          customerId: formValue.customerId!,
-          loanNumber: formValue.loanNumber!,
-          loanAmount: formValue.loanAmount!,
-          dailyDueAmount: this.dailyDueAmount,
-          startDate: dateStr
-        }
-      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => {
-          this.isLoading = false;
-          this.toastService.success('Loan created successfully');
-          if (this.dialogRef) {
-            this.dialogRef.close(true);
-          } else {
-            this.router.navigate(['/loans']);
-          }
-        },
-        error: (err) => {
-          this.isLoading = false;
-          console.error('Error creating loan', err);
-          this.toastService.error('Failed to create loan');
+          this.toastService.error('Unable to load active customers.');
           this.cdr.markForCheck();
         }
       });
+  }
+
+  calculateDailyDue(): void {
+    const raw = this.loanForm.getRawValue();
+    const principal = Number(raw.loanAmount) || 0;
+    const rate = Number(raw.interestRate) || 0;
+    const tenure = Math.max(1, Number(raw.tenureDays) || 100);
+    const mode = raw.interestMode ?? 'UpfrontDeduction';
+
+    this.interestAmount = Math.round(principal * (rate / 100) * 100) / 100;
+    if (mode === 'UpfrontDeduction') {
+      this.disbursedAmount = Math.max(0, principal - this.interestAmount);
+      this.totalPayable = principal;
+    } else {
+      this.disbursedAmount = principal;
+      this.totalPayable = principal + this.interestAmount;
     }
+    this.dailyDueAmount = Math.round((this.totalPayable / tenure) * 100) / 100;
+
+    if (raw.startDate) {
+      const start = new Date(`${raw.startDate}T00:00:00`);
+      if (!Number.isNaN(start.getTime())) {
+        const end = new Date(start);
+        end.setDate(end.getDate() + tenure);
+        this.expectedEndDate = end;
+      } else {
+        this.expectedEndDate = null;
+      }
+    } else {
+      this.expectedEndDate = null;
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  onSubmit(): void {
+    if (this.loanForm.invalid) return;
+
+    this.isLoading = true;
+    const raw = this.loanForm.getRawValue();
+    const dateStr = raw.startDate + 'T00:00:00Z';
+
+    this.http.post(`${this.config.rootUrl}/api/loans`, {
+      customerId: raw.customerId!,
+      loanNumber: raw.loanNumber!,
+      loanAmount: raw.loanAmount!,
+      dailyDueAmount: this.dailyDueAmount,
+      startDate: dateStr,
+      interestMode: raw.interestMode,
+      interestRate: raw.interestRate,
+      tenureDays: raw.tenureDays
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.isLoading = false;
+        this.toastService.success('Loan created successfully');
+        if (this.dialogRef) {
+          this.dialogRef.close(true);
+        } else {
+          void this.router.navigate(['/loans']);
+        }
+      },
+      error: (err) => {
+        this.isLoading = false;
+        console.error('Error creating loan', err);
+        this.toastService.error(err?.error?.message ?? 'Failed to create loan');
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   onCancel(): void {
@@ -154,4 +256,3 @@ export class LoanCreateComponent implements OnInit {
     }
   }
 }
-

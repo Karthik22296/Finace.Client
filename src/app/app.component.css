@@ -1,6 +1,4 @@
-/* Ensure app-root fills the full viewport so no body background bleeds through */
 :host {
   display: block;
-  height: 100vh;
-  overflow: hidden;
+  min-height: 100dvh;
 }

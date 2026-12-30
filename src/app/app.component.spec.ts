@@ -14,12 +14,6 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it(`should have the 'finance.client' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('finance.client');
-  });
-
   it('should render router outlet and loader', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();

@@ -1,7 +1,6 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
-import { ActivatedRoute, RouterModule, Router } from '@angular/router';
-import { goBack as navigateBack } from '../../../shared/utils/navigation.util';
+import { Component, OnInit, effect, inject, input, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,12 +16,14 @@ import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Customer } from '../../../../api/models/customer';
 import { Loan } from '../../../../api/models/loan';
 import { CustomerDocumentService, CustomerDocument } from '../../../core/services/customer-document.service';
+import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { downloadBlob } from '../../../shared/utils/download.util';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
-
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+
+type LoanCardView = Loan & { daysElapsed?: number; tenureDays?: number };
 
 @Component({
   selector: 'app-customer-detail',
@@ -45,47 +46,73 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CustomerDetailComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private http = inject(HttpClient);
-  private config = inject(ApiConfiguration);
-  private location = inject(Location);
-  private dialog = inject(MatDialog);
-  private router = inject(Router);
-  private documentService = inject(CustomerDocumentService);
-  private snackBar = inject(MatSnackBar);
-  private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ApiConfiguration);
+  private readonly dialog = inject(MatDialog);
+  private readonly documentService = inject(CustomerDocumentService);
+  private readonly entityDrawer = inject(EntityDrawerService);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  readonly entityId = input<number | null>(null);
+  readonly inDrawer = input(false);
 
   customerId: number | null = null;
   customer: Customer | null = null;
   documents: CustomerDocument[] = [];
-  customerLoans: Loan[] = [];
+  customerLoans: LoanCardView[] = [];
   isLoadingLoans = false;
   isLoading = true;
   isLoadingDocuments = false;
   isLedgerLoading = false;
   error: string | null = null;
 
-  goBack(): void {
-    navigateBack(this.location, this.router, '/customers');
-  }
-
-  ngOnInit(): void {
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
-      const parsedId = Number(params.get('id'));
-      if (Number.isInteger(parsedId) && parsedId > 0) {
-        this.customerId = parsedId;
+  constructor() {
+    effect(() => {
+      if (!this.inDrawer()) return;
+      const id = this.entityId();
+      if (id && Number.isInteger(id) && id > 0) {
+        this.resetAndLoad(id);
+      } else {
         this.customer = null;
         this.customerLoans = [];
         this.documents = [];
-        this.error = null;
-        this.loadCustomer();
+        this.error = 'Invalid customer ID';
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    if (this.inDrawer()) return;
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const parsedId = Number(params.get('id'));
+      if (Number.isInteger(parsedId) && parsedId > 0) {
+        this.resetAndLoad(parsedId);
       } else {
         this.error = 'Invalid customer ID';
         this.isLoading = false;
         this.cdr.markForCheck();
       }
     });
+  }
+
+  private resetAndLoad(id: number): void {
+    this.customerId = id;
+    this.customer = null;
+    this.customerLoans = [];
+    this.documents = [];
+    this.error = null;
+    this.loadCustomer();
+  }
+
+  openLoanDetail(loanId: number, event?: Event): void {
+    if (!this.inDrawer()) return;
+    event?.preventDefault();
+    this.entityDrawer.openLoan(loanId, true);
   }
 
   loadCustomer(): void {
@@ -120,7 +147,7 @@ export class CustomerDetailComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async response => {
-          this.customerLoans = await parseBlobJson<Loan[]>(response.body, []);
+          this.customerLoans = await parseBlobJson<LoanCardView[]>(response.body, []);
           this.isLoadingLoans = false;
           this.cdr.markForCheck();
         },
@@ -150,6 +177,23 @@ export class CustomerDetailComponent implements OnInit {
           this.cdr.markForCheck();
         }
       });
+  }
+
+  loanAgingStatus(loan: LoanCardView): { label: string; cssClass: string } {
+    if (loan.isClosed) return { label: 'Closed', cssClass: 'status-pill--closed' };
+    const raw = loan.status as unknown;
+    const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : raw;
+    if (normalized === 2 || normalized === 'red' || normalized === 'npa') {
+      return { label: 'Red', cssClass: 'status-pill--red' };
+    }
+    if (normalized === 1 || normalized === 'yellow' || normalized === 'overdue') {
+      return { label: 'Yellow', cssClass: 'status-pill--yellow' };
+    }
+    if (typeof loan.daysElapsed === 'number' && typeof loan.tenureDays === 'number' && loan.tenureDays > 0) {
+      if (loan.daysElapsed > loan.tenureDays * 1.5) return { label: 'Red', cssClass: 'status-pill--red' };
+      if (loan.daysElapsed > loan.tenureDays) return { label: 'Yellow', cssClass: 'status-pill--yellow' };
+    }
+    return { label: 'Green', cssClass: 'status-pill--green' };
   }
 
   downloadDocument(doc: CustomerDocument): void {
@@ -193,6 +237,23 @@ export class CustomerDetailComponent implements OnInit {
 
     dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
       if (result === true) this.loadCustomer();
+    });
+  }
+
+  async openRecordCollection(loan: LoanCardView): Promise<void> {
+    if (loan.isClosed) return;
+    const { CollectionCreateComponent } = await import('../../collections/collection-create/collection-create.component');
+    const dialogRef = this.dialog.open(CollectionCreateComponent, {
+      width: '520px',
+      disableClose: true,
+      data: {
+        ...loan,
+        customer: loan.customer ?? this.customer
+      }
+    });
+
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
+      if (result === true) this.loadLoans();
     });
   }
 }

@@ -1,16 +1,17 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 
 @Injectable({
   providedIn: 'root'
 })
 export class LoaderService {
-  isLoading = signal<boolean>(false);
+  private readonly pendingCount = signal(0);
+  readonly isLoading = computed(() => this.pendingCount() > 0);
 
   show(): void {
-    this.isLoading.set(true);
+    this.pendingCount.update(count => count + 1);
   }
 
   hide(): void {
-    this.isLoading.set(false);
+    this.pendingCount.update(count => (count > 0 ? count - 1 : 0));
   }
 }

@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatNativeDateModule } from '@angular/material/core';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -19,6 +20,7 @@ import { ApiConfiguration } from '../../../../api/api-configuration';
 import { ToastService } from '../../../core/services/toast.service';
 import { formatFileSize } from '../../../shared/utils/format.util';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { Step1CustomerDetailsComponent } from './components/step1-customer-details/step1-customer-details.component';
 import { Step2DocumentsComponent } from './components/step2-documents/step2-documents.component';
 import { Step3ReviewComponent } from './components/step3-review/step3-review.component';
@@ -41,8 +43,6 @@ export interface BranchOption {
   name: string;
 }
 
-import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
-
 @Component({
   selector: 'app-customer-create',
   standalone: true,
@@ -52,6 +52,7 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
     MatButtonModule,
     MatIconModule,
     MatNativeDateModule,
+    MatProgressSpinnerModule,
     Step1CustomerDetailsComponent,
     Step2DocumentsComponent,
     Step3ReviewComponent
@@ -120,7 +121,8 @@ export class CustomerCreateComponent implements OnInit {
     mobilePrefix: ['+91'],
     mobileNumber: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
     alternatePrefix: ['+91'],
-    alternateNumber: ['', [Validators.pattern('^[0-9]{10}$')]],    addressLine1: ['', Validators.required],
+    alternateNumber: ['', [Validators.pattern('^[0-9]{10}$')]],
+    addressLine1: ['', Validators.required],
     addressLine2: [''],
     city: ['', Validators.required],
     state: ['Tamil Nadu', Validators.required],
@@ -138,7 +140,8 @@ export class CustomerCreateComponent implements OnInit {
     branchGetAll(this.http, this.config.rootUrl).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: async response => {
         const branches = await parseBlobJson<Branch[]>(response.body, []);
-        this.branches = branches.filter(branch => branch.isActive !== false && branch.branchId !== undefined)
+        this.branches = branches
+          .filter(branch => branch.isActive !== false && branch.branchId !== undefined)
           .map(branch => ({ id: branch.branchId!, name: branch.branchName }));
         if (this.branches.length === 1 && !this.customerForm.get('branchId')?.value) {
           this.customerForm.patchValue({ branchId: this.branches[0].id });
@@ -321,7 +324,7 @@ export class CustomerCreateComponent implements OnInit {
         const customerId = typeof created === 'number' ? created : created?.customerId;
         if (!customerId) {
           this.isLoading = false;
-          this.toastService.error('Customer was created, but the API did not return its ID. documents could not be attached. Please contact an administrator to attach the missing files.');
+          this.toastService.error('Customer was created, but the API did not return its ID. Documents could not be attached. Please contact an administrator to attach the missing files.');
           this.cdr.markForCheck();
           return;
         }

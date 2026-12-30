@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 import { AuthGuard } from './core/guards/auth.guard';
 import { RoleGuard } from './core/guards/role.guard';
+import { CONFIGURE_COMPANY_ROLES, MANAGE_COLLECTIONS_AND_REPORTS_ROLES } from './core/constants/roles';
 
 export const routes: Routes = [
   {
@@ -25,13 +26,19 @@ export const routes: Routes = [
         path: 'collections/verify', 
         loadComponent: () => import('./pages/collections/collection-verify/collection-verify.component').then(m => m.CollectionVerifyComponent),
         canActivate: [RoleGuard],
-        data: { roles: ['Admin', 'Manager'] }
+        data: { roles: MANAGE_COLLECTIONS_AND_REPORTS_ROLES }
       },
       { 
         path: 'reports', 
         loadComponent: () => import('./pages/reports/reports.component').then(m => m.ReportsComponent),
         canActivate: [RoleGuard],
-        data: { roles: ['Admin', 'Manager'] }
+        data: { roles: MANAGE_COLLECTIONS_AND_REPORTS_ROLES }
+      },
+      {
+        path: 'settings/setup',
+        loadComponent: () => import('./pages/settings/setup.component').then(m => m.SetupComponent),
+        canActivate: [RoleGuard],
+        data: { roles: CONFIGURE_COMPANY_ROLES }
       },
     ]
   },

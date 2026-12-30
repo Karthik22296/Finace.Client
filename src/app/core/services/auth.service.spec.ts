@@ -633,4 +633,24 @@ describe('AuthService', () => {
     expect(service.hasValidToken()).toBeFalse();
   });
 
+  it('evaluates hasAnyRole against empty lists and stored role fallback', () => {
+    localStorage.setItem('auth_role', 'Manager');
+    const service = createService();
+
+    expect(service.hasAnyRole([])).toBeTrue();
+    expect(service.hasAnyRole(['owner', 'manager'])).toBeTrue();
+    expect(service.hasAnyRole(['owner'])).toBeFalse();
+  });
+
+  it('evaluates hasAnyRole against user roles and primary role', () => {
+    const token = createToken(validClaims({ role: 'Accountant', roles: ['Owner', 'Accountant'] }));
+    localStorage.setItem('auth_token', token);
+    localStorage.setItem('auth_user', JSON.stringify({ id: 'u1', email: 'u1@example.test', role: 'Accountant', roles: ['Owner'], branchId: 1 }));
+    const serviceWithUser = createService();
+
+    expect(serviceWithUser.hasAnyRole(['owner'])).toBeTrue();
+    expect(serviceWithUser.hasAnyRole(['accountant'])).toBeTrue();
+    expect(serviceWithUser.hasAnyRole(['agent'])).toBeFalse();
+  });
+
 });

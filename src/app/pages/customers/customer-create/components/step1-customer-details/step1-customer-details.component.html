@@ -1,340 +1,250 @@
 <div [formGroup]="customerForm" style="display: contents;">
-        <!-- LEFT COLUMN: Form Section Cards -->
-        <div class="form-sections-col">
+  <!-- MAIN COLUMN: Personal Details + Address & Branch -->
+  <div class="wizard-col">
 
-          <!-- 1. Personal Information Section Card -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue">
-                <mat-icon>person</mat-icon>
-              </div>
-              <mat-card-title>Personal Information</mat-card-title>
-              <mat-card-subtitle>Enter the customer's basic details</mat-card-subtitle>
-            </mat-card-header>
+    <!-- 1. Personal Details -->
+    <section class="app-card" aria-labelledby="step1-personal-title">
+      <div class="section-card-header">
+        <span class="icon-badge icon-badge--sm" aria-hidden="true">
+          <mat-icon>person</mat-icon>
+        </span>
+        <div>
+          <h2 id="step1-personal-title" class="section-title">Personal Details</h2>
+          <p class="section-subtitle">Basic customer identity and contact information</p>
+        </div>
+      </div>
 
-            <mat-card-content class="section-card-body">
-              <!-- Customer Type Radio Group -->
-              <div class="field-col">
-                <label class="field-label required">Customer Type</label>
-                <div class="radio-field-box">
-                  <mat-radio-group formControlName="customerType" class="custom-radio-group">
-                    <mat-radio-button value="Individual">Individual</mat-radio-button>
-                    <mat-radio-button value="Self Employed">Self Employed</mat-radio-button>
-                    <mat-radio-button value="Business">Business</mat-radio-button>
-                  </mat-radio-group>
-                </div>
-              </div>
+      <div class="section-card-body">
+        <div class="field-col">
+          <span id="customer-type-label" class="field-label required">Customer Type</span>
+          <div class="radio-field-box">
+            <mat-radio-group formControlName="customerType" class="custom-radio-group" aria-labelledby="customer-type-label">
+              <mat-radio-button value="Individual">Individual</mat-radio-button>
+              <mat-radio-button value="Self Employed">Self Employed</mat-radio-button>
+              <mat-radio-button value="Business">Business</mat-radio-button>
+            </mat-radio-group>
+          </div>
+        </div>
 
-              <!-- Title & Full Name Row -->
-              <div class="form-row flex-row gap-12">
-                <div class="field-col title-select-wrap">
-                  <label class="field-label required">Title</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-select formControlName="title">
-                      <mat-option value="Mr.">Mr.</mat-option>
-                      <mat-option value="Mrs.">Mrs.</mat-option>
-                      <mat-option value="Ms.">Ms.</mat-option>
-                      <mat-option value="Dr.">Dr.</mat-option>
-                    </mat-select>
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col flex-fill">
-                  <label class="field-label required">Full Name</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <input matInput formControlName="fullName" placeholder="Enter full name as per ID proof">
-                    @if (customerForm.get('fullName')?.hasError('required')) {
-                      <mat-error>Full name is required</mat-error>
-                    }
-                    @if (customerForm.get('fullName')?.hasError('minlength')) {
-                      <mat-error>Min 3 characters required</mat-error>
-                    }
-                    @if (customerForm.get('fullName')?.hasError('pattern')) {
-                      <mat-error>Numbers and special characters are not allowed</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-              </div>
-
-              <!-- Date of Birth & Gender Row -->
-              <div class="form-row flex-row gap-12">
-                <div class="field-col half-width">
-                  <label class="field-label required">Date of Birth</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <input matInput [matDatepicker]="dobPicker" formControlName="dateOfBirth" placeholder="dd-mm-yyyy" readonly (click)="dobPicker.open()">
-                    <mat-datepicker-toggle matSuffix [for]="dobPicker"></mat-datepicker-toggle>
-                    <mat-datepicker #dobPicker></mat-datepicker>
-                    @if (customerForm.get('dateOfBirth')?.hasError('required')) {
-                      <mat-error>Date of birth is required</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col half-width">
-                  <label class="field-label required">Gender</label>
-                  <div class="radio-field-box">
-                    <mat-radio-group formControlName="gender" class="custom-radio-group">
-                      <mat-radio-button value="Male">Male</mat-radio-button>
-                      <mat-radio-button value="Female">Female</mat-radio-button>
-                      <mat-radio-button value="Other">Other</mat-radio-button>
-                    </mat-radio-group>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Mobile Number & Alternate Number Row -->
-              <div class="form-row flex-row gap-12">
-                <div class="field-col half-width">
-                  <label class="field-label required">Mobile Number</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <span matPrefix class="mobile-prefix-badge">+91</span>
-                    <input matInput formControlName="mobileNumber" placeholder="Enter 10 digit mobile number">
-                    <mat-icon matSuffix class="field-icon">phone_iphone</mat-icon>
-                    @if (customerForm.get('mobileNumber')?.hasError('required')) {
-                      <mat-error>Mobile number is required</mat-error>
-                    }
-                    @if (customerForm.get('mobileNumber')?.hasError('pattern')) {
-                      <mat-error>Must be 10 digits</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col half-width">
-                  <label class="field-label">Alternate Number</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <span matPrefix class="mobile-prefix-badge">+91</span>
-                    <input matInput formControlName="alternateNumber" placeholder="Enter alternate number (optional)">
-                    <mat-icon matSuffix class="field-icon">contact_phone</mat-icon>
-                    @if (customerForm.get('alternateNumber')?.hasError('pattern')) {
-                      <mat-error>Must be 10 digits</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-              </div>
-
-            </mat-card-content>
-          </mat-card>
-
-          <!-- 2. Address Details Section Card -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-red">
-                <mat-icon>location_on</mat-icon>
-              </div>
-              <mat-card-title>Address Details</mat-card-title>
-              <mat-card-subtitle>Enter the current residential address</mat-card-subtitle>
-            </mat-card-header>
-
-            <mat-card-content class="section-card-body">
-              <!-- Address Line 1 & Line 2 Row -->
-              <div class="form-row flex-row gap-12">
-                <div class="field-col half-width">
-                  <label class="field-label required">Address Line 1</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <input matInput formControlName="addressLine1" placeholder="House No, Street Name">
-                    @if (customerForm.get('addressLine1')?.hasError('required')) {
-                      <mat-error>Address line 1 is required</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col half-width">
-                  <label class="field-label">Address Line 2 (Optional)</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <input matInput formControlName="addressLine2" placeholder="Apartment, Area, Landmark">
-                  </mat-form-field>
-                </div>
-              </div>
-
-              <!-- City, State, Pincode 3-Column Row -->
-              <div class="form-row flex-row gap-12">
-                <div class="field-col third-width">
-                  <label class="field-label required">City / Town</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <input matInput formControlName="city" placeholder="Enter city">
-                    @if (customerForm.get('city')?.hasError('required')) {
-                      <mat-error>City is required</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col third-width">
-                  <label class="field-label required">State</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-select formControlName="state" placeholder="Select state">
-                      @for (s of statesList; track s) {
-                        <mat-option [value]="s">{{ s }}</mat-option>
-                      }
-                    </mat-select>
-                    @if (customerForm.get('state')?.hasError('required')) {
-                      <mat-error>State is required</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col third-width">
-                  <label class="field-label required">Pincode</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <input matInput formControlName="pincode" placeholder="Enter pincode">
-                    @if (customerForm.get('pincode')?.hasError('required')) {
-                      <mat-error>Pincode is required</mat-error>
-                    }
-                    @if (customerForm.get('pincode')?.hasError('pattern')) {
-                      <mat-error>Must be 6 digits</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-              </div>
-            </mat-card-content>
-          </mat-card>
-
-          <!-- 3. Branch Assignment Section Card -->
-          <mat-card class="form-section-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-building">
-                <mat-icon>account_balance</mat-icon>
-              </div>
-              <mat-card-title>Branch Assignment</mat-card-title>
-              <mat-card-subtitle>Select the branch where this customer belongs</mat-card-subtitle>
-            </mat-card-header>
-
-            <mat-card-content class="section-card-body">
-              <div class="form-row flex-row gap-16">
-                <div class="field-col half-width">
-                  <label class="field-label required">Branch</label>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
-                    <mat-select formControlName="branchId" placeholder="Select branch">
-                      @for (b of branches; track b.id) {
-                        <mat-option [value]="b.id">{{ b.name }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                </div>
-
-                <div class="field-col half-width">
-                  <label class="field-label transparent-label">&nbsp;</label>
-                  <div class="branch-info-callout">
-                    <mat-icon class="info-icon">info</mat-icon>
-                    <span>Customer will be assigned to the selected branch.</span>
-                  </div>
-                </div>
-              </div>
-            </mat-card-content>
-          </mat-card>
-
-          <!-- Form Actions Bar -->
-          <div class="form-actions-bar">
-            <button mat-stroked-button type="button" class="btn-cancel" (click)="cancel.emit()">
-              Cancel
-            </button>
-
-            <button mat-flat-button color="primary" type="button" class="btn-next" (click)="next.emit()">
-              Next : Upload Documents <mat-icon>arrow_forward</mat-icon>
-            </button>
+        <div class="field-row">
+          <div class="field-col title-col">
+            <label class="field-label required" for="customer-title">Title</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <mat-select id="customer-title" formControlName="title">
+                <mat-option value="Mr.">Mr.</mat-option>
+                <mat-option value="Mrs.">Mrs.</mat-option>
+                <mat-option value="Ms.">Ms.</mat-option>
+                <mat-option value="Dr.">Dr.</mat-option>
+              </mat-select>
+            </mat-form-field>
           </div>
 
+          <div class="field-col field-col--grow">
+            <label class="field-label required" for="customer-full-name">Full Name</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <input id="customer-full-name" matInput formControlName="fullName" placeholder="Full name as per ID proof">
+              @if (customerForm.get('fullName')?.hasError('required')) {
+                <mat-error>Full name is required</mat-error>
+              }
+              @if (customerForm.get('fullName')?.hasError('minlength')) {
+                <mat-error>Min 3 characters required</mat-error>
+              }
+              @if (customerForm.get('fullName')?.hasError('pattern')) {
+                <mat-error>Numbers and special characters are not allowed</mat-error>
+              }
+            </mat-form-field>
+          </div>
         </div>
 
-        <!-- RIGHT COLUMN: Profile Photo, Quick Info, Tips Sidebar Cards -->
-        <div class="sidebar-cards-col">
+        <div class="field-row">
+          <div class="field-col half-width">
+            <label class="field-label required" for="customer-dob">Date of Birth</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <input
+                id="customer-dob"
+                matInput
+                [matDatepicker]="dobPicker"
+                formControlName="dateOfBirth"
+                placeholder="dd-mm-yyyy"
+                readonly
+                (click)="dobPicker.open()">
+              <mat-datepicker-toggle matSuffix [for]="dobPicker"></mat-datepicker-toggle>
+              <mat-datepicker #dobPicker></mat-datepicker>
+              @if (customerForm.get('dateOfBirth')?.hasError('required')) {
+                <mat-error>Date of birth is required</mat-error>
+              }
+            </mat-form-field>
+          </div>
 
-          <!-- Profile Photo Card -->
-          <mat-card class="sidebar-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-person">
-                <mat-icon>person_outline</mat-icon>
-              </div>
-              <mat-card-title>Profile Photo</mat-card-title>
-            </mat-card-header>
+          <div class="field-col half-width">
+            <span id="customer-gender-label" class="field-label required">Gender</span>
+            <div class="radio-field-box">
+              <mat-radio-group formControlName="gender" class="custom-radio-group" aria-labelledby="customer-gender-label">
+                <mat-radio-button value="Male">Male</mat-radio-button>
+                <mat-radio-button value="Female">Female</mat-radio-button>
+                <mat-radio-button value="Other">Other</mat-radio-button>
+              </mat-radio-group>
+            </div>
+          </div>
+        </div>
 
-            <mat-card-content class="profile-photo-body">
-              <div class="avatar-circle">
-                @if (profilePhotoUrl) {
-                  <img [src]="profilePhotoUrl" alt="Profile preview" class="avatar-img">
-                } @else {
-                  <mat-icon class="avatar-default-icon">person</mat-icon>
+        <div class="field-row">
+          <div class="field-col half-width">
+            <label class="field-label required" for="customer-mobile">Mobile Number</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <span matPrefix class="prefix-badge tabular-nums">+91</span>
+              <input id="customer-mobile" matInput type="tel" inputmode="numeric" formControlName="mobileNumber" placeholder="10 digit mobile number">
+              <mat-icon matSuffix class="field-icon">phone_iphone</mat-icon>
+              @if (customerForm.get('mobileNumber')?.hasError('required')) {
+                <mat-error>Mobile number is required</mat-error>
+              }
+              @if (customerForm.get('mobileNumber')?.hasError('pattern')) {
+                <mat-error>Must be 10 digits</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="field-col half-width">
+            <label class="field-label" for="customer-alt-mobile">Alternate Number</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <span matPrefix class="prefix-badge tabular-nums">+91</span>
+              <input id="customer-alt-mobile" matInput type="tel" inputmode="numeric" formControlName="alternateNumber" placeholder="Optional 10 digit number">
+              <mat-icon matSuffix class="field-icon">contact_phone</mat-icon>
+              @if (customerForm.get('alternateNumber')?.hasError('pattern')) {
+                <mat-error>Must be 10 digits</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Address & Branch -->
+    <section class="app-card" aria-labelledby="step1-address-title">
+      <div class="section-card-header">
+        <span class="icon-badge icon-badge--sm" aria-hidden="true">
+          <mat-icon>location_on</mat-icon>
+        </span>
+        <div>
+          <h2 id="step1-address-title" class="section-title">Address &amp; Branch</h2>
+          <p class="section-subtitle">Current residential address and assigned branch</p>
+        </div>
+      </div>
+
+      <div class="section-card-body">
+        <div class="field-row">
+          <div class="field-col half-width">
+            <label class="field-label required" for="customer-address-1">Address Line 1</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <input id="customer-address-1" matInput formControlName="addressLine1" placeholder="House No, Street Name">
+              @if (customerForm.get('addressLine1')?.hasError('required')) {
+                <mat-error>Address line 1 is required</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="field-col half-width">
+            <label class="field-label" for="customer-address-2">Address Line 2</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <input id="customer-address-2" matInput formControlName="addressLine2" placeholder="Apartment, Area, Landmark (optional)">
+            </mat-form-field>
+          </div>
+        </div>
+
+        <div class="address-meta-row">
+          <div class="field-col">
+            <label class="field-label required" for="customer-city">City / Town</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <input id="customer-city" matInput formControlName="city" placeholder="Enter city">
+              @if (customerForm.get('city')?.hasError('required')) {
+                <mat-error>City is required</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="field-col">
+            <label class="field-label required" for="customer-state">State</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <mat-select id="customer-state" formControlName="state" placeholder="Select state">
+                @for (s of statesList; track s) {
+                  <mat-option [value]="s">{{ s }}</mat-option>
                 }
-              </div>
+              </mat-select>
+              @if (customerForm.get('state')?.hasError('required')) {
+                <mat-error>State is required</mat-error>
+              }
+            </mat-form-field>
+          </div>
 
-              <input type="file" #fileInput (change)="photoSelected.emit($event)" accept="image/*" class="hidden-file-input">
+          <div class="field-col">
+            <label class="field-label required" for="customer-pincode">Pincode</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <input id="customer-pincode" matInput type="text" inputmode="numeric" formControlName="pincode" placeholder="6 digits">
+              @if (customerForm.get('pincode')?.hasError('required')) {
+                <mat-error>Pincode is required</mat-error>
+              }
+              @if (customerForm.get('pincode')?.hasError('pattern')) {
+                <mat-error>Must be 6 digits</mat-error>
+              }
+            </mat-form-field>
+          </div>
 
-              <button mat-stroked-button type="button" class="btn-upload-photo" (click)="triggerPhotoUpload(fileInput)">
-                <mat-icon>file_upload</mat-icon> Upload Photo
-              </button>
-              <span class="photo-hint">JPG, PNG up to 2MB</span>
-            </mat-card-content>
-          </mat-card>
-
-          <!-- Quick Info Card -->
-          <mat-card class="sidebar-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-blue-clock">
-                <mat-icon>access_time</mat-icon>
-              </div>
-              <mat-card-title>Quick Info</mat-card-title>
-            </mat-card-header>
-
-            <mat-card-content class="quick-info-body">
-              <div class="info-item">
-                <div class="info-icon-badge badge-green">
-                  <mat-icon>badge</mat-icon>
-                </div>
-                <div class="info-text">
-                  <span class="info-label">Customer ID</span>
-                  <span class="info-val val-muted">Auto-generated after save</span>
-                </div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-icon-badge badge-orange">
-                  <mat-icon>calendar_today</mat-icon>
-                </div>
-                <div class="info-text">
-                  <span class="info-label">Registration Date</span>
-                  <span class="info-val">{{ registrationDate | date:'dd MMM yyyy' }}</span>
-                </div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-icon-badge badge-purple">
-                  <mat-icon>account_balance</mat-icon>
-                </div>
-                <div class="info-text">
-                  <span class="info-label">Branch</span>
-                  <span class="info-val">{{ selectedBranchName }}</span>
-                </div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-icon-badge badge-green-dot">
-                  <mat-icon>adjust</mat-icon>
-                </div>
-                <div class="info-text">
-                  <span class="info-label">Status</span>
-                  <mat-chip-option selected class="status-chip-draft" color="accent">Draft (Not Saved)</mat-chip-option>
-                </div>
-              </div>
-            </mat-card-content>
-          </mat-card>
-
-          <!-- Tips Card -->
-          <mat-card class="sidebar-card tips-card">
-            <mat-card-header>
-              <div mat-card-avatar class="section-icon-badge icon-lightbulb">
-                <mat-icon>lightbulb</mat-icon>
-              </div>
-              <mat-card-title>Tips</mat-card-title>
-            </mat-card-header>
-
-            <mat-card-content>
-              <ul class="tips-list">
-                <li><mat-icon class="check-icon">check_circle</mat-icon> <span>Enter correct details as per ID proof</span></li>
-                <li><mat-icon class="check-icon">check_circle</mat-icon> <span>Mobile number is important for communication</span></li>
-                <li><mat-icon class="check-icon">check_circle</mat-icon> <span>Assign the correct branch</span></li>
-                <li><mat-icon class="check-icon">check_circle</mat-icon> <span>You will upload ID proof in the next step</span></li>
-              </ul>
-            </mat-card-content>
-          </mat-card>
-
+          <div class="field-col">
+            <label class="field-label required" for="customer-branch">Branch</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+              <mat-select id="customer-branch" formControlName="branchId" placeholder="Select branch">
+                @for (b of branches; track b.id) {
+                  <mat-option [value]="b.id">{{ b.name }}</mat-option>
+                }
+              </mat-select>
+              @if (customerForm.get('branchId')?.hasError('required')) {
+                <mat-error>Branch is required</mat-error>
+              }
+            </mat-form-field>
+          </div>
         </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- SLIM RIGHT RAIL: Profile Photo Only -->
+  <aside class="wizard-col" aria-label="Profile photo">
+    <section class="app-card">
+      <div class="section-card-header">
+        <span class="icon-badge icon-badge--sm" aria-hidden="true">
+          <mat-icon>photo_camera</mat-icon>
+        </span>
+        <div>
+          <h2 class="section-title">Profile Photo</h2>
+          <p class="section-subtitle">Optional</p>
+        </div>
+      </div>
+
+      <div class="photo-card-body">
+        <div class="avatar-circle">
+          @if (profilePhotoUrl) {
+            <img [src]="profilePhotoUrl" alt="Customer profile preview" class="avatar-img">
+          } @else {
+            <mat-icon class="avatar-placeholder-icon" aria-hidden="true">person</mat-icon>
+          }
+        </div>
+
+        <input
+          type="file"
+          #fileInput
+          (change)="photoSelected.emit($event)"
+          accept="image/jpeg,image/png"
+          class="sr-only"
+          aria-label="Upload customer profile photo">
+
+        <button mat-stroked-button type="button" class="btn-upload-photo full-width" (click)="triggerPhotoUpload(fileInput)">
+          <mat-icon>file_upload</mat-icon>
+          {{ profilePhotoUrl ? 'Change Photo' : 'Upload Photo' }}
+        </button>
+
+        <span class="photo-hint">JPG, PNG up to 2 MB</span>
+      </div>
+    </section>
+  </aside>
 </div>

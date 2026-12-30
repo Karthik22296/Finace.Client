@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../core/services/auth.service';
+import { CONFIGURE_COMPANY_ROLES, MANAGE_COLLECTIONS_AND_REPORTS_ROLES } from '../../core/constants/roles';
 
 @Component({
   selector: 'app-sidenav',
@@ -15,15 +16,16 @@ export class SidenavComponent {
   private readonly authService = inject(AuthService);
 
   get canManageCollectionsAndReports(): boolean {
-    const roles = this.authService.currentUser()?.roles ?? [];
-    const currentRole = this.authService.getRole();
-    return [...roles, ...(currentRole ? [currentRole] : [])]
-      .some(role => ['Admin', 'Manager'].includes(role));
+    return this.authService.hasAnyRole(MANAGE_COLLECTIONS_AND_REPORTS_ROLES);
+  }
+
+  get canConfigureCompany(): boolean {
+    return this.authService.hasAnyRole(CONFIGURE_COMPANY_ROLES);
   }
 
   @Output() navClick = new EventEmitter<void>();
 
-  onNavClick() {
+  onNavClick(): void {
     this.navClick.emit();
   }
 }

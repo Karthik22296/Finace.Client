@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { Location } from '@angular/common';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -25,8 +24,6 @@ describe('CustomerDetailComponent', () => {
   let documentService: jasmine.SpyObj<CustomerDocumentService>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
   let dialog: jasmine.SpyObj<MatDialog>;
-  let location: jasmine.SpyObj<Location>;
-  let router: Router;
   let fixture: ReturnType<typeof TestBed.createComponent<CustomerDetailComponent>>;
   let component: CustomerDetailComponent;
   const rootUrl = 'https://api.example.test';
@@ -38,7 +35,6 @@ describe('CustomerDetailComponent', () => {
     documentService.getDocumentFile.and.returnValue(of(new Blob(['document'])));
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
-    location = jasmine.createSpyObj<Location>('Location', ['back']);
 
     TestBed.configureTestingModule({
       imports: [CustomerDetailComponent],
@@ -50,13 +46,11 @@ describe('CustomerDetailComponent', () => {
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: CustomerDocumentService, useValue: documentService },
         { provide: MatSnackBar, useValue: snackBar },
-        { provide: MatDialog, useValue: dialog },
-        { provide: Location, useValue: location }
+        { provide: MatDialog, useValue: dialog }
       ]
     });
     TestBed.overrideComponent(CustomerDetailComponent, { set: { template: '' } });
     http = TestBed.inject(HttpTestingController);
-    router = TestBed.inject(Router);
     fixture = TestBed.createComponent(CustomerDetailComponent);
     component = fixture.componentInstance;
     (component as any).dialog = dialog;
@@ -204,19 +198,6 @@ describe('CustomerDetailComponent', () => {
     expect(component.isLedgerLoading).toBeFalse();
   });
 
-  it('uses browser history when going back', () => {
-    spyOnProperty(window.history, 'length', 'get').and.returnValue(2);
-    component.goBack();
-    expect(location.back).toHaveBeenCalled();
-  });
-
-  it('uses the customer list fallback when there is no browser history', () => {
-    spyOnProperty(window.history, 'length', 'get').and.returnValue(1);
-    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
-    component.goBack();
-    expect(navigate).toHaveBeenCalledWith(['/customers']);
-  });
-
   it('does not open a loan dialog when no customer details are loaded', async () => {
     await component.openCreateLoan();
     expect(dialog.open).not.toHaveBeenCalled();
@@ -245,6 +226,54 @@ describe('CustomerDetailComponent', () => {
     expect(component.customer?.fullName).toBe('Updated Asha');
   });
 
+  it('opens the collection dialog for an active loan and reloads loans on close(true)', async () => {
+    component.customerId = 12;
+    component.customer = { customerId: 12, fullName: 'Asha Customer' } as Customer;
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(true));
+    dialog.open.and.returnValue(dialogRef);
+
+    await component.openRecordCollection({ loanId: 50, loanNumber: 'LN-050', isClosed: false });
+
+    expect(dialog.open).toHaveBeenCalled();
+    http.expectOne(req => req.url === `${rootUrl}/api/loans` && req.params.get('customerId') === '12')
+      .flush(new Blob([JSON.stringify([{ loanId: 50, loanNumber: 'LN-050', balanceAmount: 100 }])]));
+    await waitFor(() => !component.isLoadingLoans);
+    expect(component.customerLoans[0].balanceAmount).toBe(100);
+  });
+
+  it('computes aging status labels for customer loan cards', () => {
+    expect(component.loanAgingStatus({ loanNumber: 'L1', isClosed: true }).label).toBe('Closed');
+    expect(component.loanAgingStatus({ loanNumber: 'L2', isClosed: false, status: 1 }).label).toBe('Yellow');
+    expect(component.loanAgingStatus({ loanNumber: 'L3', isClosed: false, status: 2 }).label).toBe('Red');
+    expect(component.loanAgingStatus({ loanNumber: 'L4', isClosed: false, status: 0 }).label).toBe('Green');
+    expect(component.loanAgingStatus({ loanNumber: 'L5', isClosed: false, daysElapsed: 160, tenureDays: 100 }).label).toBe('Red');
+    expect(component.loanAgingStatus({ loanNumber: 'L6', isClosed: false, daysElapsed: 120, tenureDays: 100 }).label).toBe('Yellow');
+  });
+
+  it('supports drawer mode with valid and invalid entityId and opens loan detail in drawer', async () => {
+    fixture.componentRef.setInput('inDrawer', true);
+    fixture.componentRef.setInput('entityId', 0);
+    fixture.detectChanges();
+    expect(component.error).toBe('Invalid customer ID');
+    expect(component.isLoading).toBeFalse();
+
+    const openLoanSpy = spyOn((component as unknown as { entityDrawer: { openLoan: (id: number, push: boolean) => void } }).entityDrawer, 'openLoan');
+    const event = { preventDefault: jasmine.createSpy('preventDefault') } as unknown as Event;
+    component.openLoanDetail(88, event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(openLoanSpy).toHaveBeenCalledWith(88, true);
+
+    fixture.componentRef.setInput('entityId', 22);
+    fixture.detectChanges();
+    const customerReq = http.expectOne(`${rootUrl}/api/customers/22`);
+    const loansReq = http.expectOne(req => req.url === `${rootUrl}/api/loans` && req.params.get('customerId') === '22');
+    customerReq.flush(new Blob([JSON.stringify({ customerId: 22, fullName: 'Drawer Customer' })]));
+    loansReq.flush(new Blob(['[]']));
+    await waitFor(() => !component.isLoading && !component.isLoadingLoans);
+    expect(component.customer?.customerId).toBe(22);
+  });
+
   it('does not reload the customer after the loan dialog is cancelled', async () => {
     component.customer = { customerId: 12, fullName: 'Asha Customer' } as Customer;
     const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
@@ -266,5 +295,4 @@ describe('CustomerDetailComponent', () => {
     http.expectNone(req => req.url.includes('/api/ledger/customer/'));
     expect(component.isLedgerLoading).toBeFalse();
   });
-
 });
