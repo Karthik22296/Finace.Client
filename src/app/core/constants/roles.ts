@@ -22,6 +22,15 @@ export const CONFIGURE_COMPANY_ROLES: readonly string[] = [
   STAFF_ROLES.LegacyAdmin,
 ];
 
+export const SUPER_ADMIN_ONLY_ROLES: readonly string[] = [
+  STAFF_ROLES.SuperAdmin,
+];
+
+export const OWNER_MANAGEABLE_ROLES: readonly string[] = [
+  STAFF_ROLES.Manager,
+  STAFF_ROLES.Agent,
+];
+
 export function formatRoleLabel(role: string | null | undefined): string {
   switch ((role ?? '').trim().toLowerCase()) {
     case 'superadmin':

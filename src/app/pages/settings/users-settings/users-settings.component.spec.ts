@@ -5,6 +5,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { UserResponse } from '../../../../api/models/user-response';
 import { ToastService } from '../../../core/services/toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { UsersSettingsComponent } from './users-settings.component';
 
 function jsonBlob(payload: unknown): Blob {
@@ -20,6 +21,7 @@ describe('UsersSettingsComponent', () => {
   const rootUrl = 'https://api.example.test';
   let http: HttpTestingController;
   let toast: jasmine.SpyObj<ToastService>;
+  let authSpy: jasmine.SpyObj<AuthService>;
   let component: UsersSettingsComponent;
   let fixture: ReturnType<typeof TestBed.createComponent<UsersSettingsComponent>>;
 
@@ -55,6 +57,8 @@ describe('UsersSettingsComponent', () => {
 
   beforeEach(async () => {
     toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
+    authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['hasAnyRole']);
+    authSpy.hasAnyRole.and.returnValue(true);
 
     await TestBed.configureTestingModule({
       imports: [UsersSettingsComponent, NoopAnimationsModule],
@@ -62,6 +66,7 @@ describe('UsersSettingsComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ApiConfiguration, useValue: { rootUrl } },
+        { provide: AuthService, useValue: authSpy },
         { provide: ToastService, useValue: toast }
       ]
     }).compileComponents();

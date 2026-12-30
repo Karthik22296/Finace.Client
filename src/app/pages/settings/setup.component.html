@@ -17,7 +17,8 @@
   } @else {
     <mat-card class="app-card setup-card">
       <mat-tab-group class="app-tabs" animationDuration="200ms">
-        <mat-tab label="Company & Locale">
+        @if (isSuperAdmin()) {
+          <mat-tab label="Company & Locale">
           <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="tab-form">
             <div class="grid-2">
               <mat-form-field appearance="outline" class="field-no-subscript">
@@ -52,10 +53,8 @@
               </button>
             </div>
           </form>
-          <div class="embedded-section">
-            <app-holidays-settings></app-holidays-settings>
-          </div>
         </mat-tab>
+        }
 
         <mat-tab label="Loan Rules">
           <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="tab-form">
@@ -312,11 +311,13 @@
           </ng-template>
         </mat-tab>
 
-        <mat-tab label="License">
-          <ng-template matTabContent>
-            <app-license-settings></app-license-settings>
-          </ng-template>
-        </mat-tab>
+        @if (isSuperAdmin()) {
+          <mat-tab label="License">
+            <ng-template matTabContent>
+              <app-license-settings></app-license-settings>
+            </ng-template>
+          </mat-tab>
+        }
       </mat-tab-group>
     </mat-card>
   }
