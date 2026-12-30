@@ -130,8 +130,8 @@ describe('LicenseSettingsComponent', () => {
     expect(toast.error).toHaveBeenCalledWith('Expiry date must be on or after the start date.');
 
     component.activateForm.patchValue({
-      startDate: '2026-12-30',
-      expiryDate: '2027-12-30',
+      startDate: new Date(2026, 11, 30),
+      expiryDate: new Date(2027, 11, 30),
       maxUsers: 25,
       maxBranches: 5
     });

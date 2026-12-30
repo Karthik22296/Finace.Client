@@ -3,7 +3,10 @@ import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiConfiguration } from '../../../api/api-configuration';
@@ -56,8 +59,11 @@ export const AUDIT_ACTION_SUGGESTIONS: readonly string[] = [
   imports: [
     DatePipe,
     ReactiveFormsModule,
+    MatAutocompleteModule,
     MatButtonModule,
+    MatDatepickerModule,
     MatIconModule,
+    MatNativeDateModule,
     MatProgressSpinnerModule,
     PageBreadcrumbComponent
   ],
@@ -75,12 +81,12 @@ export class AuditLogsComponent implements OnInit {
   readonly actionSuggestions = AUDIT_ACTION_SUGGESTIONS;
   readonly pageSize = 50;
 
-  readonly filterForm = this.fb.nonNullable.group({
-    moduleName: '',
-    actionType: '',
-    changedBy: '',
-    fromDate: '',
-    toDate: ''
+  readonly filterForm = this.fb.group({
+    moduleName: this.fb.nonNullable.control(''),
+    actionType: this.fb.nonNullable.control(''),
+    changedBy: this.fb.nonNullable.control(''),
+    fromDate: this.fb.control<Date | string | null>(null),
+    toDate: this.fb.control<Date | string | null>(null)
   });
 
   readonly logs = signal<AuditLogEntry[]>([]);
@@ -99,8 +105,8 @@ export class AuditLogsComponent implements OnInit {
       f.moduleName.trim() ||
       f.actionType.trim() ||
       f.changedBy.trim() ||
-      f.fromDate ||
-      f.toDate
+      this.toLocalDateString(f.fromDate) ||
+      this.toLocalDateString(f.toDate)
     );
   });
 
@@ -116,6 +122,11 @@ export class AuditLogsComponent implements OnInit {
     this.loadLogs();
   }
 
+  onActionSelected(event: MatAutocompleteSelectedEvent): void {
+    this.filterForm.controls.actionType.setValue(String(event.option.value ?? ''));
+    this.applyFilters();
+  }
+
   applyFilters(): void {
     this.page.set(1);
     this.expandedLogId.set(null);
@@ -128,8 +139,8 @@ export class AuditLogsComponent implements OnInit {
       moduleName: '',
       actionType: '',
       changedBy: '',
-      fromDate: '',
-      toDate: ''
+      fromDate: null,
+      toDate: null
     });
     this.applyFilters();
   }
@@ -229,8 +240,8 @@ export class AuditLogsComponent implements OnInit {
       moduleName: f.moduleName.trim() || undefined,
       actionType: f.actionType.trim() || undefined,
       changedBy: f.changedBy.trim() || undefined,
-      fromDate: f.fromDate || undefined,
-      toDate: f.toDate || undefined,
+      fromDate: this.toLocalDateString(f.fromDate) || undefined,
+      toDate: this.toLocalDateString(f.toDate) || undefined,
       page: this.page(),
       pageSize: this.pageSize
     })
@@ -272,6 +283,22 @@ export class AuditLogsComponent implements OnInit {
       this.hasError.set(true);
       this.errorMessage.set('Received an invalid audit log response from the server.');
     }
+  }
+
+  private toLocalDateString(value: Date | string | null | undefined): string {
+    if (!value) {
+      return '';
+    }
+    if (typeof value === 'string') {
+      return value.trim();
+    }
+    if (Number.isNaN(value.getTime())) {
+      return '';
+    }
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   private extractErrorMessage(err: unknown): string {

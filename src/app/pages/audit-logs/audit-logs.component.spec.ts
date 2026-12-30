@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { AuditLogEntry, AuditLogsComponent } from './audit-logs.component';
@@ -53,6 +55,7 @@ describe('AuditLogsComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        provideNativeDateAdapter(),
         { provide: ApiConfiguration, useValue: { rootUrl } }
       ]
     }).compileComponents();
@@ -214,5 +217,30 @@ describe('AuditLogsComponent', () => {
 
     expect(component.hasError()).toBeTrue();
     expect(component.errorMessage()).toBe('Received an invalid audit log response from the server.');
+  });
+
+  it('serializes Date objects as local YYYY-MM-DD strings without UTC shifting and handles autocomplete selection', async () => {
+    component.ngOnInit();
+    http.expectOne(r => r.url === `${rootUrl}/api/audit-logs`).flush(jsonBlob([]));
+    await flushMicrotasks();
+
+    component.filterForm.patchValue({
+      fromDate: new Date(2026, 0, 5),
+      toDate: new Date(2026, 11, 31)
+    });
+    component.onActionSelected({ option: { value: 'Verify' } } as MatAutocompleteSelectedEvent);
+
+    const req = http.expectOne(r =>
+      r.url === `${rootUrl}/api/audit-logs` &&
+      r.params.get('actionType') === 'Verify' &&
+      r.params.get('fromDate') === '2026-01-05' &&
+      r.params.get('toDate') === '2026-12-31' &&
+      r.params.get('page') === '1'
+    );
+    req.flush(jsonBlob([]));
+    await flushMicrotasks();
+
+    expect(component.filterForm.controls.actionType.value).toBe('Verify');
+    expect(component.hasActiveFilters()).toBeTrue();
   });
 });

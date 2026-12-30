@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
@@ -287,5 +288,10 @@ describe('CustomersListComponent', () => {
     expect(component.selectedStatus()).toBe('');
     component.onOptionFilterInput('selectedCustomerType', { target: { value: 'Business' } } as unknown as Event);
     expect(component.selectedCustomerType()).toBe('Business');
+
+    component.onOptionFilterSelected('selectedStatus', { option: { value: 'Overdue' } } as MatAutocompleteSelectedEvent);
+    expect(component.selectedStatus()).toBe('Overdue');
+    component.onOptionFilterSelected('selectedStatus', { option: { value: 'Any' } } as MatAutocompleteSelectedEvent);
+    expect(component.selectedStatus()).toBe('');
   });
 });

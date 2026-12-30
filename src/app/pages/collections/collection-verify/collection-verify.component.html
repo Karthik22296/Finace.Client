@@ -77,7 +77,7 @@
                 <input
                   type="text"
                   class="unified-filter-input"
-                  list="verify-payment-mode-options"
+                  [matAutocomplete]="paymentModeAuto"
                   placeholder="Any"
                   aria-label="Filter by payment mode"
                   (input)="onPaymentModeAutocompleteInput($event)">
@@ -86,7 +86,7 @@
                 <input
                   type="text"
                   class="unified-filter-input"
-                  list="verify-status-options"
+                  [matAutocomplete]="statusAuto"
                   placeholder="Any"
                   aria-label="Filter by verification status"
                   (input)="onStatusAutocompleteInput($event)">
@@ -95,20 +95,16 @@
             </div>
           </div>
 
-          <datalist id="verify-payment-mode-options">
-            <option value="Any"></option>
-            <option value="Cash"></option>
-            <option value="UPI"></option>
-            <option value="Bank"></option>
-            <option value="Other"></option>
-          </datalist>
-          <datalist id="verify-status-options">
-            <option value="Any"></option>
-            <option value="Pending"></option>
-            <option value="Verified"></option>
-            <option value="Approved"></option>
-            <option value="Rejected"></option>
-          </datalist>
+          <mat-autocomplete #paymentModeAuto="matAutocomplete" (optionSelected)="onPaymentModeOptionSelected($event)">
+            @for (option of paymentModeOptions; track option) {
+              <mat-option [value]="option">{{ option }}</mat-option>
+            }
+          </mat-autocomplete>
+          <mat-autocomplete #statusAuto="matAutocomplete" (optionSelected)="onStatusOptionSelected($event)">
+            @for (option of statusOptions; track option) {
+              <mat-option [value]="option">{{ option }}</mat-option>
+            }
+          </mat-autocomplete>
 
           <div class="vtable-body-wrap">
             @if (filteredRows.length === 0) {

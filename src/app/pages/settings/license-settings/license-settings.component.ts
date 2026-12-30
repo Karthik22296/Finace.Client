@@ -8,6 +8,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { licenseActivate } from '../../../../api/fn/license/license-activate';
 import { licenseGetCurrent } from '../../../../api/fn/license/license-get-current';
@@ -30,12 +32,11 @@ export interface LicenseResponseDto {
   isExpiringSoon: boolean;
 }
 
-function toDateInputValue(date: Date): string {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+import {
+  addLocalYears,
+  toLocalDateString,
+  todayLocalDate
+} from '../../../shared/utils/local-date.util';
 
 @Component({
   selector: 'app-license-settings',
@@ -47,7 +48,9 @@ function toDateInputValue(date: Date): string {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    MatDatepickerModule,
+    MatNativeDateModule
   ],
   templateUrl: './license-settings.component.html',
   styleUrl: './license-settings.component.css',
@@ -87,21 +90,15 @@ export class LicenseSettingsComponent implements OnInit {
   readonly activateForm = this.fb.nonNullable.group({
     instituteName: ['', [Validators.required, Validators.maxLength(200)]],
     licenseKey: ['', [Validators.required, Validators.maxLength(100)]],
-    startDate: [toDateInputValue(new Date()), Validators.required],
-    expiryDate: [
-      toDateInputValue(new Date(Date.UTC(new Date().getUTCFullYear() + 1, new Date().getUTCMonth(), new Date().getUTCDate()))),
-      Validators.required
-    ],
+    startDate: this.fb.control<Date | string | null>(todayLocalDate(), Validators.required),
+    expiryDate: this.fb.control<Date | string | null>(addLocalYears(todayLocalDate(), 1), Validators.required),
     maxUsers: [50, [Validators.required, Validators.min(1), Validators.max(10000)]],
     maxBranches: [10, [Validators.required, Validators.min(1), Validators.max(1000)]]
   });
 
   readonly renewForm = this.fb.nonNullable.group({
     newLicenseKey: ['', [Validators.required, Validators.maxLength(100)]],
-    newExpiryDate: [
-      toDateInputValue(new Date(Date.UTC(new Date().getUTCFullYear() + 1, new Date().getUTCMonth(), new Date().getUTCDate()))),
-      Validators.required
-    ]
+    newExpiryDate: this.fb.control<Date | string | null>(addLocalYears(todayLocalDate(), 1), Validators.required)
   });
 
   ngOnInit(): void {
@@ -146,7 +143,13 @@ export class LicenseSettingsComponent implements OnInit {
     }
 
     const raw = this.activateForm.getRawValue();
-    if (raw.expiryDate < raw.startDate) {
+    const startDate = toLocalDateString(raw.startDate);
+    const expiryDate = toLocalDateString(raw.expiryDate);
+    if (!startDate || !expiryDate) {
+      this.toast.error('Please fill in all required license details.');
+      return;
+    }
+    if (expiryDate < startDate) {
       this.toast.error('Expiry date must be on or after the start date.');
       return;
     }
@@ -156,8 +159,8 @@ export class LicenseSettingsComponent implements OnInit {
       body: {
         instituteName: raw.instituteName.trim(),
         licenseKey: raw.licenseKey.trim(),
-        startDate: `${raw.startDate}T00:00:00.000Z`,
-        expiryDate: `${raw.expiryDate}T23:59:59.000Z`,
+        startDate: `${startDate}T00:00:00.000Z`,
+        expiryDate: `${expiryDate}T23:59:59.000Z`,
         maxUsers: Number(raw.maxUsers),
         maxBranches: Number(raw.maxBranches)
       }
@@ -186,11 +189,16 @@ export class LicenseSettingsComponent implements OnInit {
     }
 
     const raw = this.renewForm.getRawValue();
+    const newExpiryDate = toLocalDateString(raw.newExpiryDate);
+    if (!newExpiryDate) {
+      this.toast.error('Please enter a new license key and expiry date.');
+      return;
+    }
     this.savingRenew.set(true);
     licenseRenew(this.http, this.config.rootUrl, {
       body: {
         newLicenseKey: raw.newLicenseKey.trim(),
-        newExpiryDate: `${raw.newExpiryDate}T23:59:59.000Z`
+        newExpiryDate: `${newExpiryDate}T23:59:59.000Z`
       }
     })
       .pipe(takeUntilDestroyed(this.destroyRef))

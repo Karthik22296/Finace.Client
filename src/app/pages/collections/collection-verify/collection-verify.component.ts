@@ -11,6 +11,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerInputEvent, MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
@@ -95,6 +96,7 @@ export interface CollectionVerifyRow {
     CommonModule,
     ScrollingModule,
     PageBreadcrumbComponent,
+    MatAutocompleteModule,
     MatButtonModule,
     MatDatepickerModule,
     MatNativeDateModule,
@@ -133,6 +135,8 @@ export class CollectionVerifyComponent implements OnInit {
   @ViewChild(CdkVirtualScrollViewport) viewport?: CdkVirtualScrollViewport;
 
   readonly rowHeight = 38;
+  readonly paymentModeOptions: readonly string[] = ['Any', 'Cash', 'UPI', 'Bank', 'Other'];
+  readonly statusOptions: readonly string[] = ['Any', 'Pending', 'Verified', 'Approved', 'Rejected'];
 
   allCollections: Collection[] = [];
   filteredRows: CollectionVerifyRow[] = [];
@@ -426,6 +430,10 @@ export class CollectionVerifyComponent implements OnInit {
     this.onPaymentModeAutocomplete((event.target as HTMLInputElement).value);
   }
 
+  onPaymentModeOptionSelected(event: MatAutocompleteSelectedEvent): void {
+    this.onPaymentModeAutocomplete(String(event.option.value ?? ''));
+  }
+
   onPaymentModeAutocomplete(label: string): void {
     const map: Record<string, string> = {
       any: 'all',
@@ -445,6 +453,10 @@ export class CollectionVerifyComponent implements OnInit {
 
   onStatusAutocompleteInput(event: Event): void {
     this.onStatusAutocomplete((event.target as HTMLInputElement).value);
+  }
+
+  onStatusOptionSelected(event: MatAutocompleteSelectedEvent): void {
+    this.onStatusAutocomplete(String(event.option.value ?? ''));
   }
 
   onStatusAutocomplete(label: string): void {

@@ -41,15 +41,15 @@
         id="audit-action-filter"
         type="text"
         class="unified-filter-input"
-        list="audit-action-options"
+        [matAutocomplete]="auditActionAuto"
         formControlName="actionType"
         placeholder="All actions"
       />
-      <datalist id="audit-action-options">
+      <mat-autocomplete #auditActionAuto="matAutocomplete" (optionSelected)="onActionSelected($event)">
         @for (action of actionSuggestions; track action) {
-          <option [value]="action"></option>
+          <mat-option [value]="action">{{ action }}</mat-option>
         }
-      </datalist>
+      </mat-autocomplete>
     </div>
 
     <div class="filter-field filter-field--wide">
@@ -65,24 +65,44 @@
 
     <div class="filter-field">
       <label class="filter-label" for="audit-from-date">From Date</label>
-      <input
-        id="audit-from-date"
-        type="date"
-        class="unified-filter-input tabular-nums"
-        formControlName="fromDate"
-        (change)="applyFilters()"
-      />
+      <div class="audit-date-wrap">
+        <input
+          id="audit-from-date"
+          type="text"
+          readonly
+          class="unified-filter-input audit-date-input tabular-nums"
+          formControlName="fromDate"
+          [matDatepicker]="fromPicker"
+          (dateChange)="applyFilters()"
+          (click)="fromPicker.open()"
+          (keydown.enter)="$event.preventDefault(); fromPicker.open()"
+          (keydown.space)="$event.preventDefault(); fromPicker.open()"
+          placeholder="Select date"
+        />
+        <mat-icon class="audit-date-icon" aria-hidden="true">calendar_today</mat-icon>
+        <mat-datepicker #fromPicker></mat-datepicker>
+      </div>
     </div>
 
     <div class="filter-field">
       <label class="filter-label" for="audit-to-date">To Date</label>
-      <input
-        id="audit-to-date"
-        type="date"
-        class="unified-filter-input tabular-nums"
-        formControlName="toDate"
-        (change)="applyFilters()"
-      />
+      <div class="audit-date-wrap">
+        <input
+          id="audit-to-date"
+          type="text"
+          readonly
+          class="unified-filter-input audit-date-input tabular-nums"
+          formControlName="toDate"
+          [matDatepicker]="toPicker"
+          (dateChange)="applyFilters()"
+          (click)="toPicker.open()"
+          (keydown.enter)="$event.preventDefault(); toPicker.open()"
+          (keydown.space)="$event.preventDefault(); toPicker.open()"
+          placeholder="Select date"
+        />
+        <mat-icon class="audit-date-icon" aria-hidden="true">calendar_today</mat-icon>
+        <mat-datepicker #toPicker></mat-datepicker>
+      </div>
     </div>
 
     <div class="filter-actions">

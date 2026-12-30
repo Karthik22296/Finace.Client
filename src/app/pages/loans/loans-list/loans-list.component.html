@@ -108,7 +108,7 @@
               <input
                 type="text"
                 class="unified-filter-input"
-                list="loan-status-options"
+                [matAutocomplete]="loanStatusAuto"
                 placeholder="Any"
                 aria-label="Filter by loan status"
                 [value]="statusFilter()"
@@ -216,12 +216,9 @@
     </div>
   </div>
 
-  <datalist id="loan-status-options">
-    <option value="Any"></option>
-    <option value="Green"></option>
-    <option value="Yellow"></option>
-    <option value="Red"></option>
-    <option value="Active"></option>
-    <option value="Closed"></option>
-  </datalist>
+  <mat-autocomplete #loanStatusAuto="matAutocomplete" (optionSelected)="onStatusFilterSelected($event)">
+    @for (option of statusOptions; track option) {
+      <mat-option [value]="option">{{ option }}</mat-option>
+    }
+  </mat-autocomplete>
 </div>

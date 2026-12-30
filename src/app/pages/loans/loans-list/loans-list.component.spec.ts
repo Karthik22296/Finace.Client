@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router } from '@angular/router';
+import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
@@ -300,6 +301,11 @@ describe('LoansListComponent', () => {
     component.onTextFilterInput('loanNumberFilter', { target: { value: 'LN-11' } } as unknown as Event);
     expect(component.filteredRows()).toHaveSize(1);
     component.onStatusFilterInput({ target: { value: 'Any' } } as unknown as Event);
+    expect(component.statusFilter()).toBe('');
+
+    component.onStatusFilterSelected({ option: { value: 'Red' } } as MatAutocompleteSelectedEvent);
+    expect(component.statusFilter()).toBe('Red');
+    component.onStatusFilterSelected({ option: { value: 'Any' } } as MatAutocompleteSelectedEvent);
     expect(component.statusFilter()).toBe('');
     component.resetFilters();
 

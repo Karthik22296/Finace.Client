@@ -12,6 +12,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -121,6 +122,7 @@ function resolveLoanStatus(loan: LoanApiRecord): { label: string; tone: LoanStat
     CommonModule,
     RouterModule,
     ScrollingModule,
+    MatAutocompleteModule,
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
@@ -163,6 +165,7 @@ export class LoansListComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly allRows = signal<LoanRowVM[]>([]);
 
+  readonly statusOptions: readonly string[] = ['Any', 'Green', 'Yellow', 'Red', 'Active', 'Closed'];
   readonly loanNumberFilter = signal('');
   readonly customerNameFilter = signal('');
   readonly statusFilter = signal('');
@@ -313,6 +316,12 @@ export class LoansListComponent implements OnInit {
 
   onStatusFilterInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
+    this.statusFilter.set(value.trim() === 'Any' ? '' : value);
+    this.resetScroll();
+  }
+
+  onStatusFilterSelected(event: MatAutocompleteSelectedEvent): void {
+    const value = String(event.option.value ?? '');
     this.statusFilter.set(value.trim() === 'Any' ? '' : value);
     this.resetScroll();
   }
