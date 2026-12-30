@@ -7,9 +7,3 @@
   --vtable-cols: 48px minmax(120px, 0.9fr) minmax(200px, 1.8fr) minmax(115px, 0.8fr) minmax(115px, 0.8fr) minmax(125px, 0.85fr) 104px;
   --vtable-min-width: 840px;
 }
-
-.customer-id {
-  flex: 0 0 auto;
-  font-size: 11px;
-  color: var(--color-text-secondary, #64748b);
-}
