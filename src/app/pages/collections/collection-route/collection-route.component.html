@@ -93,7 +93,6 @@
                   <div class="vtable-td" role="cell">
                     @if (row.customerId !== null) {
                       <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" [title]="row.customerName" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.customerName }}</a>
-                      <span class="customer-id tabular-nums">#{{ row.customerId }}</span>
                     } @else {
                       <span class="truncate" [title]="row.customerName">{{ row.customerName }}</span>
                     }
