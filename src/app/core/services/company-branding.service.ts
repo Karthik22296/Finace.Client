@@ -77,7 +77,7 @@ export const DEFAULT_BRANDING: CompanyBranding = {
 
 const STORAGE_KEY = 'finance_company_branding_v1';
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
-const PREFIX_RE = /^[A-Za-z0-9]{1,10}$/;
+const PREFIX_RE = /^[A-Za-z0-9]{0,10}$/;
 
 function sanitizeColor(value: unknown, fallback: string): string {
   return typeof value === 'string' && HEX_COLOR_RE.test(value.trim()) ? value.trim() : fallback;
@@ -86,6 +86,7 @@ function sanitizeColor(value: unknown, fallback: string): string {
 export function sanitizeCodePrefix(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
   const cleaned = value.trim().replace(/-+$/, '').toUpperCase();
+  if (cleaned === '') return '';
   return PREFIX_RE.test(cleaned) ? cleaned : fallback;
 }
 
@@ -141,19 +142,19 @@ export class CompanyBrandingService {
   }
 
   formatCustomerCode(id?: number | null): string {
-    const prefix = this._branding().customerPrefix || DEFAULT_BRANDING.customerPrefix;
-    if (!id) return `${prefix}-000`;
-    return `${prefix}-${String(id).padStart(3, '0')}`;
+    const prefix = this._branding().customerPrefix;
+    const padded = id ? String(id).padStart(3, '0') : '000';
+    return prefix ? `${prefix}-${padded}` : padded;
   }
 
   formatLoanNumber(idOrSuffix: number | string): string {
-    const prefix = this._branding().loanPrefix || DEFAULT_BRANDING.loanPrefix;
-    return `${prefix}-${idOrSuffix}`;
+    const prefix = this._branding().loanPrefix;
+    return prefix ? `${prefix}-${idOrSuffix}` : String(idOrSuffix);
   }
 
   formatCollectionCode(suffix: number | string): string {
-    const prefix = this._branding().collectionPrefix || DEFAULT_BRANDING.collectionPrefix;
-    return `${prefix}-${suffix}`;
+    const prefix = this._branding().collectionPrefix;
+    return prefix ? `${prefix}-${suffix}` : String(suffix);
   }
 
   applyPreset(presetId: string): void {

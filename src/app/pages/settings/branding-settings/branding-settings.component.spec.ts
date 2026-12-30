@@ -188,5 +188,16 @@ describe('BrandingSettingsComponent', () => {
 
     component.form.controls.customerPrefix.setValue('bad prefix!');
     expect(component.form.controls.customerPrefix.invalid).toBeTrue();
+
+    component.form.patchValue({
+      customerPrefix: '',
+      loanPrefix: '',
+      collectionPrefix: ''
+    });
+    expect(component.form.valid).toBeTrue();
+    component.saveBranding();
+    expect(brandingService.branding().customerPrefix).toBe('');
+    expect(brandingService.branding().loanPrefix).toBe('');
+    expect(brandingService.branding().collectionPrefix).toBe('');
   });
 });
