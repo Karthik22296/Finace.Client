@@ -15,7 +15,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { forkJoin, from, of } from 'rxjs';
+import { catchError, map, mergeMap, toArray } from 'rxjs/operators';
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { collectionGetAll } from '../../../../api/fn/collection/collection-get-all';
 import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
@@ -25,6 +26,7 @@ import { Loan } from '../../../../api/models/loan';
 import { Customer } from '../../../../api/models/customer';
 import { Collection } from '../../../../api/models/collection';
 import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 
@@ -42,6 +44,10 @@ export interface CollectionRouteRow {
   principal: number;
   balance: number;
   dailyDue: number;
+  collectedAmount: number;
+  isInvalidAmount: boolean;
+  statusLabel: 'Paid' | 'Partial' | 'Pending';
+  statusPillClass: string;
 }
 
 @Component({
@@ -77,18 +83,23 @@ export class CollectionRouteComponent implements OnInit {
   }
   private readonly config = inject(ApiConfiguration);
   private readonly authService = inject(AuthService);
+  private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
 
   @ViewChild(CdkVirtualScrollViewport) viewport?: CdkVirtualScrollViewport;
 
-  readonly rowHeight = 38;
+  readonly rowHeight = 40;
 
   activeLoans: Loan[] = [];
   allRows: CollectionRouteRow[] = [];
   filteredRows: CollectionRouteRow[] = [];
   dailyTargetTotal = 0;
+  totalCollected = 0;
+  pendingSaveCount = 0;
+  hasInvalidAmounts = false;
+  isSavingBatch = false;
 
   loanFilter = '';
   customerFilter = '';
@@ -96,6 +107,8 @@ export class CollectionRouteComponent implements OnInit {
   isLoading = true;
   hasError = false;
   errorMessage = '';
+
+  private readonly collectedByLoanId = new Map<number, number>();
 
   ngOnInit(): void {
     this.loadActiveLoans();
@@ -115,6 +128,12 @@ export class CollectionRouteComponent implements OnInit {
     const customerName = loan.customer?.fullName
       || (customerId !== null ? `Customer #${customerId}` : 'Customer unavailable');
 
+    const dailyDue = Number(loan.dailyDueAmount ?? 0);
+    const balance = Number(loan.balanceAmount ?? 0);
+    const collectedAmount = loanId !== null ? (this.collectedByLoanId.get(loanId) ?? 0) : 0;
+    const status = this.deriveStatus(collectedAmount, dailyDue);
+    const isInvalidAmount = collectedAmount < 0 || (balance > 0 && collectedAmount > balance);
+
     return {
       loan,
       trackKey: loanId ?? loan.loanNumber ?? `row-${index}`,
@@ -127,9 +146,161 @@ export class CollectionRouteComponent implements OnInit {
       customerName,
       customerNameLower: customerName.toLowerCase(),
       principal: Number(loan.loanAmount ?? 0),
-      balance: Number(loan.balanceAmount ?? 0),
-      dailyDue: Number(loan.dailyDueAmount ?? 0)
+      balance,
+      dailyDue,
+      collectedAmount,
+      isInvalidAmount,
+      statusLabel: status.label,
+      statusPillClass: status.pillClass
     };
+  }
+
+  private deriveStatus(amount: number, dailyDue: number): { label: 'Paid' | 'Partial' | 'Pending'; pillClass: string } {
+    if (amount > 0 && (dailyDue <= 0 || amount >= dailyDue)) {
+      return { label: 'Paid', pillClass: 'status-pill status-pill--dot status-pill--green' };
+    }
+    if (amount > 0) {
+      return { label: 'Partial', pillClass: 'status-pill status-pill--dot status-pill--info' };
+    }
+    return { label: 'Pending', pillClass: 'status-pill status-pill--dot status-pill--yellow' };
+  }
+
+  private updateRowAmount(row: CollectionRouteRow, nextAmount: number): CollectionRouteRow {
+    const status = this.deriveStatus(nextAmount, row.dailyDue);
+    const isInvalidAmount = nextAmount < 0 || (row.balance > 0 && nextAmount > row.balance);
+    return {
+      ...row,
+      collectedAmount: nextAmount,
+      isInvalidAmount,
+      statusLabel: status.label,
+      statusPillClass: status.pillClass
+    };
+  }
+
+  onCollectedAmountInput(row: CollectionRouteRow, event: Event): void {
+    const raw = (event.target as HTMLInputElement).value;
+    const parsed = raw.trim() === '' ? 0 : Number(raw);
+    this.setCollectedAmount(row.loanId, Number.isFinite(parsed) ? parsed : 0);
+  }
+
+  private recomputeSummary(): void {
+    const total = this.filteredRows.reduce((sum, row) => sum + row.dailyDue, 0);
+    const collected = this.filteredRows.reduce((sum, row) => sum + row.collectedAmount, 0);
+    this.dailyTargetTotal = Math.round(total * 100) / 100;
+    this.totalCollected = Math.round(collected * 100) / 100;
+    this.pendingSaveCount = this.allRows.filter(
+      row => row.loanId !== null && row.customerId !== null && row.collectedAmount > 0
+    ).length;
+    this.hasInvalidAmounts = this.allRows.some(row => row.isInvalidAmount);
+    this.cdr.markForCheck();
+  }
+
+  private refreshFilteredRowsPreserveScroll(): void {
+    const loanTerm = this.loanFilter.trim().toLowerCase();
+    const customerTerm = this.customerFilter.trim().toLowerCase();
+    this.filteredRows = !loanTerm && !customerTerm
+      ? this.allRows
+      : this.allRows.filter(row => {
+          const matchesLoan = !loanTerm
+            || row.loanNumberLower.includes(loanTerm)
+            || row.loanIdText.includes(loanTerm);
+          const matchesCustomer = !customerTerm
+            || row.customerNameLower.includes(customerTerm)
+            || row.customerIdText.includes(customerTerm);
+          return matchesLoan && matchesCustomer;
+        });
+    this.recomputeSummary();
+  }
+
+  setCollectedAmount(loanId: number | null, amount: number): void {
+    if (loanId === null) return;
+    const normalized = Math.round(amount * 100) / 100;
+    if (normalized === 0) {
+      this.collectedByLoanId.delete(loanId);
+    } else {
+      this.collectedByLoanId.set(loanId, normalized);
+    }
+    this.allRows = this.allRows.map(row => (row.loanId === loanId ? this.updateRowAmount(row, normalized) : row));
+    this.refreshFilteredRowsPreserveScroll();
+  }
+
+  fillAllDue(): void {
+    for (const row of this.filteredRows) {
+      if (row.loanId === null || row.customerId === null) continue;
+      const fillAmount = row.balance > 0 ? Math.min(row.dailyDue, row.balance) : row.dailyDue;
+      if (fillAmount > 0) {
+        this.collectedByLoanId.set(row.loanId, Math.round(fillAmount * 100) / 100);
+      }
+    }
+    this.allRows = this.allRows.map(row => {
+      const next = row.loanId !== null ? (this.collectedByLoanId.get(row.loanId) ?? 0) : 0;
+      return this.updateRowAmount(row, next);
+    });
+    this.refreshFilteredRowsPreserveScroll();
+  }
+
+  clearAllAmounts(): void {
+    this.collectedByLoanId.clear();
+    this.allRows = this.allRows.map(row => this.updateRowAmount(row, 0));
+    this.refreshFilteredRowsPreserveScroll();
+  }
+
+  saveCollectedBatch(): void {
+    if (this.isSavingBatch) return;
+    if (this.hasInvalidAmounts) {
+      this.toast.error('Please fix amounts below 0 or exceeding the outstanding balance.');
+      return;
+    }
+
+    const entries = this.allRows.filter(row => row.loanId !== null && row.customerId !== null && row.collectedAmount > 0);
+    if (entries.length === 0) {
+      this.toast.error('Enter an amount for at least one loan before saving.');
+      return;
+    }
+
+    this.isSavingBatch = true;
+    this.cdr.markForCheck();
+    const nowIso = new Date().toISOString();
+    const stamp = Date.now();
+
+    from(entries).pipe(
+      mergeMap((row, idx) =>
+        this.http.post(`${this.config.rootUrl}/api/collections`, {
+          collectionCode: `COL-${stamp}-${row.loanId}-${idx}`,
+          loanId: row.loanId,
+          customerId: row.customerId,
+          amountPaid: row.collectedAmount,
+          paymentMode: 'Cash',
+          collectionDate: nowIso,
+          remarks: null,
+          entryType: 'Payment',
+          missedVisitReason: null
+        }).pipe(
+          map(() => ({ loanId: row.loanId!, ok: true })),
+          catchError(() => of({ loanId: row.loanId!, ok: false }))
+        ),
+        4
+      ),
+      toArray(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(results => {
+      const saved = results.filter(r => r.ok);
+      const failed = results.filter(r => !r.ok);
+      for (const item of saved) {
+        this.collectedByLoanId.delete(item.loanId);
+      }
+      this.isSavingBatch = false;
+      if (saved.length > 0 && failed.length === 0) {
+        this.toast.success(`Saved ${saved.length} collection${saved.length === 1 ? '' : 's'}.`);
+        this.loadActiveLoans();
+      } else if (saved.length > 0) {
+        this.toast.error(`Saved ${saved.length}, failed ${failed.length}. Please retry failed rows.`);
+        this.loadActiveLoans();
+      } else {
+        this.toast.error('Failed to save collections. Please try again.');
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   loadActiveLoans(): void {
@@ -226,27 +397,8 @@ export class CollectionRouteComponent implements OnInit {
   }
 
   applyFilters(): void {
-    const loanTerm = this.loanFilter.trim().toLowerCase();
-    const customerTerm = this.customerFilter.trim().toLowerCase();
-
-    if (!loanTerm && !customerTerm) {
-      this.filteredRows = this.allRows;
-    } else {
-      this.filteredRows = this.allRows.filter(row => {
-        const matchesLoan = !loanTerm
-          || row.loanNumberLower.includes(loanTerm)
-          || row.loanIdText.includes(loanTerm);
-        const matchesCustomer = !customerTerm
-          || row.customerNameLower.includes(customerTerm)
-          || row.customerIdText.includes(customerTerm);
-        return matchesLoan && matchesCustomer;
-      });
-    }
-
-    const total = this.filteredRows.reduce((sum, row) => sum + row.dailyDue, 0);
-    this.dailyTargetTotal = Math.round(total * 100) / 100;
+    this.refreshFilteredRowsPreserveScroll();
     this.viewport?.scrollToIndex(0);
-    this.cdr.markForCheck();
   }
 
   trackByRow(_index: number, row: CollectionRouteRow): number | string {

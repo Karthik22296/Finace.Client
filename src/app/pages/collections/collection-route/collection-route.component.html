@@ -26,9 +26,10 @@
               <div class="vtable-th vtable-th--center" role="columnheader">#</div>
               <div class="vtable-th" role="columnheader">Loan No.</div>
               <div class="vtable-th" role="columnheader">Customer</div>
-              <div class="vtable-th vtable-th--right" role="columnheader">Principal (₹)</div>
               <div class="vtable-th vtable-th--right" role="columnheader">Balance (₹)</div>
-              <div class="vtable-th vtable-th--right" role="columnheader">Expected Due (₹)</div>
+              <div class="vtable-th vtable-th--right" role="columnheader">Due Amount (₹)</div>
+              <div class="vtable-th vtable-th--right" role="columnheader">Amount Collected <span class="required-star" aria-hidden="true">*</span></div>
+              <div class="vtable-th vtable-th--center" role="columnheader">Status</div>
               <div class="vtable-th vtable-th--center" role="columnheader">Action</div>
             </div>
 
@@ -54,6 +55,16 @@
               </div>
               <div class="vtable-filter-cell" role="columnheader"></div>
               <div class="vtable-filter-cell" role="columnheader"></div>
+              <div class="vtable-filter-cell vtable-filter-cell--actions" role="columnheader">
+                <button type="button" class="quick-fill-btn" (click)="fillAllDue()" [disabled]="filteredRows.length === 0 || isSavingBatch">
+                  Fill Due
+                </button>
+                @if (pendingSaveCount > 0) {
+                  <button type="button" class="quick-clear-btn" (click)="clearAllAmounts()" [disabled]="isSavingBatch">
+                    Clear
+                  </button>
+                }
+              </div>
               <div class="vtable-filter-cell" role="columnheader"></div>
               <div class="vtable-filter-cell" role="columnheader"></div>
             </div>
@@ -98,22 +109,35 @@
                     }
                   </div>
                   <div class="vtable-td vtable-td--right tabular-nums" role="cell">
-                    {{ row.principal | currency:'INR':'symbol':'1.2-2' }}
-                  </div>
-                  <div class="vtable-td vtable-td--right tabular-nums" role="cell">
                     {{ row.balance | currency:'INR':'symbol':'1.2-2' }}
                   </div>
                   <div class="vtable-td vtable-td--right tabular-nums font-semibold" role="cell">
                     {{ row.dailyDue | currency:'INR':'symbol':'1.2-2' }}
                   </div>
+                  <div class="vtable-td vtable-td--right" role="cell">
+                    <input
+                      type="number"
+                      min="0"
+                      [attr.max]="row.balance > 0 ? row.balance : null"
+                      step="0.01"
+                      class="collected-input tabular-nums"
+                      [class.collected-input--invalid]="row.isInvalidAmount"
+                      [class.collected-input--filled]="row.collectedAmount > 0 && !row.isInvalidAmount"
+                      [value]="row.collectedAmount"
+                      [disabled]="row.loanId === null || row.customerId === null || isSavingBatch"
+                      [attr.aria-label]="'Amount collected for ' + row.loanNumber"
+                      (input)="onCollectedAmountInput(row, $event)" />
+                  </div>
+                  <div class="vtable-td vtable-td--center" role="cell">
+                    <span [class]="row.statusPillClass">{{ row.statusLabel }}</span>
+                  </div>
                   <div class="vtable-td vtable-td--center" role="cell">
                     <button
-                      mat-flat-button
-                      color="primary"
+                      mat-stroked-button
                       type="button"
                       class="vtable-action-pill"
                       (click)="openCollectDialog(row.loan)"
-                      [attr.aria-label]="'Record collection for ' + row.loanNumber">
+                      [attr.aria-label]="'Record collection details for ' + row.loanNumber">
                       Record
                     </button>
                   </div>
@@ -124,15 +148,33 @@
         </div>
       </div>
 
-      <footer class="vtable-footer" aria-label="Collection route summary">
+      <footer class="vtable-footer route-footer" aria-label="Collection route summary">
         <div class="vtable-footer-stats">
           <span class="vtable-footer-stat">
             Showing <strong>{{ filteredRows.length | number }}</strong> of <strong>{{ allRows.length | number }}</strong> active loans
           </span>
           <span class="vtable-footer-stat tabular-nums">
-            Daily Target <strong>{{ dailyTargetTotal | currency:'INR':'symbol':'1.2-2' }}</strong>
+            Total Due <strong>{{ dailyTargetTotal | currency:'INR':'symbol':'1.2-2' }}</strong>
+          </span>
+          <span class="vtable-footer-stat route-total-collected tabular-nums">
+            Total Collected <strong>{{ totalCollected | currency:'INR':'symbol':'1.2-2' }}</strong>
           </span>
         </div>
+
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          class="batch-save-btn action-button-with-spinner"
+          [disabled]="pendingSaveCount === 0 || hasInvalidAmounts || isSavingBatch"
+          (click)="saveCollectedBatch()">
+          @if (isSavingBatch) {
+            <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+          } @else {
+            <mat-icon aria-hidden="true">save</mat-icon>
+          }
+          <span>{{ isSavingBatch ? 'Saving...' : 'Save Collections (' + pendingSaveCount + ')' }}</span>
+        </button>
       </footer>
     }
   </div>

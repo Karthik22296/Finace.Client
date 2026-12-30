@@ -4,6 +4,92 @@
 }
 
 .route-vtable {
-  --vtable-cols: 48px minmax(120px, 0.9fr) minmax(200px, 1.8fr) minmax(115px, 0.8fr) minmax(115px, 0.8fr) minmax(125px, 0.85fr) 104px;
-  --vtable-min-width: 840px;
+  --vtable-cols: 44px minmax(110px, 0.85fr) minmax(170px, 1.5fr) minmax(108px, 0.8fr) minmax(112px, 0.8fr) 150px 102px 92px;
+  --vtable-min-width: 920px;
+}
+
+.required-star {
+  color: var(--color-danger);
+  font-weight: 700;
+  margin-left: 3px;
+}
+
+.vtable-filter-cell--actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.quick-fill-btn,
+.quick-clear-btn {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-body);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.quick-fill-btn:hover:not([disabled]),
+.quick-clear-btn:hover:not([disabled]) {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.collected-input {
+  width: 100%;
+  max-width: 132px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-align: right;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.collected-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+.collected-input--filled {
+  border-color: var(--color-brand-accent, var(--color-success));
+  background: var(--color-success-bg);
+}
+
+.collected-input--invalid {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.route-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.route-total-collected strong {
+  color: var(--color-primary);
+  font-size: 13.5px;
+}
+
+.batch-save-btn {
+  height: 32px;
+  min-height: 32px;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
