@@ -24,8 +24,10 @@
               <mat-icon aria-hidden="true">upload</mat-icon>
               Upload Logo
             </button>
+            <label for="company-logo-file-input" class="sr-only">Upload company logo image</label>
             <input
               #logoFileInput
+              id="company-logo-file-input"
               type="file"
               accept="image/png,image/jpeg,image/webp,image/svg+xml"
               hidden
@@ -134,7 +136,7 @@
         <p class="hint-text">Preview of how your brand appears on the header bar and sign-in screen.</p>
       </div>
 
-      <div class="preview-shell" [style.--preview-primary]="form.controls.primaryColor.value" [style.--preview-accent]="form.controls.accentColor.value" [style.--preview-gold]="form.controls.goldColor.value">
+      <div class="preview-shell" [style.--preview-primary]="previewPrimary()" [style.--preview-accent]="previewAccent()" [style.--preview-gold]="previewGold()">
         <div class="preview-hero">
           @if (previewLogo(); as logo) {
             <img [src]="logo" alt="Preview logo" class="preview-logo" />
@@ -144,8 +146,8 @@
             </div>
           }
           <strong class="preview-brand-name">{{ previewCompanyName() }}</strong>
-          @if (form.controls.tagline.value.trim()) {
-            <span class="preview-tagline">{{ form.controls.tagline.value }}</span>
+          @if (previewTagline()) {
+            <span class="preview-tagline">{{ previewTagline() }}</span>
           }
         </div>
         <div class="preview-actions">

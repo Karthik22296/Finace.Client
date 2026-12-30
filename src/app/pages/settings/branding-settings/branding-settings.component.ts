@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -45,9 +46,10 @@ export class BrandingSettingsComponent {
     companyName: [this.brandingService.branding().companyName, [Validators.maxLength(150)]],
     tagline: [this.brandingService.branding().tagline, [Validators.maxLength(160)]],
     logoUrl: [
-      this.brandingService.branding().logoDataUrl && !this.brandingService.branding().logoDataUrl?.startsWith('data:')
-        ? this.brandingService.branding().logoDataUrl ?? ''
-        : ''
+      (() => {
+        const logo = this.brandingService.branding().logoDataUrl;
+        return logo && !logo.startsWith('data:') ? logo : '';
+      })()
     ],
     primaryColor: [
       this.brandingService.branding().primaryColor,
@@ -63,8 +65,25 @@ export class BrandingSettingsComponent {
     ]
   });
 
+  private readonly companyNameValue = toSignal(this.form.controls.companyName.valueChanges, {
+    initialValue: this.form.controls.companyName.value
+  });
+  private readonly taglineValue = toSignal(this.form.controls.tagline.valueChanges, {
+    initialValue: this.form.controls.tagline.value
+  });
+  readonly previewPrimary = toSignal(this.form.controls.primaryColor.valueChanges, {
+    initialValue: this.form.controls.primaryColor.value
+  });
+  readonly previewAccent = toSignal(this.form.controls.accentColor.valueChanges, {
+    initialValue: this.form.controls.accentColor.value
+  });
+  readonly previewGold = toSignal(this.form.controls.goldColor.valueChanges, {
+    initialValue: this.form.controls.goldColor.value
+  });
+
+  readonly previewTagline = computed(() => this.taglineValue().trim());
   readonly previewCompanyName = computed(() => {
-    const draft = this.form.controls.companyName.value.trim();
+    const draft = this.companyNameValue().trim();
     return draft || this.companyConfig.settings()?.companyName?.trim() || 'Daily Finance';
   });
 

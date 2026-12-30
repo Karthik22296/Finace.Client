@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { CompanyBrandingService } from '../../core/services/company-branding.service';
 import { LoginComponent } from './login.component';
 
 describe('LoginComponent', () => {
@@ -88,5 +89,23 @@ describe('LoginComponent', () => {
     expect(component.error).toBe('Invalid credentials. Please try again.');
     expect(component.isLoading).toBeFalse();
     expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('exposes configured company branding with safe defaults', () => {
+    const branding = TestBed.inject(CompanyBrandingService);
+    branding.resetBranding();
+    expect(component.brandLogo()).toBeNull();
+    expect(component.brandName()).toBe('Daily Finance');
+    expect(component.brandTagline()).toBe('Empowering Dreams. Enriching Lives.');
+
+    branding.saveBranding({
+      companyName: 'Karpagam Finance',
+      tagline: 'Trusted Growth',
+      logoDataUrl: 'https://cdn.example.com/logo.png'
+    });
+    expect(component.brandLogo()).toBe('https://cdn.example.com/logo.png');
+    expect(component.brandName()).toBe('Karpagam Finance');
+    expect(component.brandTagline()).toBe('Trusted Growth');
+    branding.resetBranding();
   });
 });

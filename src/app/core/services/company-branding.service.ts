@@ -80,10 +80,12 @@ export function isValidLogoUrl(value: string | null | undefined): boolean {
   if (!value) return true;
   const trimmed = value.trim();
   if (!trimmed) return true;
+  if (trimmed.startsWith('//')) return false;
+  const lower = trimmed.toLowerCase();
   return (
-    trimmed.startsWith('data:image/') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
+    lower.startsWith('data:image/') ||
+    lower.startsWith('https://') ||
+    lower.startsWith('http://') ||
     trimmed.startsWith('/')
   );
 }
@@ -104,7 +106,7 @@ export class CompanyBrandingService {
     const current = this._branding();
     const logoCandidate = next.logoDataUrl !== undefined ? next.logoDataUrl : current.logoDataUrl;
     const normalizedLogo =
-      logoCandidate && logoCandidate.trim() && isValidLogoUrl(logoCandidate)
+      logoCandidate?.trim() && isValidLogoUrl(logoCandidate)
         ? logoCandidate.trim()
         : null;
 
