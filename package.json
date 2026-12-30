@@ -37,6 +37,6 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
     "ng-openapi-gen": "^1.0.5",
-    "typescript": "~5.7.2"
+    "typescript": "~7.1.2"
   }
 }
