@@ -30,6 +30,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
+import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 
@@ -74,7 +75,8 @@ export interface CollectionRouteRow {
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatDialogModule
+    MatDialogModule,
+    VtableColHeaderDirective
   ],
   templateUrl: './collection-route.component.html',
   styleUrls: ['./collection-route.component.css'],

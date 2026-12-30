@@ -38,6 +38,7 @@ import { CompanyBrandingService } from '../../../core/services/company-branding.
 import { ToastService } from '../../../core/services/toast.service';
 import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
+import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 
@@ -115,7 +116,8 @@ export interface CollectionVerifyRow {
     MatIconModule,
     MatMenuModule,
     MatDialogModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    VtableColHeaderDirective
   ],
   templateUrl: './collection-verify.component.html',
   styleUrls: ['./collection-verify.component.css'],

@@ -29,6 +29,7 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
+import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
 export type CustomerSortKey =
   | 'idCode'
@@ -142,7 +143,8 @@ function formatCreatedDate(value?: string): { label: string; timestamp: number }
     MatProgressSpinnerModule,
     MatDialogModule,
     MatMenuModule,
-    PageBreadcrumbComponent
+    PageBreadcrumbComponent,
+    VtableColHeaderDirective
   ],
   templateUrl: './customers-list.component.html',
   styleUrl: './customers-list.component.css',

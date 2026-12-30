@@ -27,6 +27,7 @@ import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
+import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
 type LoanApiRecord = Loan & {
   customerName?: string | null;
@@ -145,7 +146,8 @@ function resolveLoanStatus(loan: LoanApiRecord): { label: string; tone: LoanStat
     MatProgressSpinnerModule,
     MatDialogModule,
     MatMenuModule,
-    PageBreadcrumbComponent
+    PageBreadcrumbComponent,
+    VtableColHeaderDirective
   ],
   templateUrl: './loans-list.component.html',
   styleUrl: './loans-list.component.css',

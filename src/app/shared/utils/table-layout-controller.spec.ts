@@ -79,4 +79,47 @@ describe('TableLayoutController', () => {
     expect(controller.order()).toEqual(['index', 'loan', 'customer', 'actions']);
     expect(controller.isCustomized()).toBeFalse();
   });
+
+  it('handles HTML5 drag-and-drop reorder events and ignores fixed columns', () => {
+    const transferData: Record<string, string> = {};
+    const makeDragEvent = (): DragEvent =>
+      ({
+        preventDefault: jasmine.createSpy('preventDefault'),
+        dataTransfer: {
+          effectAllowed: '',
+          dropEffect: '',
+          setData: (k: string, v: string) => { transferData[k] = v; },
+          getData: (k: string) => transferData[k] ?? ''
+        }
+      }) as unknown as DragEvent;
+
+    // Fixed column drag prevented
+    const fixedStart = makeDragEvent();
+    controller.onDragStart('index', fixedStart);
+    expect(fixedStart.preventDefault).toHaveBeenCalled();
+    expect(controller.draggingKey()).toBeNull();
+
+    // Valid drag reorder
+    controller.onDragStart('customer', makeDragEvent());
+    expect(controller.isDragging('customer')).toBeTrue();
+
+    const overEvent = makeDragEvent();
+    controller.onDragOver('loan', overEvent);
+    expect(overEvent.preventDefault).toHaveBeenCalled();
+    expect(controller.isDropTarget('loan')).toBeTrue();
+
+    controller.onDragLeave('loan');
+    expect(controller.isDropTarget('loan')).toBeFalse();
+
+    controller.onDragOver('loan', makeDragEvent());
+    controller.onDrop('loan', makeDragEvent());
+    expect(controller.order()).toEqual(['index', 'customer', 'loan', 'actions']);
+    expect(controller.draggingKey()).toBeNull();
+    expect(controller.dropTargetKey()).toBeNull();
+
+    // Drag end clears active flags
+    controller.onDragStart('loan', makeDragEvent());
+    controller.onDragEnd();
+    expect(controller.draggingKey()).toBeNull();
+  });
 });

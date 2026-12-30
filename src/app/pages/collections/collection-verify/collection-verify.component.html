@@ -47,113 +47,23 @@
           [style.--vtable-min-width]="colLayout.minTableWidth()">
           <div class="vtable-head-group" role="rowgroup">
             <div class="vtable-head-row" role="row">
-              <div class="vtable-th vtable-th--center" role="columnheader" [style.order]="colLayout.orderOf('index')">#</div>
-              <div
-                class="vtable-th vtable-th--draggable"
-                role="columnheader"
-                [style.order]="colLayout.orderOf('customerName')"
-                [class.is-dragging]="colLayout.isDragging('customerName')"
-                [class.is-drop-target]="colLayout.isDropTarget('customerName')"
-                draggable="true"
-                (dragstart)="colLayout.onDragStart('customerName', $event)"
-                (dragover)="colLayout.onDragOver('customerName', $event)"
-                (dragleave)="colLayout.onDragLeave('customerName')"
-                (drop)="colLayout.onDrop('customerName', $event)"
-                (dragend)="colLayout.onDragEnd()">
+              <div class="vtable-th vtable-th--center" role="columnheader" [appVtableColHeader]="colLayout" colKey="index">#</div>
+              <div class="vtable-th" role="columnheader" [appVtableColHeader]="colLayout" colKey="customerName">
                 Customer
-                <span
-                  class="vtable-col-resizer"
-                  role="separator"
-                  aria-orientation="vertical"
-                  aria-label="Resize column"
-                  (pointerdown)="colLayout.onResizeStart('customerName', $event)"
-                  (dblclick)="colLayout.resetColumnWidth('customerName', $event)"></span>
               </div>
-              <div
-                class="vtable-th vtable-th--draggable"
-                role="columnheader"
-                [style.order]="colLayout.orderOf('loanNumber')"
-                [class.is-dragging]="colLayout.isDragging('loanNumber')"
-                [class.is-drop-target]="colLayout.isDropTarget('loanNumber')"
-                draggable="true"
-                (dragstart)="colLayout.onDragStart('loanNumber', $event)"
-                (dragover)="colLayout.onDragOver('loanNumber', $event)"
-                (dragleave)="colLayout.onDragLeave('loanNumber')"
-                (drop)="colLayout.onDrop('loanNumber', $event)"
-                (dragend)="colLayout.onDragEnd()">
+              <div class="vtable-th" role="columnheader" [appVtableColHeader]="colLayout" colKey="loanNumber">
                 Loan No.
-                <span
-                  class="vtable-col-resizer"
-                  role="separator"
-                  aria-orientation="vertical"
-                  aria-label="Resize column"
-                  (pointerdown)="colLayout.onResizeStart('loanNumber', $event)"
-                  (dblclick)="colLayout.resetColumnWidth('loanNumber', $event)"></span>
               </div>
-              <div
-                class="vtable-th vtable-th--right vtable-th--draggable"
-                role="columnheader"
-                [style.order]="colLayout.orderOf('amount')"
-                [class.is-dragging]="colLayout.isDragging('amount')"
-                [class.is-drop-target]="colLayout.isDropTarget('amount')"
-                draggable="true"
-                (dragstart)="colLayout.onDragStart('amount', $event)"
-                (dragover)="colLayout.onDragOver('amount', $event)"
-                (dragleave)="colLayout.onDragLeave('amount')"
-                (drop)="colLayout.onDrop('amount', $event)"
-                (dragend)="colLayout.onDragEnd()">
+              <div class="vtable-th vtable-th--right" role="columnheader" [appVtableColHeader]="colLayout" colKey="amount">
                 Amount (₹)
-                <span
-                  class="vtable-col-resizer"
-                  role="separator"
-                  aria-orientation="vertical"
-                  aria-label="Resize column"
-                  (pointerdown)="colLayout.onResizeStart('amount', $event)"
-                  (dblclick)="colLayout.resetColumnWidth('amount', $event)"></span>
               </div>
-              <div
-                class="vtable-th vtable-th--draggable"
-                role="columnheader"
-                [style.order]="colLayout.orderOf('paymentMode')"
-                [class.is-dragging]="colLayout.isDragging('paymentMode')"
-                [class.is-drop-target]="colLayout.isDropTarget('paymentMode')"
-                draggable="true"
-                (dragstart)="colLayout.onDragStart('paymentMode', $event)"
-                (dragover)="colLayout.onDragOver('paymentMode', $event)"
-                (dragleave)="colLayout.onDragLeave('paymentMode')"
-                (drop)="colLayout.onDrop('paymentMode', $event)"
-                (dragend)="colLayout.onDragEnd()">
+              <div class="vtable-th" role="columnheader" [appVtableColHeader]="colLayout" colKey="paymentMode">
                 Payment Mode
-                <span
-                  class="vtable-col-resizer"
-                  role="separator"
-                  aria-orientation="vertical"
-                  aria-label="Resize column"
-                  (pointerdown)="colLayout.onResizeStart('paymentMode', $event)"
-                  (dblclick)="colLayout.resetColumnWidth('paymentMode', $event)"></span>
               </div>
-              <div
-                class="vtable-th vtable-th--draggable"
-                role="columnheader"
-                [style.order]="colLayout.orderOf('status')"
-                [class.is-dragging]="colLayout.isDragging('status')"
-                [class.is-drop-target]="colLayout.isDropTarget('status')"
-                draggable="true"
-                (dragstart)="colLayout.onDragStart('status', $event)"
-                (dragover)="colLayout.onDragOver('status', $event)"
-                (dragleave)="colLayout.onDragLeave('status')"
-                (drop)="colLayout.onDrop('status', $event)"
-                (dragend)="colLayout.onDragEnd()">
+              <div class="vtable-th" role="columnheader" [appVtableColHeader]="colLayout" colKey="status">
                 Status
-                <span
-                  class="vtable-col-resizer"
-                  role="separator"
-                  aria-orientation="vertical"
-                  aria-label="Resize column"
-                  (pointerdown)="colLayout.onResizeStart('status', $event)"
-                  (dblclick)="colLayout.resetColumnWidth('status', $event)"></span>
               </div>
-              <div class="vtable-th vtable-th--center" role="columnheader" [style.order]="colLayout.orderOf('actions')">
+              <div class="vtable-th vtable-th--center" role="columnheader" [appVtableColHeader]="colLayout" colKey="actions">
                 <span class="visually-hidden">Actions</span>
               </div>
             </div>
