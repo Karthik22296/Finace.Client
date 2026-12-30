@@ -65,7 +65,7 @@
 
     <div class="filter-field">
       <label class="filter-label" for="audit-from-date">From Date</label>
-      <div class="audit-date-wrap" (click)="fromPicker.open()">
+      <div class="audit-date-wrap">
         <input
           id="audit-from-date"
           type="text"
@@ -74,6 +74,9 @@
           formControlName="fromDate"
           [matDatepicker]="fromPicker"
           (dateChange)="applyFilters()"
+          (click)="fromPicker.open()"
+          (keydown.enter)="$event.preventDefault(); fromPicker.open()"
+          (keydown.space)="$event.preventDefault(); fromPicker.open()"
           placeholder="Select date"
         />
         <mat-icon class="audit-date-icon" aria-hidden="true">calendar_today</mat-icon>
@@ -83,7 +86,7 @@
 
     <div class="filter-field">
       <label class="filter-label" for="audit-to-date">To Date</label>
-      <div class="audit-date-wrap" (click)="toPicker.open()">
+      <div class="audit-date-wrap">
         <input
           id="audit-to-date"
           type="text"
@@ -92,6 +95,9 @@
           formControlName="toDate"
           [matDatepicker]="toPicker"
           (dateChange)="applyFilters()"
+          (click)="toPicker.open()"
+          (keydown.enter)="$event.preventDefault(); toPicker.open()"
+          (keydown.space)="$event.preventDefault(); toPicker.open()"
           placeholder="Select date"
         />
         <mat-icon class="audit-date-icon" aria-hidden="true">calendar_today</mat-icon>

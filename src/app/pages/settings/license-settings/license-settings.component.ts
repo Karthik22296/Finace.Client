@@ -32,23 +32,11 @@ export interface LicenseResponseDto {
   isExpiringSoon: boolean;
 }
 
-function todayLocalDate(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
-function addLocalYears(date: Date, years: number): Date {
-  return new Date(date.getFullYear() + years, date.getMonth(), date.getDate());
-}
-
-function toLocalDateString(value: Date | string | null | undefined): string {
-  if (!value) return '';
-  if (typeof value === 'string') return value.slice(0, 10);
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, '0');
-  const day = String(value.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+import {
+  addLocalYears,
+  toLocalDateString,
+  todayLocalDate
+} from '../../../shared/utils/local-date.util';
 
 @Component({
   selector: 'app-license-settings',

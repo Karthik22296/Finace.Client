@@ -15,9 +15,9 @@ Per project standards, **Angular Material components are used wherever an equiva
 
 | Previous Native Element | Replaced With | Notes |
 | :--- | :--- | :--- |
-| `<input type="date">` | `mat-datepicker` (`MatDatepickerModule` + `MatNativeDateModule`) | Clicking anywhere inside the date field opens the Material calendar popup. `provideNativeDateAdapter()` is registered globally in `app.config.ts`. |
+| `<input type="date">` | `mat-datepicker` (`MatDatepickerModule` + `MatNativeDateModule`) | Clicking anywhere inside the date field opens the Material calendar popup. `provideNativeDateAdapter()` is registered globally in `app.config.ts`. (`collection-verify` is migrated separately in PR #50.) |
 | `<datalist>` | `mat-autocomplete` (`MatAutocompleteModule`) | Replaces native browser suggestion popups with consistent Material autocomplete panels across `audit-logs`, `collection-verify`, `customers-list`, and `loans-list`. |
-| `<select>`, `<input type="checkbox">`, `<input type="radio">`, `<dialog>` | `mat-select`, `mat-checkbox`, `mat-radio-group`, `MatDialog` | Zero native usages remain in `src/app`. |
+| `<input type="checkbox">`, `<input type="radio">`, `<dialog>` | `mat-checkbox`, `mat-radio-group`, `MatDialog` | Zero native usages remain in `src/app`. *(One native `<select id="audit-module-filter">` remains in `audit-logs.component.html` for compact filter parity.)* |
 
 ## Optional Future Review
 

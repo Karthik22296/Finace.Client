@@ -67,7 +67,7 @@
               class="tabular-nums"
               readonly
               (click)="newExpiryDatePicker.open()"
-              (keydown.enter)="newExpiryDatePicker.open()"
+              (keydown.enter)="$event.preventDefault(); newExpiryDatePicker.open()"
               (keydown.space)="$event.preventDefault(); newExpiryDatePicker.open()"
             />
             <mat-datepicker-toggle matIconSuffix [for]="newExpiryDatePicker"></mat-datepicker-toggle>
@@ -111,7 +111,7 @@
             class="tabular-nums"
             readonly
             (click)="startDatePicker.open()"
-            (keydown.enter)="startDatePicker.open()"
+            (keydown.enter)="$event.preventDefault(); startDatePicker.open()"
             (keydown.space)="$event.preventDefault(); startDatePicker.open()"
           />
           <mat-datepicker-toggle matIconSuffix [for]="startDatePicker"></mat-datepicker-toggle>
@@ -126,7 +126,7 @@
             class="tabular-nums"
             readonly
             (click)="expiryDatePicker.open()"
-            (keydown.enter)="expiryDatePicker.open()"
+            (keydown.enter)="$event.preventDefault(); expiryDatePicker.open()"
             (keydown.space)="$event.preventDefault(); expiryDatePicker.open()"
           />
           <mat-datepicker-toggle matIconSuffix [for]="expiryDatePicker"></mat-datepicker-toggle>

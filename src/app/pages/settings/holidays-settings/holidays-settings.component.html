@@ -35,7 +35,7 @@
         class="tabular-nums"
         readonly
         (click)="holidayDatePicker.open()"
-        (keydown.enter)="holidayDatePicker.open()"
+        (keydown.enter)="$event.preventDefault(); holidayDatePicker.open()"
         (keydown.space)="$event.preventDefault(); holidayDatePicker.open()"
       />
       <mat-datepicker-toggle matIconSuffix [for]="holidayDatePicker"></mat-datepicker-toggle>
