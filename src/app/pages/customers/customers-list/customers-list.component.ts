@@ -410,7 +410,8 @@ export class CustomersListComponent implements OnInit {
   async openCreateLoanForCustomer(row: CustomerRowVM): Promise<void> {
     const { LoanCreateComponent } = await import('../../loans/loan-create/loan-create.component');
     const dialogRef = this.dialog.open(LoanCreateComponent, {
-      width: '600px',
+      width: '860px',
+      maxWidth: '96vw',
       disableClose: true,
       data: { customerId: row.customerId }
     });

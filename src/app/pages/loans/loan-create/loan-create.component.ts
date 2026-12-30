@@ -1,8 +1,9 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -22,12 +23,16 @@ import { parseLocalDate, toLocalDateString } from '../../../shared/utils/local-d
 import { CompanyConfigService, InterestCalculationMode } from '../../../core/services/company-config.service';
 import { CompanyBrandingService } from '../../../core/services/company-branding.service';
 
+const QUICK_AMOUNT_PRESETS: readonly number[] = [2000, 5000, 10000, 15000, 20000, 25000];
+const MAX_AUTOCOMPLETE_RESULTS = 20;
+
 @Component({
   selector: 'app-loan-create',
   standalone: true,
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    MatAutocompleteModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -56,12 +61,19 @@ export class LoanCreateComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
 
+  readonly quickAmounts = QUICK_AMOUNT_PRESETS;
+  readonly customerSearchControl = new FormControl<string>('', { nonNullable: true });
+
   isLoading = false;
   customers: Customer[] = [];
+  filteredCustomers: Customer[] = [];
+  selectedCustomer: Customer | null = null;
   dailyDueAmount = 0;
   disbursedAmount = 0;
   interestAmount = 0;
   totalPayable = 0;
+  principalSharePct = 95;
+  interestSharePct = 5;
   expectedEndDate: Date | null = null;
   minInterestRate = 0;
   maxInterestRate = 100;
@@ -92,6 +104,18 @@ export class LoanCreateComponent implements OnInit {
     return parseLocalDate(value);
   }
 
+  formatCustomerCode(id?: number | null): string {
+    return this.brandingService.formatCustomerCode(id);
+  }
+
+  getInitials(name?: string | null): string {
+    if (!name) return 'CU';
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'CU';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
   ngOnInit(): void {
     this.loadActiveCustomers();
     this.applyCompanyDefaults();
@@ -100,12 +124,81 @@ export class LoanCreateComponent implements OnInit {
       this.loanForm.patchValue({ customerId: this.data.customerId });
     }
 
+    this.customerSearchControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(query => {
+        this.filterCustomers(query);
+        if (this.selectedCustomer && query !== this.selectedCustomer.fullName) {
+          this.selectedCustomer = null;
+          this.loanForm.controls.customerId.setValue(null, { emitEvent: false });
+          this.loanForm.controls.customerId.markAsTouched();
+        }
+        this.cdr.markForCheck();
+      });
+
     this.loanForm.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.calculateDailyDue();
       });
     this.calculateDailyDue();
+  }
+
+  filterCustomers(query: string): void {
+    const trimmed = query.trim().toLowerCase();
+    if (!trimmed) {
+      this.filteredCustomers = this.customers.slice(0, MAX_AUTOCOMPLETE_RESULTS);
+      return;
+    }
+
+    const digits = trimmed.replace(/\D/g, '');
+    const results: Customer[] = [];
+    for (const c of this.customers) {
+      const name = (c.fullName ?? '').toLowerCase();
+      const code = this.formatCustomerCode(c.customerId).toLowerCase();
+      const idStr = String(c.customerId ?? '');
+      const mobile = (c.mobileNumber ?? '').toLowerCase();
+
+      const match =
+        name.includes(trimmed) ||
+        code.includes(trimmed) ||
+        idStr.includes(trimmed) ||
+        (Boolean(digits) && mobile.replace(/\D/g, '').includes(digits));
+
+      if (match) {
+        results.push(c);
+        if (results.length >= MAX_AUTOCOMPLETE_RESULTS) break;
+      }
+    }
+    this.filteredCustomers = results;
+  }
+
+  onCustomerSelected(event: MatAutocompleteSelectedEvent): void {
+    const customer = event.option.value as Customer | null;
+    if (!customer?.customerId) return;
+    this.selectCustomer(customer);
+  }
+
+  selectCustomer(customer: Customer): void {
+    this.selectedCustomer = customer;
+    this.loanForm.controls.customerId.setValue(customer.customerId ?? null);
+    this.customerSearchControl.setValue(customer.fullName ?? '', { emitEvent: false });
+    this.filterCustomers('');
+    this.cdr.markForCheck();
+  }
+
+  clearCustomer(): void {
+    this.selectedCustomer = null;
+    this.loanForm.controls.customerId.setValue(null);
+    this.loanForm.controls.customerId.markAsTouched();
+    this.customerSearchControl.setValue('', { emitEvent: false });
+    this.filterCustomers('');
+    this.cdr.markForCheck();
+  }
+
+  selectQuickAmount(amount: number): void {
+    this.loanForm.controls.loanAmount.setValue(amount);
+    this.loanForm.controls.loanAmount.markAsDirty();
   }
 
   private applyCompanyDefaults(): void {
@@ -175,8 +268,14 @@ export class LoanCreateComponent implements OnInit {
       .subscribe({
         next: async (response) => {
           this.customers = await parseBlobJson<Customer[]>(response.body, []);
+          this.filterCustomers(this.customerSearchControl.value);
           if (this.data?.customerId) {
-            this.loanForm.patchValue({ customerId: this.data.customerId });
+            const match = this.customers.find(c => c.customerId === this.data?.customerId);
+            if (match) {
+              this.selectCustomer(match);
+            } else {
+              this.loanForm.patchValue({ customerId: this.data.customerId });
+            }
           }
           this.cdr.markForCheck();
         },
@@ -204,6 +303,14 @@ export class LoanCreateComponent implements OnInit {
       this.totalPayable = principal + this.interestAmount;
     }
     this.dailyDueAmount = Math.round((this.totalPayable / tenure) * 100) / 100;
+
+    if (this.totalPayable > 0) {
+      this.interestSharePct = Math.min(100, Math.max(0, Math.round((this.interestAmount / this.totalPayable) * 100)));
+      this.principalSharePct = 100 - this.interestSharePct;
+    } else {
+      this.principalSharePct = 100;
+      this.interestSharePct = 0;
+    }
 
     const startDateStr = this.toLocalDateString(raw.startDate);
     if (startDateStr) {

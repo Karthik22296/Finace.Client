@@ -1,81 +1,148 @@
-<h2 mat-dialog-title>Create Loan</h2>
+<div class="loan-dialog-header">
+  <span class="header-badge" aria-hidden="true">
+    <mat-icon>payments</mat-icon>
+  </span>
+  <div>
+    <h2 mat-dialog-title class="loan-title">Create New Loan</h2>
+    <p class="loan-subtitle">Search customer, pick loan terms, and review daily repayment</p>
+  </div>
+</div>
 
-<mat-dialog-content>
-  <div class="form-container">
-    <form [formGroup]="loanForm" (ngSubmit)="onSubmit()" class="loan-form">
-      <div class="form-row">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Customer</mat-label>
-          <mat-select formControlName="customerId" placeholder="Select Customer">
-            @for (customer of customers; track customer.customerId) {
-              <mat-option [value]="customer.customerId">
-                {{ customer.fullName }} (#{{ customer.customerId }})
-              </mat-option>
-            }
-          </mat-select>
-          @if (loanForm.get('customerId')?.hasError('required')) {
-            <mat-error>Customer is required</mat-error>
+<mat-dialog-content class="loan-dialog-content">
+  <form [formGroup]="loanForm" (ngSubmit)="onSubmit()" class="loan-grid">
+    <!-- Left Column: Customer & Terms -->
+    <div class="loan-form-col">
+      <div class="field-group">
+        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+          <mat-label>Search Customer</mat-label>
+          <mat-icon matPrefix class="search-prefix">search</mat-icon>
+          <input
+            matInput
+            type="text"
+            [formControl]="customerSearchControl"
+            [matAutocomplete]="customerAuto"
+            placeholder="Search by name, ID, or mobile..."
+            aria-label="Search customer"
+          />
+          @if (customerSearchControl.value) {
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              aria-label="Clear selected customer"
+              (click)="clearCustomer()">
+              <mat-icon>close</mat-icon>
+            </button>
           }
+          <mat-autocomplete
+            #customerAuto="matAutocomplete"
+            (optionSelected)="onCustomerSelected($event)">
+            @for (customer of filteredCustomers; track customer.customerId) {
+              <mat-option [value]="customer">
+                <div class="cust-option">
+                  <span class="cust-option-name">{{ customer.fullName }}</span>
+                  <span class="cust-option-meta tabular-nums">
+                    {{ formatCustomerCode(customer.customerId) }}
+                    @if (customer.mobileNumber) {
+                      · {{ customer.mobileNumber }}
+                    }
+                  </span>
+                </div>
+              </mat-option>
+            } @empty {
+              <mat-option disabled>No matching customers found</mat-option>
+            }
+          </mat-autocomplete>
         </mat-form-field>
+
+        @if (selectedCustomer) {
+          <div class="selected-customer-card">
+            <span class="cust-avatar" aria-hidden="true">{{ getInitials(selectedCustomer.fullName) }}</span>
+            <div class="cust-info">
+              <strong class="cust-name">{{ selectedCustomer.fullName }}</strong>
+              <span class="cust-meta tabular-nums">
+                {{ formatCustomerCode(selectedCustomer.customerId) }}
+                @if (selectedCustomer.mobileNumber) {
+                  · {{ selectedCustomer.mobileNumber }}
+                }
+              </span>
+            </div>
+            <button
+              mat-icon-button
+              type="button"
+              class="cust-clear-btn"
+              aria-label="Change customer"
+              title="Change customer"
+              (click)="clearCustomer()">
+              <mat-icon>edit</mat-icon>
+            </button>
+          </div>
+        } @else if (loanForm.controls.customerId.touched && loanForm.controls.customerId.hasError('required')) {
+          <p class="inline-error">Please select an active customer from the search results.</p>
+        }
       </div>
 
-      <div class="form-row split-row">
-        <mat-form-field appearance="outline" class="half-width">
+      <div class="field-pair">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Loan Number</mat-label>
-          <input matInput formControlName="loanNumber" placeholder="e.g. LN-001">
+          <input matInput formControlName="loanNumber" class="tabular-nums" placeholder="e.g. LN-1001" />
           @if (loanForm.get('loanNumber')?.hasError('required')) {
             <mat-error>Required</mat-error>
           }
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="half-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Start Date</mat-label>
           <input
             matInput
             [matDatepicker]="startDatePicker"
             formControlName="startDate"
+            class="tabular-nums"
             readonly
             (click)="startDatePicker.open()"
-            (keydown.enter)="startDatePicker.open()"
+            (keydown.enter)="$event.preventDefault(); startDatePicker.open()"
             (keydown.space)="$event.preventDefault(); startDatePicker.open()"
           />
           <mat-datepicker-toggle matIconSuffix [for]="startDatePicker"></mat-datepicker-toggle>
           <mat-datepicker #startDatePicker></mat-datepicker>
-          @if (loanForm.get('startDate')?.hasError('required')) {
-            <mat-error>Required</mat-error>
-          }
         </mat-form-field>
       </div>
 
-      <div class="form-row split-row">
-        <mat-form-field appearance="outline" class="half-width">
+      <div class="quick-amounts" aria-label="Quick loan amounts">
+        <span class="quick-label">Quick pick</span>
+        <div class="quick-chips">
+          @for (amt of quickAmounts; track amt) {
+            <button
+              type="button"
+              class="amount-chip tabular-nums"
+              [class.amount-chip--active]="loanForm.controls.loanAmount.value === amt"
+              (click)="selectQuickAmount(amt)">
+              ₹{{ amt | number:'1.0-0' }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="field-pair">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Principal Amount (₹)</mat-label>
-          <input matInput type="number" formControlName="loanAmount" placeholder="e.g. 10000">
-          @if (loanForm.get('loanAmount')?.hasError('required')) {
-            <mat-error>Required</mat-error>
-          }
+          <input matInput type="number" formControlName="loanAmount" class="tabular-nums" placeholder="10000" />
           @if (loanForm.get('loanAmount')?.hasError('min')) {
-            <mat-error>Min amount is 100</mat-error>
+            <mat-error>Min amount is ₹100</mat-error>
           }
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="half-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Tenure (Days)</mat-label>
-          <input matInput type="number" formControlName="tenureDays" placeholder="100">
-          @if (loanForm.get('tenureDays')?.hasError('required')) {
-            <mat-error>Required</mat-error>
-          }
+          <input matInput type="number" formControlName="tenureDays" class="tabular-nums" placeholder="100" />
           @if (loanForm.get('tenureDays')?.hasError('min')) {
-            <mat-error>Min tenure is 1 day</mat-error>
-          }
-          @if (loanForm.get('tenureDays')?.hasError('max')) {
-            <mat-error>Max tenure is 3650 days</mat-error>
+            <mat-error>Min 1 day</mat-error>
           }
         </mat-form-field>
       </div>
 
-      <div class="form-row split-row">
-        <mat-form-field appearance="outline" class="half-width">
+      <div class="field-pair">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Interest Mode</mat-label>
           <mat-select formControlName="interestMode">
             @for (mode of availableModes; track mode.value) {
@@ -84,59 +151,84 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="half-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Interest Rate (%)</mat-label>
-          <input matInput type="number" step="0.25" formControlName="interestRate" placeholder="5">
-          @if (loanForm.get('interestRate')?.hasError('required')) {
-            <mat-error>Required</mat-error>
-          }
+          <input matInput type="number" step="0.25" formControlName="interestRate" class="tabular-nums" placeholder="5" />
           @if (loanForm.get('interestRate')?.hasError('min')) {
-            <mat-error>Min rate is {{ minInterestRate }}%</mat-error>
+            <mat-error>Min {{ minInterestRate }}%</mat-error>
           }
           @if (loanForm.get('interestRate')?.hasError('max')) {
-            <mat-error>Max rate is {{ maxInterestRate }}%</mat-error>
+            <mat-error>Max {{ maxInterestRate }}%</mat-error>
           }
         </mat-form-field>
       </div>
+    </div>
 
-      <div class="calculation-panel">
-        <div class="calc-header">Repayment Summary</div>
-        <div class="calc-body">
-          <div class="calc-row">
-            <span class="calc-label">Cash Disbursed</span>
-            <strong class="calc-value">{{ disbursedAmount | currency:'INR':'symbol':'1.2-2' }}</strong>
-          </div>
-          <div class="calc-row">
-            <span class="calc-label">Interest ({{ loanForm.controls.interestRate.value }}%)</span>
-            <strong class="calc-value">{{ interestAmount | currency:'INR':'symbol':'1.2-2' }}</strong>
-          </div>
-          <div class="calc-row">
-            <span class="calc-label">Total Payable ({{ loanForm.controls.tenureDays.value }} Days)</span>
-            <strong class="calc-value">{{ totalPayable | currency:'INR':'symbol':'1.2-2' }}</strong>
-          </div>
-          @if (expectedEndDate) {
-            <div class="calc-row">
-              <span class="calc-label">Expected End Date</span>
-              <strong class="calc-value">{{ expectedEndDate | date:'mediumDate' }}</strong>
-            </div>
-          }
+    <!-- Right Column: Live Repayment Summary -->
+    <aside class="summary-card" aria-label="Repayment Summary">
+      <div class="summary-hero">
+        <span class="hero-label">Expected Daily Due</span>
+        <strong class="hero-value tabular-nums">
+          {{ dailyDueAmount | currency:'INR':'symbol':'1.2-2' }}
+          <span class="hero-unit">/ day</span>
+        </strong>
+      </div>
+
+      <div class="split-bar-wrap">
+        <div class="split-bar" aria-hidden="true">
+          <span class="split-principal" [style.width.%]="principalSharePct"></span>
+          <span class="split-interest" [style.width.%]="interestSharePct"></span>
         </div>
-        <div class="calc-row highlight">
-          <span class="calc-label-strong">Expected Daily Due</span>
-          <strong class="daily-due">{{ dailyDueAmount | currency:'INR':'symbol':'1.2-2' }} <span class="daily-unit">/ day</span></strong>
+        <div class="split-legend">
+          <span><i class="dot dot--principal"></i>Principal {{ principalSharePct }}%</span>
+          <span><i class="dot dot--interest"></i>Interest {{ interestSharePct }}%</span>
         </div>
       </div>
-    </form>
-  </div>
+
+      <div class="summary-rows">
+        <div class="summary-row">
+          <span>Cash Disbursed</span>
+          <strong class="tabular-nums">{{ disbursedAmount | currency:'INR':'symbol':'1.2-2' }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Interest ({{ loanForm.controls.interestRate.value }}%)</span>
+          <strong class="tabular-nums">{{ interestAmount | currency:'INR':'symbol':'1.2-2' }}</strong>
+        </div>
+        <div class="summary-row summary-row--total">
+          <span>Total Payable</span>
+          <strong class="tabular-nums">{{ totalPayable | currency:'INR':'symbol':'1.2-2' }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Tenure</span>
+          <strong class="tabular-nums">{{ loanForm.controls.tenureDays.value }} days</strong>
+        </div>
+        @if (expectedEndDate) {
+          <div class="summary-row">
+            <span>Expected End Date</span>
+            <strong class="tabular-nums">{{ expectedEndDate | date:'mediumDate' }}</strong>
+          </div>
+        }
+      </div>
+
+      <p class="policy-note">
+        <mat-icon aria-hidden="true">info_outline</mat-icon>
+        @if (loanForm.controls.interestMode.value === 'UpfrontDeduction') {
+          <span>Upfront mode deducts interest before disbursing cash to the customer.</span>
+        } @else {
+          <span>Add-on mode disburses full principal and adds interest to total payable.</span>
+        }
+      </p>
+    </aside>
+  </form>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end">
+<mat-dialog-actions align="end" class="loan-dialog-actions">
   <button mat-button type="button" (click)="onCancel()" [disabled]="isLoading">Cancel</button>
-  <button mat-flat-button color="primary" (click)="onSubmit()" [disabled]="loanForm.invalid || isLoading" class="action-button-with-spinner">
+  <button mat-flat-button color="primary" type="button" (click)="onSubmit()" [disabled]="loanForm.invalid || isLoading" class="action-button-with-spinner">
     @if (isLoading) {
       <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
     } @else {
-      <mat-icon>monetization_on</mat-icon>
+      <mat-icon>check_circle</mat-icon>
     }
     <span>{{ isLoading ? 'Creating...' : 'Create Loan' }}</span>
   </button>
