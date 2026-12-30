@@ -65,6 +65,7 @@
               </div>
               <div class="vtable-th vtable-th--center" role="columnheader" [appVtableColHeader]="colLayout" colKey="actions">
                 <span class="visually-hidden">Actions</span>
+                <app-vtable-col-settings-menu [layout]="colLayout" />
               </div>
             </div>
 
@@ -196,7 +197,7 @@
                       [matMenuTriggerFor]="menu"
                       [disabled]="row.isActionPending || (!row.isPending && !row.isVerified && !row.canReverse)"
                       [attr.aria-label]="'Actions for ' + row.customerName">
-                      <mat-icon>more_vert</mat-icon>
+                      <mat-icon>menu</mat-icon>
                     </button>
                     <mat-menu #menu="matMenu">
                       @if (row.isPending) {

@@ -28,6 +28,7 @@ import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { Customer } from '../../../../api/models/customer';
 import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
@@ -146,6 +147,7 @@ function formatCreatedDate(value?: string): { label: string; timestamp: number }
     MatDialogModule,
     MatMenuModule,
     PageBreadcrumbComponent,
+    VtableColSettingsMenuComponent,
     VtableColHeaderDirective
   ],
   templateUrl: './customers-list.component.html',

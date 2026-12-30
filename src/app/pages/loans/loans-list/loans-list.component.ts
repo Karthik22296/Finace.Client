@@ -25,6 +25,7 @@ import { TableColumnDef, TableLayoutService } from '../../../core/services/table
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
@@ -147,6 +148,7 @@ function resolveLoanStatus(loan: LoanApiRecord): { label: string; tone: LoanStat
     MatDialogModule,
     MatMenuModule,
     PageBreadcrumbComponent,
+    VtableColSettingsMenuComponent,
     VtableColHeaderDirective
   ],
   templateUrl: './loans-list.component.html',

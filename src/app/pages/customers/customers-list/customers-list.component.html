@@ -107,7 +107,9 @@
                 <span class="vtable-sort-glyph" aria-hidden="true"></span>
               </button>
             </div>
-            <div class="vtable-th vtable-th--center" role="columnheader" aria-label="Actions" [appVtableColHeader]="colLayout" colKey="actions"></div>
+            <div class="vtable-th vtable-th--center" role="columnheader" [appVtableColHeader]="colLayout" colKey="actions">
+              <app-vtable-col-settings-menu [layout]="colLayout" />
+            </div>
           </div>
 
           <div class="vtable-filter-row" role="row">
@@ -203,7 +205,7 @@
                   (menuOpened)="onMenuOpened(row)"
                   (menuClosed)="onMenuClosed()"
                   [attr.aria-label]="'Actions for ' + row.fullName">
-                  <mat-icon>more_vert</mat-icon>
+                  <mat-icon>menu</mat-icon>
                 </button>
                 <mat-menu #rowMenu="matMenu">
                   <button mat-menu-item type="button" (click)="openCustomerDrawer(row.customerId)">

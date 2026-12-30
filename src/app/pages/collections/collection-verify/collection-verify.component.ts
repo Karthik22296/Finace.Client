@@ -41,6 +41,7 @@ import { TableLayoutController } from '../../../shared/utils/table-layout-contro
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 
 const COLLECTION_VERIFY_COLUMNS: readonly TableColumnDef[] = [
   { key: 'index', defaultWidth: 48, fixed: true },
@@ -109,6 +110,7 @@ export interface CollectionVerifyRow {
     CommonModule,
     ScrollingModule,
     PageBreadcrumbComponent,
+    VtableColSettingsMenuComponent,
     MatAutocompleteModule,
     MatButtonModule,
     MatDatepickerModule,
