@@ -1,0 +1,171 @@
+<div class="branding-panel">
+  <form [formGroup]="form" (ngSubmit)="saveBranding()" class="branding-form">
+    <section class="branding-section">
+      <div class="section-header">
+        <h3>Company Logo &amp; Identity</h3>
+        <p class="hint-text">Displayed on the Login screen, top header bar, and branded views.</p>
+      </div>
+
+      <div class="logo-uploader">
+        <div class="logo-preview-box">
+          @if (previewLogo(); as logo) {
+            <img [src]="logo" alt="Company logo preview" class="logo-preview-img" />
+          } @else {
+            <div class="logo-placeholder">
+              <mat-icon aria-hidden="true">account_balance</mat-icon>
+              <span>No logo</span>
+            </div>
+          }
+        </div>
+
+        <div class="logo-controls">
+          <div class="logo-buttons">
+            <button mat-stroked-button type="button" (click)="logoFileInput.click()">
+              <mat-icon aria-hidden="true">upload</mat-icon>
+              Upload Logo
+            </button>
+            <label for="company-logo-file-input" class="sr-only">Upload company logo image</label>
+            <input
+              #logoFileInput
+              id="company-logo-file-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              hidden
+              (change)="onLogoFileSelected($event)" />
+            @if (previewLogo()) {
+              <button mat-button type="button" color="warn" (click)="removeLogo()">
+                <mat-icon aria-hidden="true">delete_outline</mat-icon>
+                Remove
+              </button>
+            }
+          </div>
+          <span class="logo-hint">PNG, JPG, WebP, or SVG · Max 1.5 MB. Transparent or white background recommended.</span>
+
+          <mat-form-field appearance="outline" class="field-no-subscript full-width">
+            <mat-label>Or Logo Image URL</mat-label>
+            <input matInput formControlName="logoUrl" placeholder="https://..." (blur)="onLogoUrlBlur()" />
+          </mat-form-field>
+
+          @if (uploadError()) {
+            <p class="upload-error" role="alert">{{ uploadError() }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Brand Display Name</mat-label>
+          <input matInput formControlName="companyName" placeholder="e.g. Karpagam Finance" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Tagline / Slogan</mat-label>
+          <input matInput formControlName="tagline" placeholder="e.g. Empowering Dreams. Enriching Lives." />
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="branding-section">
+      <div class="section-header">
+        <h3>Theme Presets</h3>
+        <p class="hint-text">Pick a ready-made palette or customize individual colors below.</p>
+      </div>
+
+      <div class="preset-grid">
+        @for (preset of presets; track preset.id) {
+          <button
+            type="button"
+            class="preset-card"
+            [class.preset-card--active]="selectedPresetId() === preset.id"
+            (click)="onPresetClick(preset)">
+            <div class="preset-swatches" aria-hidden="true">
+              <span class="swatch" [style.background]="preset.primaryColor"></span>
+              <span class="swatch" [style.background]="preset.accentColor"></span>
+              <span class="swatch" [style.background]="preset.goldColor"></span>
+            </div>
+            <span class="preset-name">{{ preset.name }}</span>
+            <span class="preset-desc">{{ preset.description }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="color-row">
+        <div class="color-field">
+          <input
+            type="color"
+            class="color-picker"
+            [value]="form.controls.primaryColor.value"
+            (input)="onColorInput('primaryColor', $event)"
+            aria-label="Primary brand color picker" />
+          <mat-form-field appearance="outline" class="field-no-subscript color-hex">
+            <mat-label>Primary Color</mat-label>
+            <input matInput formControlName="primaryColor" class="tabular-nums" placeholder="#0b2545" />
+          </mat-form-field>
+        </div>
+
+        <div class="color-field">
+          <input
+            type="color"
+            class="color-picker"
+            [value]="form.controls.accentColor.value"
+            (input)="onColorInput('accentColor', $event)"
+            aria-label="Accent color picker" />
+          <mat-form-field appearance="outline" class="field-no-subscript color-hex">
+            <mat-label>Accent Color</mat-label>
+            <input matInput formControlName="accentColor" class="tabular-nums" placeholder="#2e7d32" />
+          </mat-form-field>
+        </div>
+
+        <div class="color-field">
+          <input
+            type="color"
+            class="color-picker"
+            [value]="form.controls.goldColor.value"
+            (input)="onColorInput('goldColor', $event)"
+            aria-label="Highlight color picker" />
+          <mat-form-field appearance="outline" class="field-no-subscript color-hex">
+            <mat-label>Highlight / Gold</mat-label>
+            <input matInput formControlName="goldColor" class="tabular-nums" placeholder="#c59b27" />
+          </mat-form-field>
+        </div>
+      </div>
+    </section>
+
+    <section class="branding-section">
+      <div class="section-header">
+        <h3>Live Preview</h3>
+        <p class="hint-text">Preview of how your brand appears on the header bar and sign-in screen.</p>
+      </div>
+
+      <div class="preview-shell" [style.--preview-primary]="previewPrimary()" [style.--preview-accent]="previewAccent()" [style.--preview-gold]="previewGold()">
+        <div class="preview-hero">
+          @if (previewLogo(); as logo) {
+            <img [src]="logo" alt="Preview logo" class="preview-logo" />
+          } @else {
+            <div class="preview-fallback-mark">
+              <mat-icon aria-hidden="true">account_balance</mat-icon>
+            </div>
+          }
+          <strong class="preview-brand-name">{{ previewCompanyName() }}</strong>
+          @if (previewTagline()) {
+            <span class="preview-tagline">{{ previewTagline() }}</span>
+          }
+        </div>
+        <div class="preview-actions">
+          <span class="preview-signin-btn">Sign In</span>
+          <span class="preview-accent-pill">Active</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="form-actions">
+      <button mat-stroked-button type="button" (click)="resetBranding()">
+        <mat-icon aria-hidden="true">restart_alt</mat-icon>
+        Reset to Default
+      </button>
+      <button mat-flat-button color="primary" type="submit">
+        <mat-icon aria-hidden="true">palette</mat-icon>
+        Save Branding &amp; Theme
+      </button>
+    </div>
+  </form>
+</div>

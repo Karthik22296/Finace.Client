@@ -48,6 +48,7 @@ import { userUploadProfilePhoto } from '../../../api/fn/user/user-upload-profile
 import { GlobalSearchResultDto, NotificationDto, UserResponse } from '../../../api/models';
 import { AuthService } from '../../core/services/auth.service';
 import { CompanyConfigService } from '../../core/services/company-config.service';
+import { CompanyBrandingService } from '../../core/services/company-branding.service';
 import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import {
   CONFIGURE_COMPANY_ROLES,
@@ -104,9 +105,16 @@ export class HeaderComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   readonly authService = inject(AuthService);
   readonly companyConfig = inject(CompanyConfigService);
+  readonly brandingService = inject(CompanyBrandingService);
   private readonly entityDrawer = inject(EntityDrawerService);
 
-  readonly companyName = computed(() => this.companyConfig.settings()?.companyName?.trim() || 'Daily Finance');
+  readonly companyLogo = computed(() => this.brandingService.branding().logoDataUrl);
+  readonly companyName = computed(
+    () =>
+      this.brandingService.branding().companyName.trim() ||
+      this.companyConfig.settings()?.companyName?.trim() ||
+      'Daily Finance'
+  );
 
   get canConfigureCompany(): boolean {
     return this.authService.hasAnyRole(CONFIGURE_COMPANY_ROLES);

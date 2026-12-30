@@ -10,6 +10,7 @@ import { ApiConfiguration } from '../../../api/api-configuration';
 import { AuthService } from '../../core/services/auth.service';
 import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import { CompanyConfigService } from '../../core/services/company-config.service';
+import { CompanyBrandingService } from '../../core/services/company-branding.service';
 import { BroadcastNotificationDialogComponent } from './broadcast-notification-dialog.component';
 import { HeaderComponent } from './header.component';
 
@@ -496,6 +497,20 @@ describe('HeaderComponent', () => {
 
     expect(component.isChangingPassword()).toBeFalse();
     expect(component.passwordError()).toBe('Incorrect password.');
+  });
+
+  it('prefers configured branding logo and name over fallback company settings', () => {
+    const branding = TestBed.inject(CompanyBrandingService);
+    branding.resetBranding();
+    expect(component.companyLogo()).toBeNull();
+
+    branding.saveBranding({
+      companyName: 'Karpagam Finance',
+      logoDataUrl: 'https://cdn.example.com/logo.png'
+    });
+    expect(component.companyLogo()).toBe('https://cdn.example.com/logo.png');
+    expect(component.companyName()).toBe('Karpagam Finance');
+    branding.resetBranding();
   });
 
 });

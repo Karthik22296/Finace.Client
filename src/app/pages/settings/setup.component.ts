@@ -29,6 +29,7 @@ import { LicenseSettingsComponent } from './license-settings/license-settings.co
 import { HolidaysSettingsComponent } from './holidays-settings/holidays-settings.component';
 import { BranchesSettingsComponent } from './branches-settings/branches-settings.component';
 import { UsersSettingsComponent } from './users-settings/users-settings.component';
+import { BrandingSettingsComponent } from './branding-settings/branding-settings.component';
 
 const FIELD_LABELS: Record<string, string> = {
   companyName: 'Company Name',
@@ -74,7 +75,8 @@ const FIELD_LABELS: Record<string, string> = {
     LicenseSettingsComponent,
     HolidaysSettingsComponent,
     BranchesSettingsComponent,
-    UsersSettingsComponent
+    UsersSettingsComponent,
+    BrandingSettingsComponent
   ],
   templateUrl: './setup.component.html',
   styleUrl: './setup.component.css',
