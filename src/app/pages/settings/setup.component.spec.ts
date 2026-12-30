@@ -1,8 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { ApiConfiguration } from '../../../api/api-configuration';
 import { ActiveConfigResponse, CompanyConfigService } from '../../core/services/company-config.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SetupComponent } from './setup.component';
@@ -86,7 +89,8 @@ describe('SetupComponent', () => {
       ['loadActiveConfig', 'updateSettings', 'updateCustomerFields'],
       {
         loading: signal(false),
-        error: signal<string | null>(null)
+        error: signal<string | null>(null),
+        settings: signal(mockConfig.settings)
       }
     );
     configSpy.loadActiveConfig.and.returnValue(of(mockConfig));
@@ -98,7 +102,10 @@ describe('SetupComponent', () => {
     await TestBed.configureTestingModule({
       imports: [SetupComponent, NoopAnimationsModule],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
+        { provide: ApiConfiguration, useValue: { rootUrl: 'https://api.example.test' } },
         { provide: CompanyConfigService, useValue: configSpy },
         { provide: ToastService, useValue: toastSpy }
       ]

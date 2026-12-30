@@ -1,0 +1,119 @@
+<div class="license-panel">
+  @if (loading()) {
+    <div class="license-state">
+      <mat-spinner diameter="28"></mat-spinner>
+      <p class="hint-text">Loading license status…</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="license-state" role="alert">
+      <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>
+      <p class="license-error-text">{{ loadError() }}</p>
+      <button mat-stroked-button color="primary" type="button" (click)="loadLicense()">Retry</button>
+    </div>
+  } @else {
+    @if (license(); as lic) {
+      <section class="license-summary" aria-label="Current license details">
+        <div class="license-summary-header">
+          <div>
+            <h3 class="section-heading">Current License</h3>
+            <p class="hint-text">{{ lic.instituteName }}</p>
+          </div>
+          <span [class]="statusPillClass()">{{ statusLabel() }}</span>
+        </div>
+
+        <div class="license-meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">License Key</span>
+            <span class="meta-value tabular-nums">{{ lic.licenseKey }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Valid From</span>
+            <span class="meta-value tabular-nums">{{ lic.startDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Expiry Date</span>
+            <span class="meta-value tabular-nums">{{ lic.expiryDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Days Remaining</span>
+            <span class="meta-value tabular-nums" [class.text-danger]="lic.daysRemaining < 0">
+              {{ lic.daysRemaining < 0 ? 0 : lic.daysRemaining }}
+            </span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Max Users</span>
+            <span class="meta-value tabular-nums">{{ lic.maxUsers }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Max Branches</span>
+            <span class="meta-value tabular-nums">{{ lic.maxBranches }}</span>
+          </div>
+        </div>
+      </section>
+
+      <form [formGroup]="renewForm" (ngSubmit)="renewLicense()" class="license-section">
+        <h3 class="section-heading">Renew License</h3>
+        <div class="grid-2">
+          <mat-form-field appearance="outline" class="field-no-subscript">
+            <mat-label>New License Key</mat-label>
+            <input matInput formControlName="newLicenseKey" placeholder="e.g. FIN-2028-XXXX" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="field-no-subscript">
+            <mat-label>New Expiry Date</mat-label>
+            <input matInput type="date" formControlName="newExpiryDate" class="tabular-nums" />
+          </mat-form-field>
+        </div>
+        <div class="form-actions">
+          <button mat-stroked-button color="primary" type="submit" [disabled]="savingRenew()">
+            <mat-icon>autorenew</mat-icon>
+            Renew License
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="license-alert" role="status">
+        <span class="icon-badge icon-badge--sm icon-badge--amber" aria-hidden="true"><mat-icon>warning_amber</mat-icon></span>
+        <div>
+          <strong>No license configured</strong>
+          <p class="hint-text">Collection entries are in read-only mode until an active license is activated below.</p>
+        </div>
+      </div>
+    }
+
+    <form [formGroup]="activateForm" (ngSubmit)="activateLicense()" class="license-section">
+      <h3 class="section-heading">{{ license() ? 'Replace / Activate New License' : 'Activate License' }}</h3>
+      <div class="grid-2">
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Institute Name</mat-label>
+          <input matInput formControlName="instituteName" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>License Key</mat-label>
+          <input matInput formControlName="licenseKey" placeholder="e.g. FIN-2027-XXXX" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Start Date</mat-label>
+          <input matInput type="date" formControlName="startDate" class="tabular-nums" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Expiry Date</mat-label>
+          <input matInput type="date" formControlName="expiryDate" class="tabular-nums" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Max Users</mat-label>
+          <input matInput type="number" min="1" formControlName="maxUsers" class="tabular-nums" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Max Branches</mat-label>
+          <input matInput type="number" min="1" formControlName="maxBranches" class="tabular-nums" />
+        </mat-form-field>
+      </div>
+      <div class="form-actions">
+        <button mat-flat-button color="primary" type="submit" [disabled]="savingActivate()">
+          <mat-icon>verified_user</mat-icon>
+          Activate License
+        </button>
+      </div>
+    </form>
+  }
+</div>
