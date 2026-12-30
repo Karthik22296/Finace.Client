@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,6 +24,8 @@ import {
   UpdateCompanySettingsRequest
 } from '../../core/services/company-config.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
+import { SUPER_ADMIN_ONLY_ROLES } from '../../core/constants/roles';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
 import { LicenseSettingsComponent } from './license-settings/license-settings.component';
 import { HolidaysSettingsComponent } from './holidays-settings/holidays-settings.component';
@@ -85,8 +87,11 @@ const FIELD_LABELS: Record<string, string> = {
 export class SetupComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly configService = inject(CompanyConfigService);
+  private readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly isSuperAdmin = computed(() => this.authService.hasAnyRole(SUPER_ADMIN_ONLY_ROLES));
 
   readonly loading = this.configService.loading;
   readonly loadError = this.configService.error;

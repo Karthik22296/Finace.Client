@@ -5,6 +5,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { UserResponse } from '../../../../api/models/user-response';
 import { ToastService } from '../../../core/services/toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { UsersSettingsComponent } from './users-settings.component';
 
 function jsonBlob(payload: unknown): Blob {
@@ -13,13 +14,14 @@ function jsonBlob(payload: unknown): Blob {
 
 async function flushAsync(): Promise<void> {
   await Promise.resolve();
-  await new Promise(resolve => setTimeout(resolve, 10));
+  await new Promise(resolve => setTimeout(resolve, 60));
 }
 
 describe('UsersSettingsComponent', () => {
   const rootUrl = 'https://api.example.test';
   let http: HttpTestingController;
   let toast: jasmine.SpyObj<ToastService>;
+  let authSpy: jasmine.SpyObj<AuthService>;
   let component: UsersSettingsComponent;
   let fixture: ReturnType<typeof TestBed.createComponent<UsersSettingsComponent>>;
 
@@ -55,6 +57,8 @@ describe('UsersSettingsComponent', () => {
 
   beforeEach(async () => {
     toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
+    authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['hasAnyRole']);
+    authSpy.hasAnyRole.and.returnValue(true);
 
     await TestBed.configureTestingModule({
       imports: [UsersSettingsComponent, NoopAnimationsModule],
@@ -62,6 +66,7 @@ describe('UsersSettingsComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ApiConfiguration, useValue: { rootUrl } },
+        { provide: AuthService, useValue: authSpy },
         { provide: ToastService, useValue: toast }
       ]
     }).compileComponents();
@@ -194,5 +199,24 @@ describe('UsersSettingsComponent', () => {
     expect(component.users()[1].isActive).toBeFalse();
     expect(component.confirmingDeactivateId()).toBeNull();
     expect(toast.success).toHaveBeenCalledWith('Staff account "Arun Kumar" deactivated.');
+  });
+
+  it('restricts role options and hides privileged accounts for non-SuperAdmin owners', () => {
+    authSpy.hasAnyRole.and.returnValue(false);
+    const ownerFixture = TestBed.createComponent(UsersSettingsComponent);
+    const ownerComponent = ownerFixture.componentInstance;
+
+    expect(ownerComponent.isSuperAdmin()).toBeFalse();
+    expect(ownerComponent.roleOptions().map(r => r.value)).toEqual(['Manager', 'Agent']);
+
+    ownerComponent.users.set([
+      { id: 'sa', fullName: 'SA', email: 'sa@test.com', roles: ['SuperAdmin'], isActive: true },
+      { id: 'adm', fullName: 'Adm', email: 'adm@test.com', roles: ['Admin'], isActive: true },
+      { id: 'own', fullName: 'Own', email: 'own@test.com', roles: ['Owner'], isActive: true },
+      { id: 'mgr', fullName: 'Mgr', email: 'mgr@test.com', roles: ['Manager'], isActive: true },
+      { id: 'agt', fullName: 'Agt', email: 'agt@test.com', roles: ['Agent'], isActive: true }
+    ]);
+
+    expect(ownerComponent.staffRows().map(r => r.id)).toEqual(['mgr', 'agt']);
   });
 });

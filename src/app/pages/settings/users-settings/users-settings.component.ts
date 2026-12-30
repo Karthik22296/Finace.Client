@@ -18,7 +18,13 @@ import { userDeactivate } from '../../../../api/fn/user/user-deactivate';
 import { userGetAll } from '../../../../api/fn/user/user-get-all';
 import { userUpdate } from '../../../../api/fn/user/user-update';
 import { UserResponse } from '../../../../api/models/user-response';
-import { STAFF_ROLES, formatRoleLabel } from '../../../core/constants/roles';
+import {
+  OWNER_MANAGEABLE_ROLES,
+  STAFF_ROLES,
+  SUPER_ADMIN_ONLY_ROLES,
+  formatRoleLabel
+} from '../../../core/constants/roles';
+import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 
@@ -94,16 +100,24 @@ export class UsersSettingsComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfiguration);
   private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly roleOptions: readonly RoleOption[] = [
-    { value: STAFF_ROLES.SuperAdmin, label: formatRoleLabel(STAFF_ROLES.SuperAdmin) },
-    { value: STAFF_ROLES.Owner, label: formatRoleLabel(STAFF_ROLES.Owner) },
-    { value: STAFF_ROLES.Manager, label: formatRoleLabel(STAFF_ROLES.Manager) },
-    { value: STAFF_ROLES.Accountant, label: formatRoleLabel(STAFF_ROLES.Accountant) },
-    { value: STAFF_ROLES.Agent, label: formatRoleLabel(STAFF_ROLES.Agent) }
-  ];
+  readonly isSuperAdmin = computed(() => this.authService.hasAnyRole(SUPER_ADMIN_ONLY_ROLES));
+
+  readonly roleOptions = computed<readonly RoleOption[]>(() => {
+    if (this.isSuperAdmin()) {
+      return [
+        { value: STAFF_ROLES.SuperAdmin, label: formatRoleLabel(STAFF_ROLES.SuperAdmin) },
+        { value: STAFF_ROLES.Owner, label: formatRoleLabel(STAFF_ROLES.Owner) },
+        { value: STAFF_ROLES.Manager, label: formatRoleLabel(STAFF_ROLES.Manager) },
+        { value: STAFF_ROLES.Accountant, label: formatRoleLabel(STAFF_ROLES.Accountant) },
+        { value: STAFF_ROLES.Agent, label: formatRoleLabel(STAFF_ROLES.Agent) }
+      ];
+    }
+    return OWNER_MANAGEABLE_ROLES.map(role => ({ value: role, label: formatRoleLabel(role) }));
+  });
 
   readonly users = signal<UserResponse[]>([]);
   readonly branches = signal<BranchOption[]>([]);
@@ -130,7 +144,14 @@ export class UsersSettingsComponent implements OnInit {
 
   readonly staffRows = computed<StaffRowView[]>(() => {
     const branchMap = this.branchNameMap();
-    return this.users().map(user => {
+    const canSeeAll = this.isSuperAdmin();
+    const privileged = new Set(['superadmin', 'owner', 'admin']);
+    return this.users()
+      .filter(user => {
+        if (canSeeAll) return true;
+        return !(user.roles ?? []).some(r => privileged.has(r.trim().toLowerCase()));
+      })
+      .map(user => {
       const primaryRole = user.roles?.[0] ?? '';
       const branchId = user.branchId ?? null;
       const branchLabel = user.branchName

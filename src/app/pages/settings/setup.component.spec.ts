@@ -8,6 +8,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { ActiveConfigResponse, CompanyConfigService } from '../../core/services/company-config.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 import { SetupComponent } from './setup.component';
 
 const mockConfig: ActiveConfigResponse = {
@@ -81,9 +82,12 @@ describe('SetupComponent', () => {
   let fixture: ComponentFixture<SetupComponent>;
   let component: SetupComponent;
   let configSpy: jasmine.SpyObj<CompanyConfigService>;
+  let authSpy: jasmine.SpyObj<AuthService>;
   let toastSpy: jasmine.SpyObj<ToastService>;
 
   beforeEach(async () => {
+    authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['hasAnyRole']);
+    authSpy.hasAnyRole.and.returnValue(true);
     configSpy = jasmine.createSpyObj<CompanyConfigService>(
       'CompanyConfigService',
       ['loadActiveConfig', 'updateSettings', 'updateCustomerFields'],
@@ -108,6 +112,7 @@ describe('SetupComponent', () => {
         provideRouter([]),
         { provide: ApiConfiguration, useValue: { rootUrl: 'https://api.example.test' } },
         { provide: CompanyConfigService, useValue: configSpy },
+        { provide: AuthService, useValue: authSpy },
         { provide: ToastService, useValue: toastSpy }
       ]
     }).compileComponents();
@@ -199,5 +204,12 @@ describe('SetupComponent', () => {
     configSpy.updateCustomerFields.and.returnValue(throwError(() => ({})));
     component.saveCustomerFields();
     expect(toastSpy.error).toHaveBeenCalledWith('Failed to save field configuration.');
+  });
+
+  it('exposes isSuperAdmin based on AuthService role check', () => {
+    expect(component.isSuperAdmin()).toBeTrue();
+    authSpy.hasAnyRole.and.returnValue(false);
+    const ownerFixture = TestBed.createComponent(SetupComponent);
+    expect(ownerFixture.componentInstance.isSuperAdmin()).toBeFalse();
   });
 });

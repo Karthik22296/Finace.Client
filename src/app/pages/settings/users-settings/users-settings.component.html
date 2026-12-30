@@ -59,7 +59,7 @@
         <mat-form-field appearance="outline" class="field-no-subscript">
           <mat-label>Role</mat-label>
           <mat-select formControlName="role">
-            @for (role of roleOptions; track role.value) {
+            @for (role of roleOptions(); track role.value) {
               <mat-option [value]="role.value">{{ role.label }}</mat-option>
             }
           </mat-select>
@@ -120,7 +120,7 @@
           <mat-label>Role</mat-label>
           <mat-select [value]="roleFilter()" (selectionChange)="onRoleFilterChange($event.value)">
             <mat-option value="all">All Roles</mat-option>
-            @for (role of roleOptions; track role.value) {
+            @for (role of roleOptions(); track role.value) {
               <mat-option [value]="role.value">{{ role.label }}</mat-option>
             }
           </mat-select>
