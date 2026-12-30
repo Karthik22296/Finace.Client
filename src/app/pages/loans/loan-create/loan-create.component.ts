@@ -62,7 +62,11 @@ export class LoanCreateComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly quickAmounts = QUICK_AMOUNT_PRESETS;
-  readonly customerSearchControl = new FormControl<string>('', { nonNullable: true });
+  readonly customerSearchControl = new FormControl<string | Customer>('', { nonNullable: true });
+  readonly displayCustomer = (value: Customer | string | null): string => {
+    if (!value) return '';
+    return typeof value === 'string' ? value : (value.fullName ?? '');
+  };
 
   isLoading = false;
   customers: Customer[] = [];
@@ -127,6 +131,7 @@ export class LoanCreateComponent implements OnInit {
     this.customerSearchControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(query => {
+        if (typeof query !== 'string') return;
         this.filterCustomers(query);
         if (this.selectedCustomer && query !== this.selectedCustomer.fullName) {
           this.selectedCustomer = null;
@@ -268,7 +273,8 @@ export class LoanCreateComponent implements OnInit {
       .subscribe({
         next: async (response) => {
           this.customers = await parseBlobJson<Customer[]>(response.body, []);
-          this.filterCustomers(this.customerSearchControl.value);
+          const currentSearch = this.customerSearchControl.value;
+          this.filterCustomers(typeof currentSearch === 'string' ? currentSearch : '');
           if (this.data?.customerId) {
             const match = this.customers.find(c => c.customerId === this.data?.customerId);
             if (match) {

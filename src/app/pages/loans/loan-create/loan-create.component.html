@@ -36,6 +36,7 @@
           }
           <mat-autocomplete
             #customerAuto="matAutocomplete"
+            [displayWith]="displayCustomer"
             (optionSelected)="onCustomerSelected($event)">
             @for (customer of filteredCustomers; track customer.customerId) {
               <mat-option [value]="customer">
@@ -105,10 +106,13 @@
           />
           <mat-datepicker-toggle matIconSuffix [for]="startDatePicker"></mat-datepicker-toggle>
           <mat-datepicker #startDatePicker></mat-datepicker>
+          @if (loanForm.get('startDate')?.hasError('required')) {
+            <mat-error>Required</mat-error>
+          }
         </mat-form-field>
       </div>
 
-      <div class="quick-amounts" aria-label="Quick loan amounts">
+      <div class="quick-amounts" role="group" aria-label="Quick loan amounts">
         <span class="quick-label">Quick pick</span>
         <div class="quick-chips">
           @for (amt of quickAmounts; track amt) {
@@ -116,6 +120,7 @@
               type="button"
               class="amount-chip tabular-nums"
               [class.amount-chip--active]="loanForm.controls.loanAmount.value === amt"
+              [attr.aria-pressed]="loanForm.controls.loanAmount.value === amt"
               (click)="selectQuickAmount(amt)">
               ₹{{ amt | number:'1.0-0' }}
             </button>
@@ -127,6 +132,9 @@
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Principal Amount (₹)</mat-label>
           <input matInput type="number" formControlName="loanAmount" class="tabular-nums" placeholder="10000" />
+          @if (loanForm.get('loanAmount')?.hasError('required')) {
+            <mat-error>Required</mat-error>
+          }
           @if (loanForm.get('loanAmount')?.hasError('min')) {
             <mat-error>Min amount is ₹100</mat-error>
           }
@@ -135,8 +143,14 @@
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Tenure (Days)</mat-label>
           <input matInput type="number" formControlName="tenureDays" class="tabular-nums" placeholder="100" />
+          @if (loanForm.get('tenureDays')?.hasError('required')) {
+            <mat-error>Required</mat-error>
+          }
           @if (loanForm.get('tenureDays')?.hasError('min')) {
             <mat-error>Min 1 day</mat-error>
+          }
+          @if (loanForm.get('tenureDays')?.hasError('max')) {
+            <mat-error>Max 3650 days</mat-error>
           }
         </mat-form-field>
       </div>
@@ -154,6 +168,9 @@
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Interest Rate (%)</mat-label>
           <input matInput type="number" step="0.25" formControlName="interestRate" class="tabular-nums" placeholder="5" />
+          @if (loanForm.get('interestRate')?.hasError('required')) {
+            <mat-error>Required</mat-error>
+          }
           @if (loanForm.get('interestRate')?.hasError('min')) {
             <mat-error>Min {{ minInterestRate }}%</mat-error>
           }

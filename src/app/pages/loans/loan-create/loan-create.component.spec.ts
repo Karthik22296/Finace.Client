@@ -191,6 +191,32 @@ describe('LoanCreateComponent', () => {
     expect(component.getInitials('Asha Kumar')).toBe('AK');
     expect(component.getInitials('Karthik')).toBe('KA');
     expect(component.getInitials('')).toBe('CU');
+
+    // displayCustomer & non-string autocomplete valueChanges guard
+    expect(component.displayCustomer(null)).toBe('');
+    expect(component.displayCustomer('typed')).toBe('typed');
+    expect(component.displayCustomer(component.customers[0])).toBe('Asha Kumar');
+
+    component.onCustomerSelected({ option: { value: component.customers[0] } } as never);
+    expect(component.selectedCustomer?.customerId).toBe(42);
+    expect(() => component.customerSearchControl.setValue(component.customers[0])).not.toThrow();
+    expect(component.selectedCustomer?.customerId).toBe(42);
+
+    // Editing search text clears selection
+    component.customerSearchControl.setValue('other');
+    expect(component.selectedCustomer).toBeNull();
+    expect(component.loanForm.controls.customerId.value).toBeNull();
+
+    // Zero total payable resets split cleanly
+    component.loanForm.controls.loanAmount.setValue(0);
+    expect(component.principalSharePct).toBe(100);
+    expect(component.interestSharePct).toBe(0);
+  });
+
+  it('preselects customer object when dialog data provides customerId', async () => {
+    await initialize({ customerId: 42 });
+    expect(component.selectedCustomer?.customerId).toBe(42);
+    expect(component.customerSearchControl.value).toBe('Asha Kumar');
   });
 
   it('submits interest mode, rate, and tenure snapshot fields to ApiConfiguration.rootUrl', async () => {
