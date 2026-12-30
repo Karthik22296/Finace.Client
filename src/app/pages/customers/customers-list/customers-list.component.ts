@@ -79,15 +79,15 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
 const DEFAULT_TYPE_OPTIONS = ['Individual', 'Self Employed', 'Business'] as const;
 
 const CUSTOMER_TABLE_COLUMNS: readonly TableColumnDef[] = [
+  { key: 'actions', defaultWidth: 52, hideable: false },
   { key: 'index', defaultWidth: 48, fixed: true },
-  { key: 'idCode', defaultWidth: 115, minWidth: 85 },
-  { key: 'fullName', defaultWidth: 220, minWidth: 130 },
-  { key: 'formattedMobile', defaultWidth: 150, minWidth: 110 },
-  { key: 'typeLabel', defaultWidth: 110, minWidth: 80 },
-  { key: 'loanStatusLabel', defaultWidth: 135, minWidth: 95 },
-  { key: 'outstanding', defaultWidth: 130, minWidth: 95 },
-  { key: 'createdAt', defaultWidth: 125, minWidth: 95 },
-  { key: 'actions', defaultWidth: 52, fixed: true }
+  { key: 'idCode', label: 'Customer ID', defaultWidth: 115, minWidth: 85 },
+  { key: 'fullName', label: 'Customer Name', defaultWidth: 220, minWidth: 130 },
+  { key: 'formattedMobile', label: 'Mobile Number', defaultWidth: 150, minWidth: 110 },
+  { key: 'typeLabel', label: 'Type', defaultWidth: 110, minWidth: 80 },
+  { key: 'loanStatusLabel', label: 'Loan Status', defaultWidth: 135, minWidth: 95 },
+  { key: 'outstanding', label: 'Outstanding', defaultWidth: 130, minWidth: 95 },
+  { key: 'createdAt', label: 'Created', defaultWidth: 125, minWidth: 95 }
 ];
 
 function isOverdueLoan(loan: Loan): boolean {

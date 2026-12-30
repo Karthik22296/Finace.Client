@@ -1,7 +1,9 @@
 import { computed, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import {
   TableColumnDef,
   TableLayoutService,
+  TableLayoutState,
   clampColumnWidth
 } from '../../core/services/table-layout.service';
 
@@ -9,31 +11,51 @@ export class TableLayoutController {
   private readonly defByKey: Map<string, TableColumnDef>;
   readonly order = signal<string[]>([]);
   readonly widths = signal<Record<string, number>>({});
+  readonly hidden = signal<string[]>([]);
   readonly draggingKey = signal<string | null>(null);
   readonly dropTargetKey = signal<string | null>(null);
   readonly isCustomized = signal<boolean>(false);
 
+  readonly toggleableColumns: readonly TableColumnDef[];
+
   readonly gridCols = computed(() => {
     const w = this.widths();
-    return this.order()
-      .map(key => {
+    const hiddenSet = new Set(this.hidden());
+    const visibleKeys = this.order().filter(key => !hiddenSet.has(key));
+
+    // Give the last visible flexible column `1fr` so the grid always fills the card width (no trailing blank strip).
+    let flexIdx = -1;
+    for (let i = visibleKeys.length - 1; i >= 0; i--) {
+      const def = this.defByKey.get(visibleKeys[i]);
+      if (def && !def.fixed && def.key !== 'actions') {
+        flexIdx = i;
+        break;
+      }
+    }
+
+    return visibleKeys
+      .map((key, idx) => {
         const def = this.defByKey.get(key);
         const px = w[key] ?? def?.defaultWidth ?? 120;
-        return `${px}px`;
+        return idx === flexIdx ? `minmax(${px}px, 1fr)` : `${px}px`;
       })
       .join(' ');
   });
 
   readonly minTableWidth = computed(() => {
     const w = this.widths();
-    const total = this.order().reduce((sum, key) => {
-      const def = this.defByKey.get(key);
-      return sum + (w[key] ?? def?.defaultWidth ?? 120);
-    }, 0);
+    const hiddenSet = new Set(this.hidden());
+    const total = this.order()
+      .filter(key => !hiddenSet.has(key))
+      .reduce((sum, key) => {
+        const def = this.defByKey.get(key);
+        return sum + (w[key] ?? def?.defaultWidth ?? 120);
+      }, 0);
     return `${total}px`;
   });
 
   private activeCleanup: (() => void) | null = null;
+  private hydrateSub: Subscription | null = null;
 
   constructor(
     private readonly tableId: string,
@@ -41,13 +63,27 @@ export class TableLayoutController {
     private readonly service: TableLayoutService
   ) {
     this.defByKey = new Map(defs.map(d => [d.key, d]));
+    this.toggleableColumns = defs.filter(d => !d.fixed && d.hideable !== false && Boolean(d.label));
+
     const loaded = this.service.load(tableId, defs);
-    this.order.set(loaded.order);
-    this.widths.set(loaded.widths);
-    this.isCustomized.set(this.computeIsCustomized(loaded.order, loaded.widths));
+    this.applyState(loaded);
+
+    this.hydrateSub = this.service.loadFromServer(tableId, defs).subscribe(remote => {
+      if (remote) {
+        this.applyState(remote);
+      }
+    });
   }
 
-  private computeIsCustomized(order: string[], widths: Record<string, number>): boolean {
+  private applyState(state: TableLayoutState): void {
+    this.order.set(state.order);
+    this.widths.set(state.widths);
+    this.hidden.set(state.hidden);
+    this.isCustomized.set(this.computeIsCustomized(state.order, state.widths, state.hidden));
+  }
+
+  private computeIsCustomized(order: string[], widths: Record<string, number>, hidden: string[]): boolean {
+    if (hidden.length > 0) return true;
     if (order.length !== this.defs.length) return true;
     for (let i = 0; i < this.defs.length; i++) {
       const def = this.defs[i];
@@ -66,6 +102,10 @@ export class TableLayoutController {
     return Boolean(this.defByKey.get(key)?.fixed);
   }
 
+  isHidden(key: string): boolean {
+    return this.hidden().includes(key);
+  }
+
   isDragging(key: string): boolean {
     return this.draggingKey() === key;
   }
@@ -75,10 +115,30 @@ export class TableLayoutController {
   }
 
   private persist(): void {
-    const order = this.order();
-    const widths = this.widths();
-    this.service.save(this.tableId, { order, widths });
-    this.isCustomized.set(this.computeIsCustomized(order, widths));
+    const state: TableLayoutState = {
+      version: 1,
+      order: this.order(),
+      widths: this.widths(),
+      hidden: this.hidden()
+    };
+    this.service.save(this.tableId, state);
+    this.isCustomized.set(this.computeIsCustomized(state.order, state.widths, state.hidden));
+  }
+
+  toggleColumn(key: string): void {
+    const def = this.defByKey.get(key);
+    if (!def || def.fixed || def.hideable === false) return;
+
+    const current = this.hidden();
+    if (current.includes(key)) {
+      this.hidden.set(current.filter(k => k !== key));
+    } else {
+      // Keep at least one toggleable column visible
+      const visibleToggleable = this.toggleableColumns.filter(d => !current.includes(d.key));
+      if (visibleToggleable.length <= 1) return;
+      this.hidden.set([...current, key]);
+    }
+    this.persist();
   }
 
   moveColumn(sourceKey: string, targetKey: string): void {
@@ -192,11 +252,13 @@ export class TableLayoutController {
     }
     this.order.set(defaultOrder);
     this.widths.set(defaultWidths);
+    this.hidden.set([]);
     this.isCustomized.set(false);
     this.service.reset(this.tableId);
   }
 
   destroy(): void {
     this.activeCleanup?.();
+    this.hydrateSub?.unsubscribe();
   }
 }

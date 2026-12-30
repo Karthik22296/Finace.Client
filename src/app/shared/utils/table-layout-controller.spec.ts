@@ -7,9 +7,9 @@ import { TableLayoutController } from './table-layout-controller';
 describe('TableLayoutController', () => {
   const defs: readonly TableColumnDef[] = [
     { key: 'index', defaultWidth: 48, fixed: true },
-    { key: 'loan', defaultWidth: 120, minWidth: 80 },
-    { key: 'customer', defaultWidth: 220, minWidth: 120 },
-    { key: 'actions', defaultWidth: 52, fixed: true }
+    { key: 'loan', label: 'Loan', defaultWidth: 120, minWidth: 80 },
+    { key: 'customer', label: 'Customer', defaultWidth: 220, minWidth: 120 },
+    { key: 'actions', defaultWidth: 52, hideable: false }
   ];
 
   let service: TableLayoutService;
@@ -32,7 +32,7 @@ describe('TableLayoutController', () => {
   });
 
   it('reorders non-fixed columns and persists per user', () => {
-    expect(controller.gridCols()).toBe('48px 120px 220px 52px');
+    expect(controller.gridCols()).toBe('48px 120px minmax(220px, 1fr) 52px');
     expect(controller.minTableWidth()).toBe('440px');
     expect(controller.isCustomized()).toBeFalse();
 
@@ -40,18 +40,36 @@ describe('TableLayoutController', () => {
     expect(controller.order()).toEqual(['index', 'customer', 'loan', 'actions']);
     expect(controller.orderOf('customer')).toBe(1);
     expect(controller.orderOf('loan')).toBe(2);
-    expect(controller.gridCols()).toBe('48px 220px 120px 52px');
+    expect(controller.gridCols()).toBe('48px 220px minmax(120px, 1fr) 52px');
     expect(controller.isCustomized()).toBeTrue();
 
-    // Fixed columns cannot move
+    // Fixed column cannot move, actions column CAN move to 1st!
     controller.moveColumn('index', 'loan');
-    controller.moveColumn('loan', 'actions');
     expect(controller.order()).toEqual(['index', 'customer', 'loan', 'actions']);
+    controller.moveColumn('actions', 'index');
+    expect(controller.order()).toEqual(['index', 'customer', 'loan', 'actions']);
+    controller.moveColumn('actions', 'customer');
+    expect(controller.order()).toEqual(['index', 'actions', 'customer', 'loan']);
 
     // Reload picks up saved state
     const reloaded = new TableLayoutController('test-table', defs, service);
-    expect(reloaded.order()).toEqual(['index', 'customer', 'loan', 'actions']);
+    expect(reloaded.order()).toEqual(['index', 'actions', 'customer', 'loan']);
     reloaded.destroy();
+  });
+
+  it('toggles column visibility while keeping at least one toggleable column visible', () => {
+    controller.toggleColumn('loan');
+    expect(controller.isHidden('loan')).toBeTrue();
+    expect(controller.gridCols()).toBe('48px minmax(220px, 1fr) 52px');
+    expect(controller.isCustomized()).toBeTrue();
+
+    // Cannot hide the last visible toggleable column
+    controller.toggleColumn('customer');
+    expect(controller.isHidden('customer')).toBeFalse();
+
+    // Re-show loan
+    controller.toggleColumn('loan');
+    expect(controller.isHidden('loan')).toBeFalse();
   });
 
   it('resizes a column via pointer events, clamps, persists, and resets', () => {

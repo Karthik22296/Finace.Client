@@ -89,18 +89,18 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
 });
 
 const LOAN_TABLE_COLUMNS: readonly TableColumnDef[] = [
+  { key: 'actions', defaultWidth: 52, hideable: false },
   { key: 'index', defaultWidth: 48, fixed: true },
-  { key: 'loanNumber', defaultWidth: 125, minWidth: 90 },
-  { key: 'customerName', defaultWidth: 200, minWidth: 120 },
-  { key: 'principal', defaultWidth: 115, minWidth: 85 },
-  { key: 'collected', defaultWidth: 115, minWidth: 85 },
-  { key: 'balance', defaultWidth: 115, minWidth: 85 },
-  { key: 'dailyDue', defaultWidth: 105, minWidth: 80 },
-  { key: 'startDate', defaultWidth: 110, minWidth: 85 },
-  { key: 'endDate', defaultWidth: 110, minWidth: 85 },
-  { key: 'progress', defaultWidth: 120, minWidth: 85 },
-  { key: 'statusLabel', defaultWidth: 115, minWidth: 85 },
-  { key: 'actions', defaultWidth: 52, fixed: true }
+  { key: 'loanNumber', label: 'Loan No.', defaultWidth: 125, minWidth: 90 },
+  { key: 'customerName', label: 'Customer', defaultWidth: 200, minWidth: 120 },
+  { key: 'principal', label: 'Principal', defaultWidth: 115, minWidth: 85 },
+  { key: 'collected', label: 'Collected', defaultWidth: 115, minWidth: 85 },
+  { key: 'balance', label: 'Balance', defaultWidth: 115, minWidth: 85 },
+  { key: 'dailyDue', label: 'Daily Due', defaultWidth: 105, minWidth: 80 },
+  { key: 'startDate', label: 'Start', defaultWidth: 110, minWidth: 85 },
+  { key: 'endDate', label: 'End', defaultWidth: 110, minWidth: 85 },
+  { key: 'progress', label: 'Progress', defaultWidth: 120, minWidth: 85 },
+  { key: 'statusLabel', label: 'Status', defaultWidth: 115, minWidth: 85 }
 ];
 
 function formatDate(value?: string): { label: string; timestamp: number } {

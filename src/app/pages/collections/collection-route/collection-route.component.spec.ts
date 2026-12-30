@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { CollectionRouteComponent } from './collection-route.component';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { AuthService } from '../../../core/services/auth.service';
+import { TableLayoutService } from '../../../core/services/table-layout.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void> {
@@ -76,6 +77,7 @@ describe('CollectionRouteComponent', () => {
       ]
     });
     http = TestBed.inject(HttpTestingController);
+    spyOn(TestBed.inject(TableLayoutService), 'loadFromServer').and.returnValue(of(null));
   });
 
   afterEach(() => http.verify({ ignoreCancelled: true }));

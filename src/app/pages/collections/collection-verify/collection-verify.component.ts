@@ -44,13 +44,13 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 
 const COLLECTION_VERIFY_COLUMNS: readonly TableColumnDef[] = [
+  { key: 'actions', defaultWidth: 52, hideable: false },
   { key: 'index', defaultWidth: 48, fixed: true },
-  { key: 'customerName', defaultWidth: 220, minWidth: 130 },
-  { key: 'loanNumber', defaultWidth: 130, minWidth: 90 },
-  { key: 'amount', defaultWidth: 135, minWidth: 95 },
-  { key: 'paymentMode', defaultWidth: 125, minWidth: 90 },
-  { key: 'status', defaultWidth: 125, minWidth: 90 },
-  { key: 'actions', defaultWidth: 52, fixed: true }
+  { key: 'customerName', label: 'Customer', defaultWidth: 220, minWidth: 130 },
+  { key: 'loanNumber', label: 'Loan No.', defaultWidth: 130, minWidth: 90 },
+  { key: 'amount', label: 'Amount', defaultWidth: 135, minWidth: 95 },
+  { key: 'paymentMode', label: 'Payment Mode', defaultWidth: 125, minWidth: 90 },
+  { key: 'status', label: 'Status', defaultWidth: 125, minWidth: 90 }
 ];
 import { RejectCollectionDialogComponent } from './reject-collection-dialog.component';
 import {

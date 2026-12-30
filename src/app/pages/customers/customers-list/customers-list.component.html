@@ -113,8 +113,8 @@
           </div>
 
           <div class="vtable-filter-row" role="row">
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')"></div>
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('idCode')">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')" [style.display]="colLayout.isHidden('index') ? 'none' : null"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('idCode')" [style.display]="colLayout.isHidden('idCode') ? 'none' : null">
               <input
                 type="search"
                 class="unified-filter-input"
@@ -123,7 +123,7 @@
                 [value]="idFilter()"
                 (input)="onTextFilterInput('idFilter', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('fullName')">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('fullName')" [style.display]="colLayout.isHidden('fullName') ? 'none' : null">
               <input
                 type="search"
                 class="unified-filter-input"
@@ -132,7 +132,7 @@
                 [value]="nameFilter()"
                 (input)="onTextFilterInput('nameFilter', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('formattedMobile')">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('formattedMobile')" [style.display]="colLayout.isHidden('formattedMobile') ? 'none' : null">
               <input
                 type="search"
                 class="unified-filter-input"
@@ -141,7 +141,7 @@
                 [value]="mobileFilter()"
                 (input)="onTextFilterInput('mobileFilter', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('typeLabel')">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('typeLabel')" [style.display]="colLayout.isHidden('typeLabel') ? 'none' : null">
               <input
                 type="text"
                 class="unified-filter-input"
@@ -151,7 +151,7 @@
                 [value]="selectedCustomerType()"
                 (input)="onOptionFilterInput('selectedCustomerType', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanStatusLabel')">
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanStatusLabel')" [style.display]="colLayout.isHidden('loanStatusLabel') ? 'none' : null">
               <input
                 type="text"
                 class="unified-filter-input"
@@ -161,9 +161,9 @@
                 [value]="selectedStatus()"
                 (input)="onOptionFilterInput('selectedStatus', $event)">
             </div>
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('outstanding')"></div>
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('createdAt')"></div>
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('actions')"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('outstanding')" [style.display]="colLayout.isHidden('outstanding') ? 'none' : null"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('createdAt')" [style.display]="colLayout.isHidden('createdAt') ? 'none' : null"></div>
+            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('actions')" [style.display]="colLayout.isHidden('actions') ? 'none' : null"></div>
           </div>
         </div>
 
@@ -179,25 +179,25 @@
               [class.vtable-row--selected]="activeMenuRowId() === row.customerId || entityDrawer.activeCustomerId() === row.customerId"
               role="row"
               *cdkVirtualFor="let row of filteredRows(); let i = index; trackBy: trackByCustomerId">
-              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')">{{ i + 1 }}</div>
-              <div class="vtable-td tabular-nums truncate" role="cell" [style.order]="colLayout.orderOf('idCode')">{{ row.idCode }}</div>
-              <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('fullName')">
+              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')" [style.display]="colLayout.isHidden('index') ? 'none' : null">{{ i + 1 }}</div>
+              <div class="vtable-td tabular-nums truncate" role="cell" [style.order]="colLayout.orderOf('idCode')" [style.display]="colLayout.isHidden('idCode') ? 'none' : null">{{ row.idCode }}</div>
+              <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('fullName')" [style.display]="colLayout.isHidden('fullName') ? 'none' : null">
                 @if (row.customerId > 0) {
                   <a class="vtable-link truncate" [href]="'/customers/' + row.customerId" (click)="openCustomerDrawer(row.customerId, $event)">{{ row.fullName }}</a>
                 } @else {
                   <span class="truncate text-muted">{{ row.fullName }}</span>
                 }
               </div>
-              <div class="vtable-td tabular-nums truncate" role="cell" [style.order]="colLayout.orderOf('formattedMobile')">{{ row.formattedMobile }}</div>
-              <div class="vtable-td truncate" role="cell" [style.order]="colLayout.orderOf('typeLabel')">{{ row.typeLabel }}</div>
-              <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('loanStatusLabel')">
+              <div class="vtable-td tabular-nums truncate" role="cell" [style.order]="colLayout.orderOf('formattedMobile')" [style.display]="colLayout.isHidden('formattedMobile') ? 'none' : null">{{ row.formattedMobile }}</div>
+              <div class="vtable-td truncate" role="cell" [style.order]="colLayout.orderOf('typeLabel')" [style.display]="colLayout.isHidden('typeLabel') ? 'none' : null">{{ row.typeLabel }}</div>
+              <div class="vtable-td" role="cell" [style.order]="colLayout.orderOf('loanStatusLabel')" [style.display]="colLayout.isHidden('loanStatusLabel') ? 'none' : null">
                 <span class="status-pill status-pill--dot" [ngClass]="'status-pill--' + row.loanStatusTone">
                   {{ row.loanStatusLabel }}
                 </span>
               </div>
-              <div class="vtable-td vtable-td--right tabular-nums font-medium" role="cell" [style.order]="colLayout.orderOf('outstanding')">{{ row.outstandingFormatted }}</div>
-              <div class="vtable-td tabular-nums text-muted truncate" role="cell" [style.order]="colLayout.orderOf('createdAt')">{{ row.createdDate }}</div>
-              <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('actions')">
+              <div class="vtable-td vtable-td--right tabular-nums font-medium" role="cell" [style.order]="colLayout.orderOf('outstanding')" [style.display]="colLayout.isHidden('outstanding') ? 'none' : null">{{ row.outstandingFormatted }}</div>
+              <div class="vtable-td tabular-nums text-muted truncate" role="cell" [style.order]="colLayout.orderOf('createdAt')" [style.display]="colLayout.isHidden('createdAt') ? 'none' : null">{{ row.createdDate }}</div>
+              <div class="vtable-td vtable-td--center" role="cell" [style.order]="colLayout.orderOf('actions')" [style.display]="colLayout.isHidden('actions') ? 'none' : null">
                 <button
                   type="button"
                   class="vtable-row-btn"

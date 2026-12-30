@@ -10,6 +10,7 @@ import { of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Collection } from '../../../../api/models/collection';
 import { AuthService } from '../../../core/services/auth.service';
+import { TableLayoutService } from '../../../core/services/table-layout.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { CollectionVerifyComponent } from './collection-verify.component';
 import { EditCollectionAmountDialogComponent } from './edit-collection-amount-dialog.component';
@@ -67,6 +68,7 @@ describe('CollectionVerifyComponent', () => {
       ]
     });
     TestBed.overrideComponent(CollectionVerifyComponent, { set: { template: '' } });
+    spyOn(TestBed.inject(TableLayoutService), 'loadFromServer').and.returnValue(of(null));
     http = TestBed.inject(HttpTestingController);
     component = TestBed.createComponent(CollectionVerifyComponent).componentInstance;
     (component as unknown as { dialog: MatDialog }).dialog = dialog;
