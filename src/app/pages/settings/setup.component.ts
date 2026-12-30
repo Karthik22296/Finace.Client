@@ -26,6 +26,9 @@ import {
 import { ToastService } from '../../core/services/toast.service';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
 import { LicenseSettingsComponent } from './license-settings/license-settings.component';
+import { HolidaysSettingsComponent } from './holidays-settings/holidays-settings.component';
+import { BranchesSettingsComponent } from './branches-settings/branches-settings.component';
+import { UsersSettingsComponent } from './users-settings/users-settings.component';
 
 const FIELD_LABELS: Record<string, string> = {
   companyName: 'Company Name',
@@ -68,7 +71,10 @@ const FIELD_LABELS: Record<string, string> = {
     MatCheckboxModule,
     MatProgressSpinnerModule,
     PageBreadcrumbComponent,
-    LicenseSettingsComponent
+    LicenseSettingsComponent,
+    HolidaysSettingsComponent,
+    BranchesSettingsComponent,
+    UsersSettingsComponent
   ],
   templateUrl: './setup.component.html',
   styleUrl: './setup.component.css',
@@ -82,6 +88,7 @@ export class SetupComponent implements OnInit {
 
   readonly loading = this.configService.loading;
   readonly loadError = this.configService.error;
+  readonly hasLoadedConfig = signal(false);
   readonly savingSettings = signal(false);
   readonly savingFields = signal(false);
   readonly editableFields = signal<CustomerFieldConfigDto[]>([]);
@@ -182,6 +189,7 @@ export class SetupComponent implements OnInit {
             allowRouteCover: s.allowRouteCover
           });
           this.editableFields.set(active.customerFields.map(f => ({ ...f })));
+          this.hasLoadedConfig.set(true);
         },
         error: () => {
           this.toast.error('Unable to load company configuration.');

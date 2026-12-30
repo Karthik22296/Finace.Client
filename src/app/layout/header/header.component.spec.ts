@@ -3,11 +3,14 @@ import { fakeAsync, tick, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { of } from 'rxjs';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { AuthService } from '../../core/services/auth.service';
 import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import { CompanyConfigService } from '../../core/services/company-config.service';
+import { BroadcastNotificationDialogComponent } from './broadcast-notification-dialog.component';
 import { HeaderComponent } from './header.component';
 
 describe('HeaderComponent', () => {
@@ -383,6 +386,116 @@ describe('HeaderComponent', () => {
     const regularStop = spyOn(regular, 'stopPropagation');
     component.onMenuContainerKeydown(regular);
     expect(regularStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses AuthService.hasAnyRole for broadcast notification permission', () => {
+    expect(component.canManageCollectionsAndReports).toBeFalse();
+    auth.hasAnyRole.and.returnValue(true);
+    expect(component.canManageCollectionsAndReports).toBeTrue();
+  });
+
+  it('opens the broadcast dialog and reloads notifications when sent', () => {
+    const dialog = (component as unknown as { dialog: MatDialog }).dialog;
+    const openSpy = spyOn(dialog, 'open').and.returnValue({
+      afterClosed: () => of(true)
+    } as never);
+    const event = { stopPropagation: jasmine.createSpy('stopPropagation') } as unknown as MouseEvent;
+
+    component.onOpenBroadcastDialog(event);
+
+    expect(event.stopPropagation).toHaveBeenCalled();
+    expect(openSpy).toHaveBeenCalledWith(BroadcastNotificationDialogComponent, {
+      width: '480px',
+      maxWidth: 'calc(100vw - 24px)'
+    });
+    http.expectOne(`${rootUrl}/api/notifications`).flush([{ id: '10', title: 'Broadcast', isRead: false }]);
+    expect(snackBar.open).toHaveBeenCalledWith('Notification sent', 'Close', { duration: 2500 });
+  });
+
+  it('toggles change password form and resets state when closing profile modal', () => {
+    component.onViewProfile();
+    expect(component.showPasswordForm()).toBeFalse();
+
+    component.togglePasswordForm();
+    expect(component.showPasswordForm()).toBeTrue();
+    component.passwordForm.setValue({
+      currentPassword: 'oldPassword',
+      newPassword: 'newPassword1',
+      confirmPassword: 'newPassword1'
+    });
+    component.passwordSuccess.set('Done');
+
+    component.closeProfileModal();
+    expect(component.showProfileModal).toBeFalse();
+    expect(component.showPasswordForm()).toBeFalse();
+    expect(component.passwordSuccess()).toBe('');
+    expect(component.passwordForm.getRawValue()).toEqual({
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: ''
+    });
+  });
+
+  it('validates change password rules including minimum length and confirmation match', () => {
+    component.passwordForm.setValue({
+      currentPassword: 'old',
+      newPassword: '123',
+      confirmPassword: '456'
+    });
+
+    expect(component.passwordForm.controls.newPassword.hasError('minlength')).toBeTrue();
+    expect(component.passwordForm.hasError('passwordMismatch')).toBeTrue();
+    component.submitPasswordChange();
+    http.expectNone(`${rootUrl}/api/auth/change-password`);
+  });
+
+  it('submits change password successfully and resets the form', () => {
+    component.passwordForm.setValue({
+      currentPassword: 'OldPassword1!',
+      newPassword: 'NewPassword2!',
+      confirmPassword: 'NewPassword2!'
+    });
+
+    component.submitPasswordChange();
+    expect(component.isChangingPassword()).toBeTrue();
+
+    const req = http.expectOne(`${rootUrl}/api/auth/change-password`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      currentPassword: 'OldPassword1!',
+      newPassword: 'NewPassword2!'
+    });
+    req.flush(new Blob([JSON.stringify({ message: 'Password changed successfully.' })], { type: 'application/json' }));
+
+    expect(component.isChangingPassword()).toBeFalse();
+    expect(component.passwordSuccess()).toBe('Password changed successfully.');
+    expect(component.passwordError()).toBe('');
+    expect(component.passwordForm.getRawValue()).toEqual({
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: ''
+    });
+  });
+
+  it('surfaces backend error messages when change password fails', async () => {
+    component.passwordForm.setValue({
+      currentPassword: 'WrongPassword1!',
+      newPassword: 'NewPassword2!',
+      confirmPassword: 'NewPassword2!'
+    });
+
+    component.submitPasswordChange();
+    const req = http.expectOne(`${rootUrl}/api/auth/change-password`);
+    req.flush(
+      new Blob([JSON.stringify({ errors: ['Incorrect password.'] })], { type: 'application/json' }),
+      { status: 400, statusText: 'Bad Request' }
+    );
+
+    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve, 60));
+
+    expect(component.isChangingPassword()).toBeFalse();
+    expect(component.passwordError()).toBe('Incorrect password.');
   });
 
 });

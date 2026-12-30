@@ -8,7 +8,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { Customer } from '../../../../api/models/customer';
 import { CustomerDocument, CustomerDocumentService } from '../../../core/services/customer-document.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { CustomerDetailComponent } from './customer-detail.component';
+import { EditCustomerDialogComponent } from './edit-customer-dialog.component';
 
 async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void> {
   const startedAt = Date.now();
@@ -23,6 +25,7 @@ describe('CustomerDetailComponent', () => {
   let params: Subject<ReturnType<typeof convertToParamMap>>;
   let documentService: jasmine.SpyObj<CustomerDocumentService>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
+  let toast: jasmine.SpyObj<ToastService>;
   let dialog: jasmine.SpyObj<MatDialog>;
   let fixture: ReturnType<typeof TestBed.createComponent<CustomerDetailComponent>>;
   let component: CustomerDetailComponent;
@@ -34,6 +37,7 @@ describe('CustomerDetailComponent', () => {
     documentService.getDocuments.and.returnValue(of([]));
     documentService.getDocumentFile.and.returnValue(of(new Blob(['document'])));
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
 
     TestBed.configureTestingModule({
@@ -46,6 +50,7 @@ describe('CustomerDetailComponent', () => {
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: CustomerDocumentService, useValue: documentService },
         { provide: MatSnackBar, useValue: snackBar },
+        { provide: ToastService, useValue: toast },
         { provide: MatDialog, useValue: dialog }
       ]
     });
@@ -294,5 +299,40 @@ describe('CustomerDetailComponent', () => {
     expect(documentService.getDocumentFile).not.toHaveBeenCalled();
     http.expectNone(req => req.url.includes('/api/ledger/customer/'));
     expect(component.isLedgerLoading).toBeFalse();
+  });
+
+  it('opens EditCustomerDialogComponent, refreshes customer detail, and shows toast on success', async () => {
+    component.customerId = 12;
+    component.customer = { customerId: 12, fullName: 'Asha Customer', mobileNumber: '9876543210' };
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(true));
+    dialog.open.and.returnValue(dialogRef);
+
+    component.openEditCustomer();
+
+    expect(dialog.open).toHaveBeenCalledWith(EditCustomerDialogComponent, jasmine.objectContaining({
+      width: '680px',
+      disableClose: true,
+      data: { customer: component.customer }
+    }));
+    expect(toast.success).toHaveBeenCalledWith('Customer updated');
+    http.expectOne(`${rootUrl}/api/customers/12`).flush(new Blob([JSON.stringify({ customerId: 12, fullName: 'Asha Updated' })]));
+    http.expectOne(req => req.url === `${rootUrl}/api/loans` && req.params.get('customerId') === '12').flush(new Blob(['[]']));
+    await waitFor(() => !component.isLoading && !component.isLoadingLoans);
+    expect(component.customer?.fullName).toBe('Asha Updated');
+  });
+
+  it('does not open edit customer dialog without a loaded customerId or reload on cancel', () => {
+    component.openEditCustomer();
+    expect(dialog.open).not.toHaveBeenCalled();
+
+    component.customer = { customerId: 12, fullName: 'Asha Customer', mobileNumber: '9876543210' };
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(undefined));
+    dialog.open.and.returnValue(dialogRef);
+
+    component.openEditCustomer();
+    expect(toast.success).not.toHaveBeenCalled();
+    http.expectNone(`${rootUrl}/api/customers/12`);
   });
 });

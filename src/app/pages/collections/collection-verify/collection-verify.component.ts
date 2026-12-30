@@ -29,16 +29,28 @@ import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { Collection } from '../../../../api/models/collection';
 import { Customer } from '../../../../api/models/customer';
 import { AuthService } from '../../../core/services/auth.service';
+import { STAFF_ROLES } from '../../../core/constants/roles';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { RejectCollectionDialogComponent } from './reject-collection-dialog.component';
 import {
+  ReverseCollectionDialogComponent,
+  ReverseCollectionDialogData
+} from './reverse-collection-dialog.component';
+import {
   EditCollectionAmountDialogComponent,
   EditCollectionAmountDialogData,
   EditCollectionAmountDialogResult
 } from './edit-collection-amount-dialog.component';
+
+const REVERSE_COLLECTION_ROLES: readonly string[] = [
+  STAFF_ROLES.SuperAdmin,
+  STAFF_ROLES.Owner,
+  STAFF_ROLES.Manager,
+  STAFF_ROLES.LegacyAdmin
+];
 
 export interface CollectionVerifyRow {
   collection: Collection;
@@ -64,8 +76,10 @@ export interface CollectionVerifyRow {
   statusPillClass: string;
   isPending: boolean;
   isVerified: boolean;
+  isApproved: boolean;
   isRejected: boolean;
   canEditAmount: boolean;
+  canReverse: boolean;
   isEdited: boolean;
   isSaving: boolean;
   isActionPending: boolean;
@@ -278,6 +292,10 @@ export class CollectionVerifyComponent implements OnInit {
     this.loadCollections();
   }
 
+  get canReverseCollections(): boolean {
+    return this.authService.hasAnyRole(REVERSE_COLLECTION_ROLES);
+  }
+
   private buildRow(collection: Collection, index: number): CollectionVerifyRow {
     const id = collection.collectionId;
     const customerId = collection.customerId ?? null;
@@ -288,6 +306,10 @@ export class CollectionVerifyComponent implements OnInit {
     const collectionCode = collection.collectionCode ?? '';
     const paymentMode = Number(collection.paymentMode);
     const status = Number(collection.verificationStatus);
+    const amountPaid = Number(collection.amountPaid ?? 0);
+    const entryType = (collection as Collection & { entryType?: string | number }).entryType;
+    const isPositivePayment = amountPaid > 0
+      && (entryType === undefined || entryType === null || entryType === 0 || String(entryType).toLowerCase() === 'payment');
     const isSaving = id !== undefined && this.savingAmountIds.has(id);
     const isActionPending = id !== undefined && (this.pendingActionIds.has(id) || isSaving);
 
@@ -305,7 +327,7 @@ export class CollectionVerifyComponent implements OnInit {
       loanIdText: loanId !== null ? String(loanId) : '',
       loanNumber,
       loanNumberLower: loanNumber.toLowerCase(),
-      amountPaid: Number(collection.amountPaid ?? 0),
+      amountPaid,
       paymentMode,
       paymentModeLabel: this.getPaymentModeName(collection.paymentMode),
       paymentModeIcon: this.getPaymentModeIcon(collection.paymentMode),
@@ -315,8 +337,10 @@ export class CollectionVerifyComponent implements OnInit {
       statusPillClass: this.getStatusPillClass(collection.verificationStatus),
       isPending: status === 0,
       isVerified: status === 1,
+      isApproved: status === 2,
       isRejected: status === 3,
       canEditAmount: this.canEditAmount(status),
+      canReverse: status === 2 && isPositivePayment && this.canReverseCollections,
       isEdited: this.isAmountEdited(collection),
       isSaving,
       isActionPending
@@ -673,6 +697,40 @@ export class CollectionVerifyComponent implements OnInit {
             'Collection rejected',
             'Failed to reject collection'
           );
+        }
+      });
+  }
+
+  reverseCollection(row: CollectionVerifyRow): void {
+    const id = row.collectionId;
+    if (id === undefined || this.isActionPending(id) || !row.canReverse) {
+      return;
+    }
+
+    const data: ReverseCollectionDialogData = {
+      collectionId: id,
+      collectionCode: row.collectionCode || undefined,
+      customerName: row.customerName,
+      loanNumber: row.loanNumber,
+      amountPaid: row.amountPaid
+    };
+
+    const dialogRef = this.dialog.open<
+      ReverseCollectionDialogComponent,
+      ReverseCollectionDialogData,
+      boolean
+    >(ReverseCollectionDialogComponent, {
+      width: '500px',
+      disableClose: true,
+      data
+    });
+
+    dialogRef.afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(reversed => {
+        if (reversed === true) {
+          this.toast.success('Collection reversed with immutable ledger entry');
+          this.loadCollections();
         }
       });
   }

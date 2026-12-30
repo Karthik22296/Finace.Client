@@ -35,6 +35,12 @@ export const routes: Routes = [
         data: { roles: MANAGE_COLLECTIONS_AND_REPORTS_ROLES }
       },
       {
+        path: 'audit-logs',
+        loadComponent: () => import('./pages/audit-logs/audit-logs.component').then(m => m.AuditLogsComponent),
+        canActivate: [RoleGuard],
+        data: { roles: MANAGE_COLLECTIONS_AND_REPORTS_ROLES }
+      },
+      {
         path: 'settings/setup',
         loadComponent: () => import('./pages/settings/setup.component').then(m => m.SetupComponent),
         canActivate: [RoleGuard],

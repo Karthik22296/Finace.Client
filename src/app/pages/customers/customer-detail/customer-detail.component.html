@@ -49,6 +49,9 @@
             </div>
           </div>
           <div class="hero-actions">
+            <button mat-stroked-button type="button" (click)="openEditCustomer()">
+              <mat-icon>edit</mat-icon> Edit
+            </button>
             <button mat-flat-button color="primary" (click)="openCreateLoan()">
               <mat-icon>add</mat-icon> New Loan
             </button>
@@ -106,6 +109,26 @@
               <span class="info-label">Address</span>
               <p class="info-value">{{ customer.address || 'No address provided' }}</p>
             </div>
+            @if (customer.shopAddress) {
+              <div class="info-group address-group">
+                <span class="info-label">Shop / Business Address</span>
+                <p class="info-value">{{ customer.shopAddress }}</p>
+              </div>
+            }
+            @if (customer.guarantorName || customer.guarantorMobile || customer.guarantorAddress) {
+              <div class="info-group">
+                <span class="info-label">Guarantor Name</span>
+                <p class="info-value">{{ customer.guarantorName || 'N/A' }}</p>
+              </div>
+              <div class="info-group">
+                <span class="info-label">Guarantor Mobile</span>
+                <p class="info-value tabular-nums">{{ customer.guarantorMobile ? (customer.guarantorMobile | phoneFormat) : 'N/A' }}</p>
+              </div>
+              <div class="info-group address-group">
+                <span class="info-label">Guarantor Address</span>
+                <p class="info-value">{{ customer.guarantorAddress || 'N/A' }}</p>
+              </div>
+            }
           </div>
         </mat-card-content>
       </mat-card>

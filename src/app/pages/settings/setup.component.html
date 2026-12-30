@@ -3,12 +3,12 @@
     <app-page-breadcrumb currentLabel="Company Setup"></app-page-breadcrumb>
   </div>
 
-  @if (loading()) {
+  @if (loading() && !hasLoadedConfig()) {
     <div class="app-card state-panel">
       <mat-spinner diameter="32"></mat-spinner>
       <p class="state-caption">Loading configuration…</p>
     </div>
-  } @else if (loadError()) {
+  } @else if (loadError() && !hasLoadedConfig()) {
     <mat-card class="app-card state-panel" role="alert">
       <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>
       <p>{{ loadError() }}</p>
@@ -52,6 +52,9 @@
               </button>
             </div>
           </form>
+          <div class="embedded-section">
+            <app-holidays-settings></app-holidays-settings>
+          </div>
         </mat-tab>
 
         <mat-tab label="Loan Rules">
@@ -120,6 +123,9 @@
               </button>
             </div>
           </form>
+          <div class="embedded-section">
+            <app-holidays-settings></app-holidays-settings>
+          </div>
         </mat-tab>
 
         <mat-tab label="Calendar & Health">
@@ -165,6 +171,9 @@
               </button>
             </div>
           </form>
+          <div class="embedded-section">
+            <app-holidays-settings></app-holidays-settings>
+          </div>
         </mat-tab>
 
         <mat-tab label="Collections & Operations">
@@ -231,6 +240,9 @@
               </button>
             </div>
           </form>
+          <div class="embedded-section">
+            <app-holidays-settings></app-holidays-settings>
+          </div>
         </mat-tab>
 
         <mat-tab label="Customer Fields">
@@ -280,6 +292,18 @@
               </button>
             </div>
           </div>
+        </mat-tab>
+
+        <mat-tab label="Branches">
+          <ng-template matTabContent>
+            <app-branches-settings></app-branches-settings>
+          </ng-template>
+        </mat-tab>
+
+        <mat-tab label="Staff & Users">
+          <ng-template matTabContent>
+            <app-users-settings></app-users-settings>
+          </ng-template>
         </mat-tab>
 
         <mat-tab label="License">

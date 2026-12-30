@@ -5,7 +5,9 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
+import { ToastService } from '../../../core/services/toast.service';
 import { LoanDetailComponent } from './loan-detail.component';
+import { EditLoanDialogComponent } from './edit-loan-dialog.component';
 
 async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void> {
   const startedAt = Date.now();
@@ -20,6 +22,7 @@ async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void
 describe('LoanDetailComponent', () => {
   let http: HttpTestingController;
   let dialog: jasmine.SpyObj<MatDialog>;
+  let toast: jasmine.SpyObj<ToastService>;
   let params: Subject<ReturnType<typeof convertToParamMap>>;
   let fixture: ReturnType<typeof TestBed.createComponent<LoanDetailComponent>>;
   let component: LoanDetailComponent;
@@ -28,6 +31,7 @@ describe('LoanDetailComponent', () => {
   beforeEach(() => {
     params = new Subject();
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
     TestBed.configureTestingModule({
       imports: [LoanDetailComponent],
       providers: [
@@ -36,7 +40,8 @@ describe('LoanDetailComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: params.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: ApiConfiguration, useValue: { rootUrl } },
-        { provide: MatDialog, useValue: dialog }
+        { provide: MatDialog, useValue: dialog },
+        { provide: ToastService, useValue: toast }
       ]
     });
     http = TestBed.inject(HttpTestingController);
@@ -224,5 +229,39 @@ describe('LoanDetailComponent', () => {
 
     await component.openRecordCollection();
     expect(dialog.open).not.toHaveBeenCalled();
+  });
+
+  it('opens EditLoanDialogComponent, refreshes loan detail, and shows toast on success', async () => {
+    component.loan = { loanId: 9, loanNumber: 'LN-009', dailyDueAmount: 100, balanceAmount: 500, isClosed: false };
+    component.customerDisplayName = 'Mr. leo';
+    const ref = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    ref.afterClosed.and.returnValue(of(true));
+    dialog.open.and.returnValue(ref);
+
+    component.openEditLoan();
+
+    expect(dialog.open).toHaveBeenCalledWith(EditLoanDialogComponent, jasmine.objectContaining({
+      width: '460px',
+      disableClose: true,
+      data: { loan: component.loan, customerName: 'Mr. leo' }
+    }));
+    expect(toast.success).toHaveBeenCalledWith('Loan updated');
+    http.expectOne(`${rootUrl}/api/loans/9`).flush(new Blob([JSON.stringify({ loanId: 9, loanNumber: 'LN-009', dailyDueAmount: 150 })]));
+    await waitFor(() => !component.isLoading);
+    expect(component.loan?.dailyDueAmount).toBe(150);
+  });
+
+  it('does not open edit loan dialog without a loaded loanId or reload on cancel', () => {
+    component.openEditLoan();
+    expect(dialog.open).not.toHaveBeenCalled();
+
+    component.loan = { loanId: 9, loanNumber: 'LN-009', dailyDueAmount: 100 };
+    const ref = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    ref.afterClosed.and.returnValue(of(undefined));
+    dialog.open.and.returnValue(ref);
+
+    component.openEditLoan();
+    expect(toast.success).not.toHaveBeenCalled();
+    http.expectNone(`${rootUrl}/api/loans/9`);
   });
 });

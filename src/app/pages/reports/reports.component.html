@@ -1,10 +1,11 @@
 <div class="page-container app-page">
-  <div class="app-page-toolbar">
+  <div class="app-page-toolbar no-print">
     <app-page-breadcrumb></app-page-breadcrumb>
   </div>
 
   <mat-card class="app-card reports-card">
-    <mat-tab-group class="app-tabs" animationDuration="200ms">
+    <mat-tab-group class="app-tabs" animationDuration="200ms" (selectedTabChange)="onTabChange($event)">
+      <!-- Tab 1: Customer Ledger -->
       <mat-tab label="Customer Ledger">
         <div class="tab-content">
           <div class="report-description">
@@ -44,6 +45,7 @@
         </div>
       </mat-tab>
 
+      <!-- Tab 2: High Risk / Defaulters -->
       <mat-tab label="High Risk / Defaulters">
         <div class="tab-content">
           <div class="report-description">
@@ -74,6 +76,7 @@
         </div>
       </mat-tab>
 
+      <!-- Tab 3: Daily Collection -->
       <mat-tab label="Daily Collection">
         <div class="tab-content">
           <div class="report-description">
@@ -107,6 +110,418 @@
               </button>
             </div>
           </div>
+        </div>
+      </mat-tab>
+
+      <!-- Tab 4: Pending Collections -->
+      <mat-tab label="Pending Collections">
+        <div class="tab-content tab-content--stacked">
+          <div class="report-description">
+            <span class="icon-badge icon-badge--red" aria-hidden="true"><mat-icon>pending_actions</mat-icon></span>
+            <div>
+              <h3 class="section-title">Pending Collections</h3>
+              <p class="section-subtitle">Open loans with outstanding balances sorted by days elapsed.</p>
+            </div>
+          </div>
+
+          <div class="filter-panel">
+            <div class="form-container form-container--filters">
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>Branch (Optional)</mat-label>
+                <mat-select [ngModel]="pendingBranchId()" (ngModelChange)="pendingBranchId.set($event)">
+                  <mat-option [value]="null">All branches</mat-option>
+                  @for (branch of branches; track branch.id) {
+                    <mat-option [value]="branch.id">{{ branch.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>Status</mat-label>
+                <mat-select [ngModel]="pendingStatus()" (ngModelChange)="pendingStatus.set($event)">
+                  @for (opt of statusOptions; track opt.value) {
+                    <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <button mat-flat-button color="primary" class="download-btn action-button-with-spinner" (click)="loadPendingReport()" [disabled]="isPendingLoading()">
+                @if (!isPendingLoading()) { <mat-icon>refresh</mat-icon> } @else { <mat-spinner diameter="18" class="btn-spinner"></mat-spinner> }
+                <span>{{ isPendingLoading() ? 'Loading...' : 'Apply Filters' }}</span>
+              </button>
+            </div>
+          </div>
+
+          @if (isPendingLoading()) {
+            <output class="state-panel state-panel--dashed">
+              <mat-spinner diameter="26"></mat-spinner>
+              <span>Loading pending collections…</span>
+            </output>
+          } @else if (pendingError()) {
+            <div class="state-panel state-panel--dashed">
+              <mat-icon>error_outline</mat-icon>
+              <h3>Could not load report</h3>
+              <p>{{ pendingError() }}</p>
+              <div class="state-actions">
+                <button type="button" mat-stroked-button (click)="loadPendingReport()">Retry</button>
+              </div>
+            </div>
+          } @else if (pendingViewRows().length === 0) {
+            <div class="state-panel state-panel--dashed">
+              <mat-icon>check_circle_outline</mat-icon>
+              <h3>No pending collections</h3>
+              <p>No open loans match the selected filters.</p>
+            </div>
+          } @else {
+            <div class="report-summary-strip">
+              <div class="hero-stat">
+                <span class="hero-stat-label">Loans Pending</span>
+                <span class="hero-stat-value tabular-nums">{{ pendingSummary().count }}</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-label">Total Loan Amount</span>
+                <span class="hero-stat-value tabular-nums">{{ pendingSummary().totalLoanAmount | currency:'INR':'symbol':'1.2-2' }}</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-label">Total Collected</span>
+                <span class="hero-stat-value hero-stat-value--positive tabular-nums">{{ pendingSummary().totalCollected | currency:'INR':'symbol':'1.2-2' }}</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-label">Outstanding Balance</span>
+                <span class="hero-stat-value hero-stat-value--danger tabular-nums">{{ pendingSummary().totalBalance | currency:'INR':'symbol':'1.2-2' }}</span>
+              </div>
+            </div>
+
+            <div class="report-table-wrap">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Loan #</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Mobile</th>
+                    <th scope="col" class="col-num">Days</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="col-num">Loan Amount</th>
+                    <th scope="col" class="col-num">Collected</th>
+                    <th scope="col" class="col-num">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of pendingViewRows(); track row.loanId) {
+                    <tr>
+                      <td class="tabular-nums">
+                        <a class="entity-link" [href]="'/loans/' + row.loanId" (click)="openLoanDrawer(row.loanId, $event)">
+                          {{ row.loanNumber }}
+                        </a>
+                      </td>
+                      <td>
+                        @if (row.customerId !== null) {
+                          <a class="entity-link" [href]="'/customers/' + row.customerId" (click)="openCustomerDrawer(row.customerId, $event)">
+                            {{ row.customerName }}
+                          </a>
+                        } @else {
+                          {{ row.customerName }}
+                        }
+                        <span class="cell-sub tabular-nums">{{ row.customerCode }}</span>
+                      </td>
+                      <td class="tabular-nums">{{ row.mobileNumber || '—' }}</td>
+                      <td class="col-num tabular-nums">{{ row.daysElapsed }}</td>
+                      <td>
+                        <span class="status-pill status-pill--dot" [ngClass]="row.statusCssClass">
+                          {{ row.statusLabel }}
+                        </span>
+                      </td>
+                      <td class="col-num tabular-nums">{{ row.loanAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                      <td class="col-num tabular-nums">{{ row.totalCollected | currency:'INR':'symbol':'1.2-2' }}</td>
+                      <td class="col-num tabular-nums font-semibold text-danger">{{ row.balanceAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </mat-tab>
+
+      <!-- Tab 5: Loan Summary -->
+      <mat-tab label="Loan Summary">
+        <div class="tab-content tab-content--stacked">
+          <div class="report-description">
+            <span class="icon-badge icon-badge--blue" aria-hidden="true"><mat-icon>assessment</mat-icon></span>
+            <div>
+              <h3 class="section-title">Loan Portfolio Summary</h3>
+              <p class="section-subtitle">Overview of active and closed loans with principal, due, and aging.</p>
+            </div>
+          </div>
+
+          <div class="filter-panel">
+            <div class="form-container form-container--filters">
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>Branch (Optional)</mat-label>
+                <mat-select [ngModel]="loanSummaryBranchId()" (ngModelChange)="loanSummaryBranchId.set($event)">
+                  <mat-option [value]="null">All branches</mat-option>
+                  @for (branch of branches; track branch.id) {
+                    <mat-option [value]="branch.id">{{ branch.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>Closed State</mat-label>
+                <mat-select [ngModel]="loanSummaryClosedState()" (ngModelChange)="loanSummaryClosedState.set($event)">
+                  <mat-option value="all">All</mat-option>
+                  <mat-option value="active">Active Only</mat-option>
+                  <mat-option value="closed">Closed Only</mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>Status (Optional)</mat-label>
+                <mat-select [ngModel]="loanSummaryStatus()" (ngModelChange)="loanSummaryStatus.set($event)">
+                  @for (opt of statusOptions; track opt.value) {
+                    <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <button mat-flat-button color="primary" class="download-btn action-button-with-spinner" (click)="loadLoanSummaryReport()" [disabled]="isLoanSummaryLoading()">
+                @if (!isLoanSummaryLoading()) { <mat-icon>refresh</mat-icon> } @else { <mat-spinner diameter="18" class="btn-spinner"></mat-spinner> }
+                <span>{{ isLoanSummaryLoading() ? 'Loading...' : 'Apply Filters' }}</span>
+              </button>
+            </div>
+          </div>
+
+          @if (isLoanSummaryLoading()) {
+            <output class="state-panel state-panel--dashed">
+              <mat-spinner diameter="26"></mat-spinner>
+              <span>Loading loan summary…</span>
+            </output>
+          } @else if (loanSummaryError()) {
+            <div class="state-panel state-panel--dashed">
+              <mat-icon>error_outline</mat-icon>
+              <h3>Could not load report</h3>
+              <p>{{ loanSummaryError() }}</p>
+              <div class="state-actions">
+                <button type="button" mat-stroked-button (click)="loadLoanSummaryReport()">Retry</button>
+              </div>
+            </div>
+          } @else if (loanSummaryViewRows().length === 0) {
+            <div class="state-panel state-panel--dashed">
+              <mat-icon>inventory_2</mat-icon>
+              <h3>No loans found</h3>
+              <p>Try adjusting the branch, closed state, or status filter.</p>
+            </div>
+          } @else {
+            <div class="report-summary-strip">
+              <div class="hero-stat">
+                <span class="hero-stat-label">Total Loans</span>
+                <span class="hero-stat-value tabular-nums">{{ loanSummaryTotals().count }}</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-label">Total Principal</span>
+                <span class="hero-stat-value tabular-nums">{{ loanSummaryTotals().totalPrincipal | currency:'INR':'symbol':'1.2-2' }}</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-label">Total Collected</span>
+                <span class="hero-stat-value hero-stat-value--positive tabular-nums">{{ loanSummaryTotals().totalCollected | currency:'INR':'symbol':'1.2-2' }}</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-label">Total Outstanding</span>
+                <span class="hero-stat-value tabular-nums">{{ loanSummaryTotals().totalOutstanding | currency:'INR':'symbol':'1.2-2' }}</span>
+              </div>
+            </div>
+
+            <div class="report-table-wrap">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Loan #</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Branch</th>
+                    <th scope="col">Start / End</th>
+                    <th scope="col" class="col-num">Principal</th>
+                    <th scope="col" class="col-num">Daily Due</th>
+                    <th scope="col" class="col-num">Collected</th>
+                    <th scope="col" class="col-num">Balance</th>
+                    <th scope="col" class="col-num">Days</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of loanSummaryViewRows(); track row.loanId) {
+                    <tr>
+                      <td class="tabular-nums">
+                        <a class="entity-link" [href]="'/loans/' + row.loanId" (click)="openLoanDrawer(row.loanId, $event)">
+                          {{ row.loanNumber }}
+                        </a>
+                      </td>
+                      <td>
+                        @if (row.customerId !== null) {
+                          <a class="entity-link" [href]="'/customers/' + row.customerId" (click)="openCustomerDrawer(row.customerId, $event)">
+                            {{ row.customerName }}
+                          </a>
+                        } @else {
+                          {{ row.customerName }}
+                        }
+                        <span class="cell-sub tabular-nums">{{ row.customerCode }}</span>
+                      </td>
+                      <td>{{ row.branchName || '—' }}</td>
+                      <td class="tabular-nums date-cell">
+                        <span>{{ row.startDate | date:'dd MMM yyyy' }}</span>
+                        <span class="cell-sub">to {{ row.expectedEndDate | date:'dd MMM yyyy' }}</span>
+                      </td>
+                      <td class="col-num tabular-nums">{{ row.loanAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                      <td class="col-num tabular-nums">{{ row.dailyDueAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                      <td class="col-num tabular-nums">{{ row.totalCollected | currency:'INR':'symbol':'1.2-2' }}</td>
+                      <td class="col-num tabular-nums font-semibold">{{ row.balanceAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                      <td class="col-num tabular-nums">{{ row.daysElapsed }}</td>
+                      <td>
+                        <span class="status-pill status-pill--dot" [ngClass]="row.statusCssClass">
+                          {{ row.statusLabel }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </mat-tab>
+
+      <!-- Tab 6: Collector & EOD Handover -->
+      <mat-tab label="Collector & EOD Handover">
+        <div class="tab-content tab-content--stacked">
+          <div class="report-description no-print">
+            <span class="icon-badge icon-badge--green" aria-hidden="true"><mat-icon>groups</mat-icon></span>
+            <div>
+              <h3 class="section-title">Collector Performance &amp; EOD Handover</h3>
+              <p class="section-subtitle">Review receipts by collector and reconcile physical cash denominations.</p>
+            </div>
+          </div>
+
+          <div class="filter-panel no-print">
+            <div class="form-container form-container--filters">
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>From Date *</mat-label>
+                <input matInput [matDatepicker]="pickerCollectorFrom" [ngModel]="collectorFromDate()" (ngModelChange)="collectorFromDate.set($event)" class="tabular-nums">
+                <mat-datepicker-toggle matIconSuffix [for]="pickerCollectorFrom"></mat-datepicker-toggle>
+                <mat-datepicker #pickerCollectorFrom></mat-datepicker>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>To Date *</mat-label>
+                <input matInput [matDatepicker]="pickerCollectorTo" [ngModel]="collectorToDate()" (ngModelChange)="collectorToDate.set($event)" class="tabular-nums">
+                <mat-datepicker-toggle matIconSuffix [for]="pickerCollectorTo"></mat-datepicker-toggle>
+                <mat-datepicker #pickerCollectorTo></mat-datepicker>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="form-field field-no-subscript">
+                <mat-label>Branch (Optional)</mat-label>
+                <mat-select [ngModel]="collectorBranchId()" (ngModelChange)="collectorBranchId.set($event)">
+                  <mat-option [value]="null">All branches</mat-option>
+                  @for (branch of branches; track branch.id) {
+                    <mat-option [value]="branch.id">{{ branch.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <button mat-flat-button color="primary" class="download-btn action-button-with-spinner" (click)="loadCollectorReport()" [disabled]="isCollectorLoading() || !collectorFromDate() || !collectorToDate()">
+                @if (!isCollectorLoading()) { <mat-icon>refresh</mat-icon> } @else { <mat-spinner diameter="18" class="btn-spinner"></mat-spinner> }
+                <span>{{ isCollectorLoading() ? 'Loading...' : 'Load Report' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="no-print">
+            @if (isCollectorLoading()) {
+              <output class="state-panel state-panel--dashed">
+                <mat-spinner diameter="26"></mat-spinner>
+                <span>Loading collector performance…</span>
+              </output>
+            } @else if (collectorError()) {
+              <div class="state-panel state-panel--dashed">
+                <mat-icon>error_outline</mat-icon>
+                <h3>Could not load report</h3>
+                <p>{{ collectorError() }}</p>
+                <div class="state-actions">
+                  <button type="button" mat-stroked-button (click)="loadCollectorReport()">Retry</button>
+                </div>
+              </div>
+            } @else if (collectorRows().length === 0) {
+              <div class="state-panel state-panel--dashed">
+                <mat-icon>person_off</mat-icon>
+                <h3>No collector receipts found</h3>
+                <p>No collections were recorded for the selected date range and branch.</p>
+              </div>
+            } @else {
+              <div class="report-summary-strip collector-strip">
+                <div class="hero-stat">
+                  <span class="hero-stat-label">Collectors</span>
+                  <span class="hero-stat-value tabular-nums">{{ collectorTotals().collectorCount }}</span>
+                </div>
+                <div class="hero-stat">
+                  <span class="hero-stat-label">Total Receipts</span>
+                  <span class="hero-stat-value tabular-nums">{{ collectorTotals().collectionCount }}</span>
+                </div>
+                <div class="hero-stat">
+                  <span class="hero-stat-label">Approved / Pending</span>
+                  <span class="hero-stat-value tabular-nums">
+                    {{ collectorTotals().approvedCount }} / {{ collectorTotals().pendingCount }}
+                  </span>
+                </div>
+                <div class="hero-stat">
+                  <span class="hero-stat-label">Total Collected</span>
+                  <span class="hero-stat-value hero-stat-value--positive tabular-nums">{{ collectorTotals().totalCollected | currency:'INR':'symbol':'1.2-2' }}</span>
+                </div>
+              </div>
+
+              <div class="report-table-wrap collector-table-wrap">
+                <table class="report-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Collector</th>
+                      <th scope="col" class="col-num">Collections</th>
+                      <th scope="col" class="col-num">Approved</th>
+                      <th scope="col" class="col-num">Pending</th>
+                      <th scope="col" class="col-num">Total Collected</th>
+                      <th scope="col" class="col-action">Handover</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of collectorRows(); track row.collectorId) {
+                      <tr [class.collector-row--selected]="selectedCollectorId() === row.collectorId">
+                        <td class="font-medium">{{ row.collectorName }}</td>
+                        <td class="col-num tabular-nums">{{ row.collectionCount }}</td>
+                        <td class="col-num tabular-nums text-success">{{ row.approvedCount }}</td>
+                        <td class="col-num tabular-nums">{{ row.pendingCount }}</td>
+                        <td class="col-num tabular-nums font-semibold">{{ row.totalCollected | currency:'INR':'symbol':'1.2-2' }}</td>
+                        <td class="col-action">
+                          <button
+                            type="button"
+                            mat-stroked-button
+                            class="reconcile-btn"
+                            (click)="reconcileCollector(row)">
+                            <mat-icon>{{ selectedCollectorId() === row.collectorId ? 'check_circle' : 'calculate' }}</mat-icon>
+                            <span>{{ selectedCollectorId() === row.collectorId ? 'Selected' : 'Reconcile' }}</span>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
+          <app-eod-handover-calculator
+            [expectedCash]="handoverExpectedCash()"
+            [collectorName]="handoverCollectorName()"
+            [dateRangeLabel]="handoverDateRangeLabel()"
+            [branchLabel]="handoverBranchLabel()"
+            [hasSelectedCollector]="activeCollector() !== null"
+            (clearCollector)="clearSelectedCollector()">
+          </app-eod-handover-calculator>
         </div>
       </mat-tab>
     </mat-tab-group>

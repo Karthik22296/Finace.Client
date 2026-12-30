@@ -1,0 +1,203 @@
+<div class="tab-panel">
+  <div class="panel-header">
+    <div>
+      <h3 class="section-title">
+        Branches
+        <span class="count-badge tabular-nums">{{ branches().length }}</span>
+      </h3>
+      <p class="section-subtitle">
+        Manage operating branches, locations, and active status.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <div class="summary-chips" aria-label="Branch status summary">
+        <span class="status-pill status-pill--dot status-pill--green tabular-nums">{{ activeCount() }} Active</span>
+        @if (inactiveCount() > 0) {
+          <span class="status-pill status-pill--dot status-pill--neutral tabular-nums">{{ inactiveCount() }} Inactive</span>
+        }
+      </div>
+      <button mat-flat-button color="primary" type="button" (click)="openCreateForm()">
+        <mat-icon>add</mat-icon>
+        Add Branch
+      </button>
+    </div>
+  </div>
+
+  @if (formOpen()) {
+    <form [formGroup]="branchForm" (ngSubmit)="saveBranch()" class="editor-panel" aria-label="Branch form">
+      <div class="editor-header">
+        <h4>{{ isEditing() ? 'Edit Branch' : 'Create New Branch' }}</h4>
+        <button mat-icon-button type="button" aria-label="Close branch form" (click)="closeForm()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="editor-grid">
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Branch Name</mat-label>
+          <input matInput formControlName="branchName" placeholder="e.g. Madurai Main" maxlength="120" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="field-no-subscript">
+          <mat-label>Place / Location</mat-label>
+          <input matInput formControlName="place" placeholder="e.g. Anna Nagar, Madurai" maxlength="150" />
+        </mat-form-field>
+
+        @if (isEditing()) {
+          <div class="toggle-cell">
+            <mat-slide-toggle formControlName="isActive">Active Branch</mat-slide-toggle>
+          </div>
+        }
+      </div>
+
+      <div class="editor-actions">
+        <button mat-button type="button" [disabled]="saving()" (click)="closeForm()">Cancel</button>
+        <button mat-flat-button color="primary" type="submit" class="action-button-with-spinner" [disabled]="saving()">
+          @if (saving()) {
+            <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+          } @else {
+            <mat-icon>save</mat-icon>
+          }
+          {{ isEditing() ? 'Save Changes' : 'Create Branch' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="state-panel">
+      <mat-spinner diameter="28"></mat-spinner>
+      <p class="state-caption">Loading branches…</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="state-panel" role="alert">
+      <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>
+      <p class="error-text">{{ loadError() }}</p>
+      <button mat-stroked-button color="primary" type="button" (click)="loadBranches()">Retry</button>
+    </div>
+  } @else {
+    @if (branches().length > 0) {
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="field-no-subscript search-field">
+          <mat-label>Search branches</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput [value]="searchTerm()" (input)="onSearchInput($event)" placeholder="Name or place…" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="field-no-subscript status-field">
+          <mat-label>Status</mat-label>
+          <mat-select [value]="statusFilter()" (selectionChange)="onStatusFilterChange($event.value)">
+            <mat-option value="all">All Statuses</mat-option>
+            <mat-option value="active">Active</mat-option>
+            <mat-option value="inactive">Inactive</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    }
+
+    @if (branches().length === 0) {
+      <div class="state-panel state-panel--dashed">
+        <span class="icon-badge icon-badge--lg" aria-hidden="true"><mat-icon>storefront</mat-icon></span>
+        <h3>No branches yet</h3>
+        <p>Create your first branch to assign staff, loans, and branch-specific holidays.</p>
+        <div class="state-actions">
+          <button mat-flat-button color="primary" type="button" (click)="openCreateForm()">
+            <mat-icon>add</mat-icon>
+            Add Branch
+          </button>
+        </div>
+      </div>
+    } @else if (filteredBranches().length === 0) {
+      <div class="state-panel state-panel--dashed">
+        <span class="icon-badge" aria-hidden="true"><mat-icon>search_off</mat-icon></span>
+        <h3>No matching branches</h3>
+        <p>Try adjusting your search query or status filter.</p>
+      </div>
+    } @else {
+      <div class="table-wrap" role="region" aria-label="Branches list">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Branch Name</th>
+              <th>Place</th>
+              <th>Status</th>
+              <th>Created Date</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (branch of filteredBranches(); track branch.branchId) {
+              <tr [class.row-inactive]="!branch.isActive">
+                <td>
+                  <div class="entity-cell">
+                    <span class="icon-badge icon-badge--sm" aria-hidden="true"><mat-icon>storefront</mat-icon></span>
+                    <span class="font-semibold">{{ branch.branchName }}</span>
+                  </div>
+                </td>
+                <td class="text-muted">{{ branch.place }}</td>
+                <td>
+                  <span
+                    class="status-pill status-pill--dot"
+                    [class.status-pill--green]="branch.isActive"
+                    [class.status-pill--inactive]="!branch.isActive">
+                    {{ branch.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="tabular-nums text-muted">{{ branch.createdAt | date:'mediumDate' }}</td>
+                <td class="col-actions">
+                  @if (confirmingDeactivateId() === branch.branchId) {
+                    <div class="confirm-actions">
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="compact-btn danger-btn"
+                        [disabled]="deactivatingId() === branch.branchId"
+                        (click)="confirmDeactivate(branch)">
+                        @if (deactivatingId() === branch.branchId) {
+                          Working…
+                        } @else {
+                          Confirm
+                        }
+                      </button>
+                      <button
+                        mat-button
+                        type="button"
+                        class="compact-btn"
+                        [disabled]="deactivatingId() === branch.branchId"
+                        (click)="cancelDeactivate()">
+                        Cancel
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="row-actions">
+                      <button
+                        mat-icon-button
+                        type="button"
+                        matTooltip="Edit branch"
+                        [attr.aria-label]="'Edit branch ' + branch.branchName"
+                        (click)="openEditForm(branch)">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      @if (branch.isActive) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          class="danger-icon-btn"
+                          matTooltip="Deactivate branch"
+                          [attr.aria-label]="'Deactivate branch ' + branch.branchName"
+                          (click)="requestDeactivate(branch.branchId)">
+                          <mat-icon>block</mat-icon>
+                        </button>
+                      }
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

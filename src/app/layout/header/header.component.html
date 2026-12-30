@@ -106,9 +106,22 @@
             <span class="notif-count-pill">{{ unreadCount }}</span>
           }
         </div>
-        @if (unreadCount > 0) {
-          <button type="button" class="notif-mark-all-btn" (click)="onMarkAllRead()">Mark all read</button>
-        }
+        <div style="display: flex; align-items: center; gap: 4px;">
+          @if (canManageCollectionsAndReports) {
+            <button
+              mat-icon-button
+              type="button"
+              (click)="onOpenBroadcastDialog($event)"
+              aria-label="Broadcast notification"
+              title="Broadcast notification"
+            >
+              <mat-icon aria-hidden="true">campaign</mat-icon>
+            </button>
+          }
+          @if (unreadCount > 0) {
+            <button type="button" class="notif-mark-all-btn" (click)="onMarkAllRead()">Mark all read</button>
+          }
+        </div>
       </div>
       <div class="notif-menu-divider"></div>
       <div class="notif-menu-list" role="presentation" (click)="$event.stopPropagation()" (keydown)="onMenuContainerKeydown($event)">
@@ -233,6 +246,88 @@
       <div class="profile-row">
         <span class="p-label">Branch:</span>
         <span class="p-val">{{ userProfile?.branchName || 'Not assigned' }}</span>
+      </div>
+
+      <div class="profile-password-section">
+        <button
+          type="button"
+          class="password-toggle-btn"
+          (click)="togglePasswordForm()"
+          [attr.aria-expanded]="showPasswordForm()"
+        >
+          <span class="password-toggle-label">
+            <mat-icon aria-hidden="true">lock_reset</mat-icon>
+            Change Password
+          </span>
+          <mat-icon aria-hidden="true">{{ showPasswordForm() ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </button>
+
+        @if (showPasswordForm()) {
+          <form class="password-form" [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" novalidate>
+            @if (passwordSuccess()) {
+              <div class="password-feedback password-feedback--success" role="status">
+                <mat-icon aria-hidden="true">check_circle</mat-icon>
+                <span>{{ passwordSuccess() }}</span>
+              </div>
+            }
+
+            @if (passwordError()) {
+              <div class="password-feedback password-feedback--error" role="alert">
+                <mat-icon aria-hidden="true">error_outline</mat-icon>
+                <span>{{ passwordError() }}</span>
+              </div>
+            }
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Current password</mat-label>
+              <input matInput type="password" formControlName="currentPassword" autocomplete="current-password" />
+              @if (passwordForm.controls.currentPassword.hasError('required')) {
+                <mat-error>Current password is required.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>New password</mat-label>
+              <input matInput type="password" formControlName="newPassword" autocomplete="new-password" />
+              @if (passwordForm.controls.newPassword.hasError('required')) {
+                <mat-error>New password is required.</mat-error>
+              } @else if (passwordForm.controls.newPassword.hasError('minlength')) {
+                <mat-error>Must be at least 6 characters.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Confirm new password</mat-label>
+              <input matInput type="password" formControlName="confirmPassword" autocomplete="new-password" />
+              @if (passwordForm.controls.confirmPassword.hasError('required')) {
+                <mat-error>Please confirm your new password.</mat-error>
+              }
+            </mat-form-field>
+
+            @if (passwordForm.hasError('passwordMismatch') && passwordForm.controls.confirmPassword.touched) {
+              <div class="password-mismatch-error" role="alert">
+                Passwords do not match.
+              </div>
+            }
+
+            <div class="password-actions">
+              <button
+                mat-flat-button
+                color="primary"
+                type="submit"
+                class="action-button-with-spinner"
+                [disabled]="passwordForm.invalid || isChangingPassword()"
+              >
+                @if (isChangingPassword()) {
+                  <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+                  <span>Updating...</span>
+                } @else {
+                  <span>Update Password</span>
+                }
+              </button>
+            </div>
+          </form>
+        }
       </div>
     </div>
   </div>

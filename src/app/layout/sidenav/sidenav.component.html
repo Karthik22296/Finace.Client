@@ -61,6 +61,17 @@
       </a>
       }
 
+      @if (canManageCollectionsAndReports) {
+      <a mat-list-item
+         routerLink="/audit-logs"
+         routerLinkActive="nav-active"
+         class="nav-item"
+         (click)="onNavClick()">
+        <mat-icon matListItemIcon class="nav-icon" aria-hidden="true">history</mat-icon>
+        <span matListItemTitle class="nav-label">Audit Logs</span>
+      </a>
+      }
+
       @if (canConfigureCompany) {
       <a mat-list-item
          routerLink="/settings/setup"

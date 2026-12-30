@@ -1,0 +1,293 @@
+<div class="vtable-page audit-page app-page">
+  <div class="app-page-toolbar">
+    <app-page-breadcrumb></app-page-breadcrumb>
+
+    <div class="app-page-actions">
+      <span class="toolbar-meta-chip tabular-nums">
+        Page <strong>{{ page() }}</strong>
+        @if (!isLoading() && !hasError()) {
+          <span class="meta-sep">·</span>
+          <span>{{ rangeLabel() }}</span>
+        }
+      </span>
+
+      <button mat-stroked-button type="button" (click)="refresh()" [disabled]="isLoading()" aria-label="Refresh audit logs">
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <form class="audit-filter-bar app-card" [formGroup]="filterForm" (ngSubmit)="applyFilters()" aria-label="Filter audit logs">
+    <div class="filter-field">
+      <label class="filter-label" for="audit-module-filter">Module</label>
+      <select
+        id="audit-module-filter"
+        class="unified-filter-input"
+        formControlName="moduleName"
+        (change)="applyFilters()"
+      >
+        <option value="">All modules</option>
+        @for (mod of moduleOptions; track mod) {
+          <option [value]="mod">{{ mod }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label class="filter-label" for="audit-action-filter">Action</label>
+      <input
+        id="audit-action-filter"
+        type="text"
+        class="unified-filter-input"
+        list="audit-action-options"
+        formControlName="actionType"
+        placeholder="All actions"
+      />
+      <datalist id="audit-action-options">
+        @for (action of actionSuggestions; track action) {
+          <option [value]="action"></option>
+        }
+      </datalist>
+    </div>
+
+    <div class="filter-field filter-field--wide">
+      <label class="filter-label" for="audit-user-filter">Changed By</label>
+      <input
+        id="audit-user-filter"
+        type="search"
+        class="unified-filter-input"
+        formControlName="changedBy"
+        placeholder="Username or email"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label class="filter-label" for="audit-from-date">From Date</label>
+      <input
+        id="audit-from-date"
+        type="date"
+        class="unified-filter-input tabular-nums"
+        formControlName="fromDate"
+        (change)="applyFilters()"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label class="filter-label" for="audit-to-date">To Date</label>
+      <input
+        id="audit-to-date"
+        type="date"
+        class="unified-filter-input tabular-nums"
+        formControlName="toDate"
+        (change)="applyFilters()"
+      />
+    </div>
+
+    <div class="filter-actions">
+      <button mat-flat-button color="primary" type="submit" class="filter-btn" [disabled]="isLoading()">
+        <mat-icon aria-hidden="true">filter_list</mat-icon>
+        Apply
+      </button>
+      <button mat-stroked-button type="button" class="filter-btn" (click)="resetFilters()" [disabled]="isLoading()">
+        Reset
+      </button>
+    </div>
+  </form>
+
+  <!-- Data Table Card -->
+  <div class="vtable-card">
+    @if (isLoading()) {
+      <div class="loading-shade" aria-live="polite">
+        <mat-spinner diameter="36"></mat-spinner>
+      </div>
+    }
+
+    @if (hasError() && !isLoading()) {
+      <div class="vtable-empty" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <strong>Unable to load audit logs</strong>
+        <span>{{ errorMessage() }}</span>
+        <button mat-stroked-button type="button" (click)="refresh()">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          Retry
+        </button>
+      </div>
+    } @else {
+      <div class="vtable-x-scroll audit-x-scroll">
+        <div class="vtable-inner audit-table-inner" role="table" aria-label="Audit logs">
+          <div class="vtable-head-group" role="rowgroup">
+            <div class="vtable-head-row audit-grid" role="row">
+              <div class="vtable-th vtable-th--center" role="columnheader">
+                <span class="visually-hidden">Details</span>
+              </div>
+              <div class="vtable-th" role="columnheader">Timestamp</div>
+              <div class="vtable-th" role="columnheader">Module</div>
+              <div class="vtable-th" role="columnheader">Action</div>
+              <div class="vtable-th" role="columnheader">Record ID</div>
+              <div class="vtable-th" role="columnheader">Changed By</div>
+              <div class="vtable-th" role="columnheader">Reason / Summary</div>
+            </div>
+          </div>
+
+          <div class="audit-body" role="rowgroup">
+            @if (!isLoading() && logs().length === 0) {
+              <div class="vtable-empty">
+                <mat-icon aria-hidden="true">history</mat-icon>
+                <strong>No audit events found</strong>
+                <span>
+                  @if (hasActiveFilters()) {
+                    No records match the current filter criteria.
+                  } @else {
+                    Recorded system and user changes will appear here.
+                  }
+                </span>
+                @if (hasActiveFilters()) {
+                  <button mat-stroked-button type="button" (click)="resetFilters()">Clear filters</button>
+                }
+              </div>
+            } @else {
+              @for (log of logs(); track log.auditLogId) {
+                <div
+                  class="vtable-row audit-grid audit-row"
+                  [class.vtable-row--selected]="expandedLogId() === log.auditLogId"
+                  role="row"
+                >
+                  <div class="vtable-td vtable-td--center" role="cell">
+                    <button
+                      type="button"
+                      class="vtable-row-btn"
+                      (click)="toggleExpand(log.auditLogId)"
+                      [attr.aria-expanded]="expandedLogId() === log.auditLogId"
+                      [attr.aria-label]="(expandedLogId() === log.auditLogId ? 'Collapse' : 'Expand') + ' diff for audit entry ' + log.auditLogId"
+                    >
+                      <mat-icon aria-hidden="true">{{ expandedLogId() === log.auditLogId ? 'expand_less' : 'expand_more' }}</mat-icon>
+                    </button>
+                  </div>
+
+                  <div class="vtable-td tabular-nums text-body" role="cell">
+                    {{ log.changedAt | date:'dd MMM y, HH:mm:ss' }}
+                  </div>
+
+                  <div class="vtable-td" role="cell">
+                    <span class="audit-module-pill">{{ log.moduleName }}</span>
+                  </div>
+
+                  <div class="vtable-td" role="cell">
+                    <span
+                      class="status-pill"
+                      [class.status-pill--success]="getActionTone(log.actionType) === 'success'"
+                      [class.status-pill--info]="getActionTone(log.actionType) === 'info'"
+                      [class.status-pill--danger]="getActionTone(log.actionType) === 'danger'"
+                      [class.status-pill--neutral]="getActionTone(log.actionType) === 'neutral'"
+                    >
+                      {{ log.actionType }}
+                    </span>
+                  </div>
+
+                  <div class="vtable-td tabular-nums" role="cell">
+                    @if (log.recordId) {
+                      <span class="entity-code">{{ log.recordId }}</span>
+                    } @else {
+                      <span class="text-subtle">—</span>
+                    }
+                  </div>
+
+                  <div class="vtable-td" role="cell" [title]="log.changedBy">
+                    <span class="truncate">{{ log.changedBy }}</span>
+                  </div>
+
+                  <div class="vtable-td" role="cell" [title]="log.reason || ''">
+                    @if (log.reason) {
+                      <span class="truncate">{{ log.reason }}</span>
+                    } @else if (log.oldValue || log.newValue) {
+                      <span class="text-muted truncate">
+                        @if (getChangedKeysCount(log); as changedCount) {
+                          {{ changedCount }} {{ changedCount === 1 ? 'field' : 'fields' }} updated
+                        } @else {
+                          State change recorded
+                        }
+                      </span>
+                    } @else {
+                      <span class="text-subtle">—</span>
+                    }
+                  </div>
+                </div>
+
+                @if (expandedLogId() === log.auditLogId) {
+                  @let oldVal = formatValue(log.oldValue);
+                  @let newVal = formatValue(log.newValue);
+                  <div class="audit-diff-panel" role="region" [attr.aria-label]="'Value changes for audit entry ' + log.auditLogId">
+                    <div class="audit-diff-meta">
+                      <span class="tabular-nums"><strong>Audit ID:</strong> #{{ log.auditLogId }}</span>
+                      @if (log.reason) {
+                        <span><strong>Reason:</strong> {{ log.reason }}</span>
+                      }
+                    </div>
+
+                    <div class="audit-diff-grid">
+                      <div class="audit-diff-box audit-diff-box--old">
+                        <div class="audit-diff-header">
+                          <span>Old Value</span>
+                          @if (oldVal.isJson) {
+                            <span class="audit-format-tag">JSON</span>
+                          }
+                        </div>
+                        <pre class="audit-diff-content" [class.audit-diff-content--empty]="oldVal.isEmpty">{{ oldVal.text }}</pre>
+                      </div>
+
+                      <div class="audit-diff-arrow" aria-hidden="true">
+                        <mat-icon>arrow_forward</mat-icon>
+                      </div>
+
+                      <div class="audit-diff-box audit-diff-box--new">
+                        <div class="audit-diff-header">
+                          <span>New Value</span>
+                          @if (newVal.isJson) {
+                            <span class="audit-format-tag">JSON</span>
+                          }
+                        </div>
+                        <pre class="audit-diff-content" [class.audit-diff-content--empty]="newVal.isEmpty">{{ newVal.text }}</pre>
+                      </div>
+                    </div>
+                  </div>
+                }
+              }
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div class="vtable-footer">
+        <div class="vtable-footer-stats tabular-nums">
+          <span class="vtable-footer-stat">Showing <strong>{{ rangeLabel() }}</strong></span>
+          <span class="vtable-footer-stat">Page size <strong>{{ pageSize }}</strong></span>
+        </div>
+
+        <div class="audit-pagination">
+          <button
+            mat-stroked-button
+            type="button"
+            class="vtable-action-pill"
+            (click)="previousPage()"
+            [disabled]="!hasPrevPage() || isLoading()"
+          >
+            Previous
+          </button>
+          <span class="audit-page-num tabular-nums">Page {{ page() }}</span>
+          <button
+            mat-stroked-button
+            type="button"
+            class="vtable-action-pill"
+            (click)="nextPage()"
+            [disabled]="!hasNextPage() || isLoading()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

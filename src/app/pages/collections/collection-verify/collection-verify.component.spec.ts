@@ -10,6 +10,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { CollectionVerifyComponent } from './collection-verify.component';
 import { EditCollectionAmountDialogComponent } from './edit-collection-amount-dialog.component';
+import { ReverseCollectionDialogComponent } from './reverse-collection-dialog.component';
 
 async function waitForVerification(condition: () => boolean, timeoutMs = 2000): Promise<void> {
   const start = Date.now();
@@ -44,8 +45,9 @@ describe('CollectionVerifyComponent', () => {
   }
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['currentUser']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['currentUser', 'hasAnyRole']);
     auth.currentUser.and.returnValue({ branchId: 7 } as never);
+    auth.hasAnyRole.and.returnValue(true);
     toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     TestBed.configureTestingModule({
@@ -443,5 +445,72 @@ describe('CollectionVerifyComponent', () => {
     component.openLoanDrawer(56, middle);
     component.openCustomerDrawer(78, middle);
     expect(middle.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it('exposes Reverse only on approved positive payments for permitted roles', () => {
+    component.allCollections = [
+      item({ collectionId: 1, verificationStatus: 0, amountPaid: 100 }),
+      item({ collectionId: 2, verificationStatus: 1, amountPaid: 100 }),
+      item({ collectionId: 3, verificationStatus: 2, amountPaid: 100, entryType: 'Payment' }),
+      item({ collectionId: 4, verificationStatus: 2, amountPaid: 0, entryType: 'Payment' }),
+      item({ collectionId: 5, verificationStatus: 2, amountPaid: 100, entryType: 'MissedVisit' }),
+      item({ collectionId: 6, verificationStatus: 3, amountPaid: 100 })
+    ];
+
+    auth.hasAnyRole.and.returnValue(true);
+    component.applyFilters();
+    expect(component.filteredRows.map(row => row.canReverse)).toEqual([false, false, true, false, false, false]);
+
+    auth.hasAnyRole.and.returnValue(false);
+    component.applyFilters();
+    expect(component.filteredRows.every(row => !row.canReverse)).toBeTrue();
+  });
+
+  it('opens ReverseCollectionDialogComponent and reloads collections on success', () => {
+    auth.hasAnyRole.and.returnValue(true);
+    component.allCollections = [
+      item({ collectionId: 44, verificationStatus: 2, amountPaid: 250, collectionCode: 'COL-044' })
+    ];
+    component.applyFilters();
+    const row = component.filteredRows[0];
+
+    const dialogRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    dialogRef.afterClosed.and.returnValue(of(true));
+    dialog.open.and.returnValue(dialogRef);
+
+    component.reverseCollection(row);
+
+    expect(dialog.open).toHaveBeenCalledWith(ReverseCollectionDialogComponent, jasmine.objectContaining({
+      width: '500px',
+      disableClose: true,
+      data: {
+        collectionId: 44,
+        collectionCode: 'COL-044',
+        customerName: 'Asha Kumar',
+        loanNumber: 'LN-020',
+        amountPaid: 250
+      }
+    }));
+    expect(toast.success).toHaveBeenCalledWith('Collection reversed with immutable ledger entry');
+    flushCollectionLoad([], []);
+  });
+
+  it('does not open reverse dialog when ineligible or cancelled', () => {
+    auth.hasAnyRole.and.returnValue(true);
+    component.allCollections = [
+      item({ collectionId: 45, verificationStatus: 1, amountPaid: 250 }),
+      item({ collectionId: 46, verificationStatus: 2, amountPaid: 250 })
+    ];
+    component.applyFilters();
+
+    component.reverseCollection(component.filteredRows[0]);
+    expect(dialog.open).not.toHaveBeenCalled();
+
+    const cancelRef = jasmine.createSpyObj('DialogRef', ['afterClosed']);
+    cancelRef.afterClosed.and.returnValue(of(false));
+    dialog.open.and.returnValue(cancelRef);
+    component.reverseCollection(component.filteredRows[1]);
+    expect(toast.success).not.toHaveBeenCalled();
+    http.expectNone(req => req.url === `${rootUrl}/api/collections`);
   });
 });
