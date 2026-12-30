@@ -74,4 +74,29 @@ describe('PageBreadcrumbComponent', () => {
     ]);
   });
 
+  it('computes back button visibility and delegates back navigation with fallback url', () => {
+    const router = TestBed.inject(Router);
+    (router.events as unknown as { next: (event: unknown) => void }).next(
+      new NavigationEnd(3, '/dashboard', '/dashboard')
+    );
+    expect(component.showBackButton()).toBeFalse();
+    expect(component.fallbackBackUrl()).toBe('/dashboard');
+
+    (router.events as unknown as { next: (event: unknown) => void }).next(
+      new NavigationEnd(4, '/settings/setup', '/settings/setup')
+    );
+    expect(component.showBackButton()).toBeTrue();
+    expect(component.fallbackBackUrl()).toBe('/dashboard');
+
+    (router.events as unknown as { next: (event: unknown) => void }).next(
+      new NavigationEnd(5, '/customers/42', '/customers/42')
+    );
+    expect(component.fallbackBackUrl()).toBe('/customers');
+
+    const navHistory = (component as unknown as { navHistory: { goBack: (fallback: string) => void } }).navHistory;
+    const goBackSpy = spyOn(navHistory, 'goBack');
+    component.onBack();
+    expect(goBackSpy).toHaveBeenCalledWith('/customers');
+  });
+
 });

@@ -135,7 +135,7 @@ describe('LoansListComponent', () => {
     http.expectNone(`${rootUrl}/api/customers`);
     expect(component.isLoading()).toBeFalse();
     expect(component.hasError()).toBeFalse();
-    expect(component.allRows().length).toBe(4);
+    expect(component.allRows()).toHaveSize(4);
 
     const [first, second, third, fourth] = component.allRows();
     expect(first.customerName).toBe('Asha Kumar');
@@ -256,5 +256,56 @@ describe('LoansListComponent', () => {
     dialogRef.afterClosed.and.returnValue(of(false));
     await component.openCreateLoanDialog();
     http.expectNone(req => req.url === `${rootUrl}/api/loans`);
+  });
+
+  it('opens loan and customer drawers on normal clicks and preserves modifier clicks', () => {
+    const openLoan = spyOn(component.entityDrawer, 'openLoan');
+    const openCustomer = spyOn(component.entityDrawer, 'openCustomer');
+
+    const normal = { metaKey: false, ctrlKey: false, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(5, normal);
+    component.openCustomerDrawer(8, normal);
+    expect(normal.preventDefault).toHaveBeenCalledTimes(2);
+    expect(openLoan).toHaveBeenCalledWith(5);
+    expect(openCustomer).toHaveBeenCalledWith(8);
+
+    const ctrlClick = { metaKey: false, ctrlKey: true, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(6, ctrlClick);
+    component.openCustomerDrawer(9, ctrlClick);
+    expect(ctrlClick.preventDefault).not.toHaveBeenCalled();
+    expect(openLoan).toHaveBeenCalledTimes(1);
+    expect(openCustomer).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles numeric statuses, missing/invalid dates, filter inputs, all sort keys, and trackByLoanId', async () => {
+    routeParams.next(convertToParamMap({}));
+    await flushLoans([
+      { loanId: 10, loanNumber: 'LN-10', customerName: 'Zoe', loanAmount: 1000, totalCollected: 100, balanceAmount: 900, dailyDueAmount: 10, startDate: 'bad-date', expectedEndDate: undefined, status: 0, isClosed: false },
+      { loanId: 11, loanNumber: 'LN-11', customerName: 'Amy', loanAmount: 2000, totalCollected: 200, balanceAmount: 1800, dailyDueAmount: 20, startDate: '2026-01-01T00:00:00Z', expectedEndDate: '2026-04-01T00:00:00Z', status: 1, isClosed: false },
+      { loanId: 12, loanNumber: 'LN-12', customerName: 'Ben', loanAmount: 3000, totalCollected: 300, balanceAmount: 2700, dailyDueAmount: 30, status: 2, isClosed: false },
+      { loanId: 13, loanNumber: 'LN-13', customerName: 'Cal', loanAmount: 4000, totalCollected: 400, balanceAmount: 3600, dailyDueAmount: 40, status: 'closed', isClosed: false },
+      { loanId: 14, loanNumber: 'LN-14', customerName: 'Dan', loanAmount: 5000, totalCollected: 500, balanceAmount: 4500, dailyDueAmount: 50, status: 'unknown', isClosed: false }
+    ]);
+
+    const rows = component.allRows();
+    expect(rows[0].statusLabel).toBe('Green');
+    expect(rows[0].startDate).toBe('—');
+    expect(rows[1].statusLabel).toBe('Yellow');
+    expect(rows[2].statusLabel).toBe('Red');
+    expect(rows[3].statusLabel).toBe('Closed');
+    expect(rows[4].statusLabel).toBe('Active');
+    expect(component.trackByLoanId(0, rows[0])).toBe(10);
+    expect(component.trackByLoanId(3, { ...rows[0], loanId: 0 })).toBe(3);
+
+    component.onTextFilterInput('loanNumberFilter', { target: { value: 'LN-11' } } as unknown as Event);
+    expect(component.filteredRows()).toHaveSize(1);
+    component.onStatusFilterInput({ target: { value: 'Any' } } as unknown as Event);
+    expect(component.statusFilter()).toBe('');
+    component.resetFilters();
+
+    for (const key of ['principal', 'collected', 'dailyDue', 'startDate', 'endDate', 'statusLabel', 'loanNumber'] as const) {
+      component.toggleSort(key);
+      expect(component.sortKey()).toBe(key);
+    }
   });
 });

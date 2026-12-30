@@ -52,4 +52,23 @@ describe('MainLayoutComponent', () => {
     expect(titleService.setTitle).not.toHaveBeenCalled();
     expect(fixture.componentInstance.isSidenavOpen()).toBeFalse();
   });
+
+  it('closes the entity drawer when sidenav opens or drawer emits closed', () => {
+    const { fixture } = createFixture();
+    const closeSpy = spyOn(fixture.componentInstance.entityDrawer, 'close');
+
+    fixture.componentInstance.onNavToggle(true);
+    expect(fixture.componentInstance.isSidenavOpen()).toBeTrue();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.onNavToggle(false);
+    expect(fixture.componentInstance.isSidenavOpen()).toBeFalse();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.onEntityDrawerOpenedChange(true);
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.onEntityDrawerOpenedChange(false);
+    expect(closeSpy).toHaveBeenCalledTimes(2);
+  });
 });

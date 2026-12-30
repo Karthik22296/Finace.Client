@@ -158,9 +158,71 @@ describe('LoanDetailComponent', () => {
     expect(component.paymentModeLabel(1)).toBe('UPI');
     expect(component.paymentModeLabel(2)).toBe('Bank');
     expect(component.paymentModeLabel(3)).toBe('Other');
+    expect(component.paymentModeLabel('banktransfer')).toBe('Bank');
+    expect(component.paymentModeLabel('cheque')).toBe('Other');
+    expect(component.paymentModeLabel(undefined)).toBe('—');
     expect(component.verificationStatusMeta(0).label).toBe('Pending');
     expect(component.verificationStatusMeta(1).label).toBe('Verified');
     expect(component.verificationStatusMeta(2).label).toBe('Approved');
     expect(component.verificationStatusMeta(3).label).toBe('Rejected');
+    expect(component.verificationStatusMeta('approved').label).toBe('Approved');
+    expect(component.verificationStatusMeta('verified').label).toBe('Verified');
+    expect(component.verificationStatusMeta('rejected').label).toBe('Rejected');
+  });
+
+  it('derives daysElapsed, tenureDays, and interestModeLabel from dates and mode values', () => {
+    component.loan = null;
+    expect(component.daysElapsed).toBe(0);
+    expect(component.tenureDays).toBe(0);
+    expect(component.tenureProgressPct).toBe(0);
+    expect(component.collectedPct).toBe(0);
+    expect(component.interestModeLabel).toBe('—');
+
+    const tenDaysAgo = new Date(Date.now() - 10 * 86_400_000).toISOString();
+    const inNinetyDays = new Date(Date.now() + 90 * 86_400_000).toISOString();
+    component.loan = {
+      loanId: 7,
+      loanNumber: 'LN-7',
+      startDate: tenDaysAgo,
+      expectedEndDate: inNinetyDays,
+      interestMode: 'UpfrontDeduction',
+      status: 'npa' as never
+    };
+    expect(component.daysElapsed).toBeGreaterThanOrEqual(9);
+    expect(component.tenureDays).toBe(100);
+    expect(component.interestModeLabel).toBe('Upfront Deduction');
+    expect(component.agingStatus.label).toBe('Red');
+
+    component.loan = { loanId: 8, loanNumber: 'LN-8', startDate: 'invalid', expectedEndDate: 'invalid', interestMode: 'AddOn', status: 'overdue' as never };
+    expect(component.daysElapsed).toBe(0);
+    expect(component.tenureDays).toBe(0);
+    expect(component.interestModeLabel).toBe('Add-on Interest');
+    expect(component.agingStatus.label).toBe('Yellow');
+
+    component.loan = { loanId: 9, loanNumber: 'LN-9', interestMode: 'CustomMode' };
+    expect(component.interestModeLabel).toBe('CustomMode');
+  });
+
+  it('supports drawer mode with valid and invalid entityId and delegates customer link click', async () => {
+    fixture.componentRef.setInput('inDrawer', true);
+    fixture.componentRef.setInput('entityId', 0);
+    fixture.detectChanges();
+    expect(component.error).toBe('Invalid loan ID.');
+    expect(component.isLoading).toBeFalse();
+
+    const openCustomerSpy = spyOn((component as unknown as { entityDrawer: { openCustomer: (id: number, push: boolean) => void } }).entityDrawer, 'openCustomer');
+    const event = { preventDefault: jasmine.createSpy('preventDefault') } as unknown as Event;
+    component.openCustomerDetail(15, event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(openCustomerSpy).toHaveBeenCalledWith(15, true);
+
+    fixture.componentRef.setInput('entityId', 55);
+    fixture.detectChanges();
+    http.expectOne(`${rootUrl}/api/loans/55`).flush(new Blob([JSON.stringify({ loanId: 55, loanNumber: 'LN-055', isClosed: true })]));
+    await waitFor(() => !component.isLoading);
+    expect(component.loan?.loanId).toBe(55);
+
+    await component.openRecordCollection();
+    expect(dialog.open).not.toHaveBeenCalled();
   });
 });

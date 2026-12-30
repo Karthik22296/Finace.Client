@@ -247,6 +247,31 @@ describe('CustomerDetailComponent', () => {
     expect(component.loanAgingStatus({ loanNumber: 'L2', isClosed: false, status: 1 }).label).toBe('Yellow');
     expect(component.loanAgingStatus({ loanNumber: 'L3', isClosed: false, status: 2 }).label).toBe('Red');
     expect(component.loanAgingStatus({ loanNumber: 'L4', isClosed: false, status: 0 }).label).toBe('Green');
+    expect(component.loanAgingStatus({ loanNumber: 'L5', isClosed: false, daysElapsed: 160, tenureDays: 100 }).label).toBe('Red');
+    expect(component.loanAgingStatus({ loanNumber: 'L6', isClosed: false, daysElapsed: 120, tenureDays: 100 }).label).toBe('Yellow');
+  });
+
+  it('supports drawer mode with valid and invalid entityId and opens loan detail in drawer', async () => {
+    fixture.componentRef.setInput('inDrawer', true);
+    fixture.componentRef.setInput('entityId', 0);
+    fixture.detectChanges();
+    expect(component.error).toBe('Invalid customer ID');
+    expect(component.isLoading).toBeFalse();
+
+    const openLoanSpy = spyOn((component as unknown as { entityDrawer: { openLoan: (id: number, push: boolean) => void } }).entityDrawer, 'openLoan');
+    const event = { preventDefault: jasmine.createSpy('preventDefault') } as unknown as Event;
+    component.openLoanDetail(88, event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(openLoanSpy).toHaveBeenCalledWith(88, true);
+
+    fixture.componentRef.setInput('entityId', 22);
+    fixture.detectChanges();
+    const customerReq = http.expectOne(`${rootUrl}/api/customers/22`);
+    const loansReq = http.expectOne(req => req.url === `${rootUrl}/api/loans` && req.params.get('customerId') === '22');
+    customerReq.flush(new Blob([JSON.stringify({ customerId: 22, fullName: 'Drawer Customer' })]));
+    loansReq.flush(new Blob(['[]']));
+    await waitFor(() => !component.isLoading && !component.isLoadingLoans);
+    expect(component.customer?.customerId).toBe(22);
   });
 
   it('does not reload the customer after the loan dialog is cancelled', async () => {

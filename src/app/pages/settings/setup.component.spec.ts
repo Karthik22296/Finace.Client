@@ -144,4 +144,51 @@ describe('SetupComponent', () => {
     component.saveSettings();
     expect(toastSpy.error).toHaveBeenCalledWith('Save failed');
   });
+
+  it('shows a toast when loading configuration fails', () => {
+    configSpy.loadActiveConfig.and.returnValue(throwError(() => new Error('offline')));
+    component.loadConfig();
+    expect(toastSpy.error).toHaveBeenCalledWith('Unable to load company configuration.');
+  });
+
+  it('toggles payment modes while keeping at least Cash enabled', () => {
+    expect(component.isPaymentModeEnabled('Cash')).toBeTrue();
+    expect(component.isPaymentModeEnabled('UPI')).toBeFalse();
+
+    component.togglePaymentMode('UPI', true);
+    expect(component.isPaymentModeEnabled('UPI')).toBeTrue();
+
+    component.togglePaymentMode('Cash', false);
+    expect(component.settingsForm.controls.enabledPaymentModes.value).toEqual(['UPI']);
+
+    component.togglePaymentMode('UPI', false);
+    expect(component.settingsForm.controls.enabledPaymentModes.value).toEqual(['Cash']);
+  });
+
+  it('guards core fields and updates visibility and bilingual labels immutably', () => {
+    component.toggleFieldFlag('fullName', 'isVisible', false);
+    expect(component.editableFields().find(f => f.fieldKey === 'fullName')?.isVisible).toBeTrue();
+
+    component.toggleFieldFlag('shopAddress', 'isRequired', true);
+    component.toggleFieldFlag('shopAddress', 'isVisible', false);
+    const hidden = component.editableFields().find(f => f.fieldKey === 'shopAddress');
+    expect(hidden?.isVisible).toBeFalse();
+    expect(hidden?.isRequired).toBeFalse();
+
+    component.onFieldLabelInput('shopAddress', 'en', { target: { value: 'Business Address' } } as unknown as Event);
+    component.onFieldLabelInput('shopAddress', 'ta', { target: { value: 'வணிக முகவரி' } } as unknown as Event);
+    const renamed = component.editableFields().find(f => f.fieldKey === 'shopAddress');
+    expect(renamed?.displayLabelEn).toBe('Business Address');
+    expect(renamed?.displayLabelTa).toBe('வணிக முகவரி');
+  });
+
+  it('saves customer fields and handles errors', () => {
+    component.saveCustomerFields();
+    expect(configSpy.updateCustomerFields).toHaveBeenCalled();
+    expect(toastSpy.success).toHaveBeenCalledWith('Customer onboarding field configuration saved.');
+
+    configSpy.updateCustomerFields.and.returnValue(throwError(() => ({})));
+    component.saveCustomerFields();
+    expect(toastSpy.error).toHaveBeenCalledWith('Failed to save field configuration.');
+  });
 });

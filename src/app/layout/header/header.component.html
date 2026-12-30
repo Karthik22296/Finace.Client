@@ -99,7 +99,7 @@
     </button>
 
     <mat-menu #notifMenu="matMenu" class="notif-dropdown-menu" xPosition="before" yPosition="below">
-      <div class="notif-menu-header" (click)="$event.stopPropagation()">
+      <div class="notif-menu-header" role="presentation" (click)="$event.stopPropagation()" (keydown)="onMenuContainerKeydown($event)">
         <div class="notif-title-group">
           <span class="notif-title">Notifications</span>
           @if (unreadCount > 0) {
@@ -111,7 +111,7 @@
         }
       </div>
       <div class="notif-menu-divider"></div>
-      <div class="notif-menu-list" (click)="$event.stopPropagation()">
+      <div class="notif-menu-list" role="presentation" (click)="$event.stopPropagation()" (keydown)="onMenuContainerKeydown($event)">
         @for (n of notifications; track n.id || $index) {
           <div class="notif-menu-item" [class.notif-menu-item--unread]="!n.isRead">
             <div class="notif-menu-icon" [class]="'notif-type--' + (n.type || 'info')">
@@ -155,7 +155,7 @@
     </button>
 
     <mat-menu #userMenu="matMenu" class="user-dropdown-menu" xPosition="before" yPosition="below">
-      <div class="user-menu-header" (click)="$event.stopPropagation()">
+      <div class="user-menu-header" role="presentation" (click)="$event.stopPropagation()" (keydown)="onMenuContainerKeydown($event)">
         <div class="user-menu-avatar">
           @if (userAvatarUrl) {
             <img [src]="userAvatarUrl" alt="Avatar" class="avatar-img" />

@@ -9,9 +9,9 @@ import { LoaderService } from '../../../core/services/loader.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loaderService.isLoading()) {
-      <div class="global-loader-overlay" role="status" aria-live="polite" aria-label="Loading">
+      <output class="global-loader-overlay" aria-live="polite" aria-label="Loading">
         <mat-spinner diameter="40"></mat-spinner>
-      </div>
+      </output>
     }
   `,
   styles: [`

@@ -90,9 +90,14 @@
               <span>Day {{ daysElapsed }} / {{ tenureDays }}</span>
               <span>{{ tenureProgressPct }}% of tenure elapsed</span>
             </div>
-            <div class="progress-track" role="progressbar" [attr.aria-valuenow]="tenureProgressPct" aria-valuemin="0" aria-valuemax="100">
-              <div class="progress-fill" [class.fill--yellow]="agingStatus.label === 'Yellow'" [class.fill--red]="agingStatus.label === 'Red'" [style.width.%]="tenureProgressPct"></div>
-            </div>
+            <progress
+              class="progress-track"
+              [class.fill--yellow]="agingStatus.label === 'Yellow'"
+              [class.fill--red]="agingStatus.label === 'Red'"
+              [value]="tenureProgressPct"
+              max="100"
+              [attr.aria-label]="'Tenure progress ' + tenureProgressPct + ' percent'">
+            </progress>
           </div>
         }
       </mat-card>

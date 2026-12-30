@@ -172,7 +172,7 @@ describe('CustomersListComponent', () => {
 
     component.resetFilters();
     expect(component.hasActiveFilters()).toBeFalse();
-    expect(component.filteredRows().length).toBe(5);
+    expect(component.filteredRows()).toHaveSize(5);
   });
 
   it('toggles sort direction and sorts rows across columns', () => {
@@ -249,5 +249,43 @@ describe('CustomersListComponent', () => {
     expect(component.isLoading()).toBeFalse();
     expect(component.hasError()).toBeTrue();
     expect(component.errorMessage()).toBe('Failed to load customers from server. Please verify your connection.');
+  });
+
+  it('opens customer drawer on normal clicks, ignores modifier clicks, and tracks rows cleanly', () => {
+    const openCustomer = spyOn(component.entityDrawer, 'openCustomer');
+    const normal = { metaKey: false, ctrlKey: false, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openCustomerDrawer(3, normal);
+    expect(normal.preventDefault).toHaveBeenCalledTimes(1);
+    expect(openCustomer).toHaveBeenCalledWith(3);
+
+    const shiftClick = { metaKey: false, ctrlKey: false, shiftKey: true, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openCustomerDrawer(4, shiftClick);
+    expect(shiftClick.preventDefault).not.toHaveBeenCalled();
+    expect(openCustomer).toHaveBeenCalledTimes(1);
+
+    const row = component.allRows()[0];
+    expect(component.trackByCustomerId(0, row)).toBe(row.customerId);
+    expect(component.trackByCustomerId(2, { ...row, customerId: 0 })).toBe(2);
+  });
+
+  it('handles option filters, invalid created dates, and closed/neutral customer statuses', async () => {
+    component.loadCustomers();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
+      { customerId: 10, fullName: 'No Loan KYC', idProofNumber: 'ID-1', isActive: true, createdAt: 'bad-date', loans: [] },
+      { customerId: 11, fullName: 'Closed Loan', idProofNumber: 'ID-2', isActive: true, loans: [{ isClosed: true }] },
+      { customerId: 12, fullName: 'Numeric Overdue', idProofNumber: 'ID-3', isActive: true, loans: [{ isClosed: false, status: 2 }] }
+    ])]));
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    const statuses = component.allRows().map(r => r.loanStatusLabel);
+    expect(statuses).toContain('No Loan');
+    expect(statuses).toContain('Closed');
+    expect(statuses).toContain('Overdue');
+    expect(component.allRows()[0].createdDate).toBe('—');
+
+    component.onOptionFilterInput('selectedStatus', { target: { value: 'Any' } } as unknown as Event);
+    expect(component.selectedStatus()).toBe('');
+    component.onOptionFilterInput('selectedCustomerType', { target: { value: 'Business' } } as unknown as Event);
+    expect(component.selectedCustomerType()).toBe('Business');
   });
 });

@@ -92,13 +92,13 @@ describe('CollectionVerifyComponent', () => {
     ]);
     await waitForVerification(() => !component.isLoading);
 
-    expect(component.allCollections.length).toBe(5);
+    expect(component.allCollections).toHaveSize(5);
     expect(component.allCollections[1].customer?.fullName).toBe('Bala Customer');
     expect(component.totalAmount).toBe(150);
     expect(component.pendingCount).toBe(2);
     expect(component.verifiedCount).toBe(1);
     expect(component.rejectedCount).toBe(1);
-    expect(component.filteredRows.length).toBe(5);
+    expect(component.filteredRows).toHaveSize(5);
     expect(component.hasError).toBeFalse();
   });
 
@@ -178,7 +178,7 @@ describe('CollectionVerifyComponent', () => {
     expect(component.filteredRows.map(row => row.collectionId)).toEqual([3]);
 
     component.onStatusAutocomplete('');
-    expect(component.filteredRows.length).toBe(4);
+    expect(component.filteredRows).toHaveSize(4);
   });
 
   it('maps backend PaymentMode enum, status pill classes and icons accurately', () => {
@@ -381,8 +381,8 @@ describe('CollectionVerifyComponent', () => {
 
     const collectionRequests = http.match(req => req.url === `${rootUrl}/api/collections`);
     const customerRequests = http.match(req => req.url === `${rootUrl}/api/customers`);
-    expect(collectionRequests.length).toBe(2);
-    expect(customerRequests.length).toBe(2);
+    expect(collectionRequests).toHaveSize(2);
+    expect(customerRequests).toHaveSize(2);
 
     collectionRequests[1].flush(new Blob([JSON.stringify([
       item({ collectionId: 61, collectionCode: 'CURRENT', amountPaid: 125 })
@@ -425,7 +425,23 @@ describe('CollectionVerifyComponent', () => {
     }));
     component.applyFilters();
 
-    expect(component.filteredRows.length).toBe(120);
+    expect(component.filteredRows).toHaveSize(120);
     expect(component.trackByRow(0, component.filteredRows[0])).toBe(1);
+  });
+
+  it('opens loan and customer drawers on normal clicks and preserves modifier clicks', () => {
+    const openLoan = spyOn(component.entityDrawer, 'openLoan');
+    const openCustomer = spyOn(component.entityDrawer, 'openCustomer');
+    const normal = { metaKey: false, ctrlKey: false, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(12, normal);
+    component.openCustomerDrawer(34, normal);
+    expect(normal.preventDefault).toHaveBeenCalledTimes(2);
+    expect(openLoan).toHaveBeenCalledWith(12);
+    expect(openCustomer).toHaveBeenCalledWith(34);
+
+    const middle = { metaKey: false, ctrlKey: false, shiftKey: false, button: 1, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(56, middle);
+    component.openCustomerDrawer(78, middle);
+    expect(middle.preventDefault).not.toHaveBeenCalled();
   });
 });

@@ -72,7 +72,7 @@ describe('HeaderComponent', () => {
     expect(component.userRole).toBe('Administrator, Manager');
     expect(component.userAvatarUrl).toBe(`${rootUrl}/api/users/profile-photo/file?userId=4`);
     expect(component.unreadCount).toBe(2);
-    expect(component.notifications.length).toBe(3);
+    expect(component.notifications).toHaveSize(3);
   });
 
   it('falls back to default or configured company name', () => {
@@ -367,6 +367,18 @@ describe('HeaderComponent', () => {
 
     component.onProfileBackdropKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(component.showProfileModal).toBeFalse();
+  });
+
+  it('allows navigation keys to bubble and stops other keys inside menu containers', () => {
+    const escape = new KeyboardEvent('keydown', { key: 'Escape' });
+    const escapeStop = spyOn(escape, 'stopPropagation');
+    component.onMenuContainerKeydown(escape);
+    expect(escapeStop).not.toHaveBeenCalled();
+
+    const regular = new KeyboardEvent('keydown', { key: 'a' });
+    const regularStop = spyOn(regular, 'stopPropagation');
+    component.onMenuContainerKeydown(regular);
+    expect(regularStop).toHaveBeenCalledTimes(1);
   });
 
 });

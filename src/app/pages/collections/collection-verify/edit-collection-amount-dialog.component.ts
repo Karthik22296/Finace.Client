@@ -25,7 +25,13 @@ export interface EditCollectionAmountDialogResult {
 }
 
 function normalizeAmountText(value: unknown): string {
-  return value === null || value === undefined ? '' : String(value).trim();
+  if (typeof value === 'string') {
+    return value.trim();
+  }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? String(value).trim() : '';
+  }
+  return '';
 }
 
 function positiveCurrencyValidator(control: AbstractControl<string | number | null>): ValidationErrors | null {

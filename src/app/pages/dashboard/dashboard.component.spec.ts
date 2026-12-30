@@ -90,9 +90,9 @@ describe('DashboardComponent', () => {
     expect(component.donutGradient).toContain('var(--color-warning)');
     expect(component.donutGradient).toContain('var(--color-danger)');
     expect(component.hasTrendData).toBeTrue();
-    expect(component.chartBars.length).toBe(1);
-    expect(component.recentActivities.length).toBe(1);
-    expect(component.reminders.length).toBe(1);
+    expect(component.chartBars).toHaveSize(1);
+    expect(component.recentActivities).toHaveSize(1);
+    expect(component.reminders).toHaveSize(1);
     expect(component.isLoading).toBeFalse();
     expect(component.isRemindersLoading).toBeFalse();
     expect(component.hasDashboardError).toBeFalse();

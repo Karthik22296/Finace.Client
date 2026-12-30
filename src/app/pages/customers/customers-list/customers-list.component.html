@@ -183,9 +183,9 @@
           </cdk-virtual-scroll-viewport>
 
           @if (isLoading()) {
-            <div class="loading-shade" role="status" aria-label="Loading customers">
+            <output class="loading-shade" aria-label="Loading customers">
               <mat-spinner diameter="36"></mat-spinner>
-            </div>
+            </output>
           } @else if (hasError()) {
             <div class="vtable-empty" role="alert">
               <mat-icon color="warn">error_outline</mat-icon>

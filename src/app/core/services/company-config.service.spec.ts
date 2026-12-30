@@ -108,4 +108,52 @@ describe('CompanyConfigService', () => {
     expect(service.error()).toBe('Unavailable');
     expect(service.loading()).toBeFalse();
   });
+
+  it('uses fallback error message and field helper defaults when config is absent', () => {
+    service.loadActiveConfig().subscribe({ error: () => undefined });
+
+    const req = http.expectOne(`${environment.apiUrl}/api/config/active`);
+    req.flush({}, { status: 503, statusText: 'Service Unavailable' });
+
+    expect(service.error()).toBe('Failed to load company configuration.');
+    expect(service.isFieldVisible('unknownField')).toBeTrue();
+    expect(service.isFieldRequired('unknownField')).toBeFalse();
+    expect(service.getFieldLabel('unknownField', 'en')).toBe('unknownField');
+    expect(service.currentBusinessDate()).toBe('');
+  });
+
+  it('updates settings and customer fields in activeConfig signal and handles update errors', () => {
+    service.loadActiveConfig().subscribe();
+    http.expectOne(`${environment.apiUrl}/api/config/active`).flush(mockConfig);
+
+    expect(service.isFieldVisible('fullName')).toBeTrue();
+    expect(service.getFieldLabel('fullName')).toBe('Full Name');
+    expect(service.currentBusinessDate()).toBe('2026-12-29');
+
+    const updatedSettings = { ...mockConfig.settings, companyName: 'Updated Co' };
+    service.updateSettings(updatedSettings).subscribe();
+    const settingsReq = http.expectOne(`${environment.apiUrl}/api/config/settings`);
+    expect(settingsReq.request.method).toBe('PUT');
+    settingsReq.flush(updatedSettings);
+    expect(service.settings()?.companyName).toBe('Updated Co');
+
+    const updatedFields = mockConfig.customerFields.map(f =>
+      f.fieldKey === 'shopAddress' ? { ...f, isVisible: false } : f
+    );
+    service.updateCustomerFields(updatedFields).subscribe();
+    const fieldsReq = http.expectOne(`${environment.apiUrl}/api/config/customer-fields`);
+    expect(fieldsReq.request.method).toBe('PUT');
+    fieldsReq.flush(updatedFields);
+    expect(service.isFieldVisible('shopAddress')).toBeFalse();
+
+    let settingsErr = false;
+    service.updateSettings(updatedSettings).subscribe({ error: () => { settingsErr = true; } });
+    http.expectOne(`${environment.apiUrl}/api/config/settings`).flush({}, { status: 500, statusText: 'Error' });
+    expect(settingsErr).toBeTrue();
+
+    let fieldsErr = false;
+    service.updateCustomerFields(updatedFields).subscribe({ error: () => { fieldsErr = true; } });
+    http.expectOne(`${environment.apiUrl}/api/config/customer-fields`).flush({}, { status: 500, statusText: 'Error' });
+    expect(fieldsErr).toBeTrue();
+  });
 });

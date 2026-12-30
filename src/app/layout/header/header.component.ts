@@ -307,6 +307,20 @@ export class HeaderComponent implements OnInit {
     }
   }
 
+  onMenuContainerKeydown(event: KeyboardEvent): void {
+    if (
+      event.key === 'Escape' ||
+      event.key === 'Tab' ||
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'Home' ||
+      event.key === 'End'
+    ) {
+      return;
+    }
+    event.stopPropagation();
+  }
+
   onUploadPhoto(event: Event): void {
     const inputEl = event.target as HTMLInputElement;
     const file = inputEl.files?.[0];

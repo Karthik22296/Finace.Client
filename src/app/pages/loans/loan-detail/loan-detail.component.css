@@ -19,21 +19,37 @@
 }
 
 .progress-track {
+  display: block;
+  width: 100%;
   height: 6px;
+  border: none;
   border-radius: var(--radius-pill);
   background: var(--color-border);
   overflow: hidden;
+  appearance: none;
 }
 
-.progress-fill {
-  height: 100%;
+.progress-track::-webkit-progress-bar {
+  background: var(--color-border);
   border-radius: var(--radius-pill);
+}
+
+.progress-track::-webkit-progress-value {
   background: var(--color-success);
+  border-radius: var(--radius-pill);
   transition: width 0.25s ease;
 }
 
-.progress-fill.fill--yellow { background: var(--color-warning); }
-.progress-fill.fill--red { background: var(--color-danger); }
+.progress-track::-moz-progress-bar {
+  background: var(--color-success);
+  border-radius: var(--radius-pill);
+  transition: width 0.25s ease;
+}
+
+.progress-track.fill--yellow::-webkit-progress-value { background: var(--color-warning); }
+.progress-track.fill--yellow::-moz-progress-bar { background: var(--color-warning); }
+.progress-track.fill--red::-webkit-progress-value { background: var(--color-danger); }
+.progress-track.fill--red::-moz-progress-bar { background: var(--color-danger); }
 
 .loan-detail-grid {
   display: grid;

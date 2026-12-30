@@ -163,8 +163,25 @@ describe('CollectionRouteComponent', () => {
     customerRequest.flush(new Blob([JSON.stringify([{ customerId: 99, fullName: 'Unassigned Branch Customer' }])]));
 
     await waitFor(() => !component.isLoading);
-    expect(component.filteredRows.length).toBe(1);
+    expect(component.filteredRows).toHaveSize(1);
     expect(component.filteredRows[0].loanNumber).toBe('LN-1');
+  });
+
+  it('opens loan and customer drawers on normal clicks and preserves modifier clicks', () => {
+    createFixture();
+    const openLoan = spyOn(component.entityDrawer, 'openLoan');
+    const openCustomer = spyOn(component.entityDrawer, 'openCustomer');
+    const normal = { metaKey: false, ctrlKey: false, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(7, normal);
+    component.openCustomerDrawer(8, normal);
+    expect(normal.preventDefault).toHaveBeenCalledTimes(2);
+    expect(openLoan).toHaveBeenCalledWith(7);
+    expect(openCustomer).toHaveBeenCalledWith(8);
+
+    const meta = { metaKey: true, ctrlKey: false, shiftKey: false, button: 0, preventDefault: jasmine.createSpy('preventDefault') } as unknown as MouseEvent;
+    component.openLoanDrawer(9, meta);
+    component.openCustomerDrawer(10, meta);
+    expect(meta.preventDefault).not.toHaveBeenCalled();
   });
 
   it('shows a retryable error state when one of the route requests fails', () => {
@@ -277,7 +294,7 @@ describe('CollectionRouteComponent', () => {
 
     component.onLoanFilterInput({ target: { value: '007' } } as unknown as Event);
     expect(component.loanFilter).toBe('007');
-    expect(component.filteredRows.length).toBe(1);
+    expect(component.filteredRows).toHaveSize(1);
 
     component.onCustomerFilterInput({ target: { value: 'missing' } } as unknown as Event);
     expect(component.customerFilter).toBe('missing');

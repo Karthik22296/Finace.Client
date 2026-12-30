@@ -166,4 +166,69 @@ describe('CollectionCreateComponent', () => {
     expect(toast.error).toHaveBeenCalledWith('A collection entry already exists for this loan today.');
     expect(component.isLoading).toBeFalse();
   });
+
+  it('covers aging status branches, customer name fallback, zero-balance guard, and switching back to Payment', () => {
+    loan.customerName = 'Flat Name';
+    loan.isClosed = true;
+    const fixture = TestBed.createComponent(CollectionCreateComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.customerDisplayName).toBe('Flat Name');
+    expect(component.agingStatus?.label).toBe('Closed');
+
+    loan.isClosed = false;
+    loan.status = 'red' as never;
+    expect(component.agingStatus?.label).toBe('Red');
+
+    loan.status = 'overdue' as never;
+    expect(component.agingStatus?.label).toBe('Yellow');
+
+    loan.status = 'green' as never;
+    loan.daysElapsed = 160;
+    loan.tenureDays = 100;
+    expect(component.agingStatus?.label).toBe('Red');
+
+    loan.daysElapsed = 40;
+    expect(component.agingStatus?.label).toBe('Green');
+
+    loan.daysElapsed = undefined;
+    loan.tenureDays = undefined;
+    expect(component.agingStatus?.label).toBe('Green');
+    expect(component.dayProgressLabel).toBeNull();
+
+    loan.status = undefined;
+    expect(component.agingStatus).toBeNull();
+
+    component.collectionForm.controls.entryType.setValue('MissedVisit');
+    component.collectionForm.controls.entryType.setValue('Payment');
+    expect(component.collectionForm.controls.amountPaid.value).toBe(50);
+
+    loan.balanceAmount = 0;
+    const zeroFixture = TestBed.createComponent(CollectionCreateComponent);
+    const zeroComponent = zeroFixture.componentInstance;
+    zeroFixture.detectChanges();
+    zeroComponent.onSubmit();
+    expect(toast.error).toHaveBeenCalledWith('This loan has no outstanding balance.');
+    http.expectNone(`${rootUrl}/api/collections`);
+  });
+
+  it('loads company config on init when settings signal is initially null', () => {
+    const configSpy = TestBed.inject(CompanyConfigService) as jasmine.SpyObj<CompanyConfigService>;
+    (configSpy as unknown as { settings: ReturnType<typeof signal<CompanySettingsDto | null>> }).settings.set(null);
+    configSpy.loadActiveConfig.and.returnValue(of({
+      settings: { ...mockSettings, enabledPaymentModes: ['UPI'], allowOverpayment: true },
+      customerFields: [],
+      holidays: [],
+      currentBusinessDate: '2026-12-29'
+    }));
+
+    const fixture = TestBed.createComponent(CollectionCreateComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(configSpy.loadActiveConfig).toHaveBeenCalledTimes(1);
+    expect(component.paymentModeOptions).toEqual([{ value: 'UPI', label: 'UPI' }]);
+    expect(component.collectionForm.controls.paymentMode.value).toBe('UPI');
+  });
 });
