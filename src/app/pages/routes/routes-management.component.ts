@@ -7,10 +7,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { forkJoin } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { branchGetAll } from '../../../api/fn/branch/branch-get-all';
 import { userGetAll } from '../../../api/fn/user/user-get-all';
@@ -21,6 +21,7 @@ import { RouteCoverResponse, RouteResponse, RoutesService } from '../../core/ser
 import { ToastService } from '../../core/services/toast.service';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
 import { extractHttpErrorMessage, parseBlobJson } from '../../shared/utils/api-response.util';
+import { todayLocalDate, toLocalDateString } from '../../shared/utils/local-date.util';
 
 interface BranchOption {
   branchId: number;
@@ -33,8 +34,8 @@ interface AgentOption {
   fullName: string;
 }
 
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+function currentLocalDate(): string {
+  return toLocalDateString(todayLocalDate());
 }
 
 @Component({
@@ -86,9 +87,11 @@ export class RoutesManagementComponent implements OnInit {
 
   readonly assignedRoutesCount = computed(() => this.routes().filter(r => Boolean(r.assignedAgentId)).length);
   readonly activeCoversCount = computed(() => {
-    const today = todayIsoDate();
+    const today = currentLocalDate();
     return this.covers().filter(c => c.startDate <= today && c.endDate >= today).length;
   });
+
+  private loadSub: Subscription | null = null;
 
   readonly routeForm = new FormGroup<{
     routeName: FormControl<string>;
@@ -111,12 +114,13 @@ export class RoutesManagementComponent implements OnInit {
   }>({
     collectionRouteId: new FormControl<number | null>(null, [Validators.required]),
     coverAgentId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    startDate: new FormControl(todayIsoDate(), { nonNullable: true, validators: [Validators.required] }),
-    endDate: new FormControl(todayIsoDate(), { nonNullable: true, validators: [Validators.required] }),
+    startDate: new FormControl(currentLocalDate(), { nonNullable: true, validators: [Validators.required] }),
+    endDate: new FormControl(currentLocalDate(), { nonNullable: true, validators: [Validators.required] }),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(200)] })
   });
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.loadSub?.unsubscribe());
     this.loadData();
     if (this.canManageRoutes()) {
       this.loadLookups();
@@ -124,10 +128,11 @@ export class RoutesManagementComponent implements OnInit {
   }
 
   loadData(): void {
+    this.loadSub?.unsubscribe();
     this.loading.set(true);
     this.loadError.set(null);
 
-    forkJoin({
+    this.loadSub = forkJoin({
       routes: this.routesService.getRoutes(null, this.includeInactive()),
       covers: this.routesService.getCovers()
     })
@@ -245,7 +250,7 @@ export class RoutesManagementComponent implements OnInit {
       });
   }
 
-  assignAgent(route: RouteResponse, agentId: string | null): void {
+  assignAgent(route: RouteResponse, agentId: string | null, select?: MatSelect): void {
     const normalized = agentId || null;
     if (normalized === route.assignedAgentId) {
       return;
@@ -268,13 +273,14 @@ export class RoutesManagementComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.assigningRouteId.set(null);
+          select?.writeValue(route.assignedAgentId);
           this.toast.error(extractHttpErrorMessage(err, 'Failed to assign agent to route.'));
         }
       });
   }
 
   openCoverForm(routeId?: number): void {
-    const today = todayIsoDate();
+    const today = currentLocalDate();
     this.coverFormError.set(null);
     this.coverForm.reset({
       collectionRouteId: routeId ?? this.routes()[0]?.collectionRouteId ?? null,

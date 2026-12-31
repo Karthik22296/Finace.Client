@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { Subscription } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { branchGetAll } from '../../../../api/fn/branch/branch-get-all';
 import { BRANCH_LEADERS_AND_ABOVE_ROLES, CONFIGURE_COMPANY_ROLES } from '../../../core/constants/roles';
@@ -20,6 +21,7 @@ import {
 import { ToastService } from '../../../core/services/toast.service';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { extractHttpErrorMessage, parseBlobJson } from '../../../shared/utils/api-response.util';
+import { todayLocalDate, toLocalDateString } from '../../../shared/utils/local-date.util';
 
 interface BranchOption {
   branchId: number;
@@ -34,8 +36,8 @@ const INR_FORMAT = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 2
 });
 
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+function currentLocalDate(): string {
+  return toLocalDateString(todayLocalDate());
 }
 
 @Component({
@@ -77,6 +79,8 @@ export class CashHandoversComponent implements OnInit {
   readonly verifyingId = signal<number | null>(null);
   readonly selectedVerifyId = signal<number | null>(null);
 
+  private loadSub: Subscription | null = null;
+
   readonly pendingCount = computed(() => this.handovers().filter(h => h.status === 'Submitted').length);
   readonly verifiedCount = computed(() => this.handovers().filter(h => h.status === 'Verified').length);
   readonly discrepancyCount = computed(() => this.handovers().filter(h => h.status === 'Discrepancy').length);
@@ -87,7 +91,7 @@ export class CashHandoversComponent implements OnInit {
     branchId: FormControl<number | null>;
     remarks: FormControl<string>;
   }>({
-    businessDate: new FormControl(todayIsoDate(), { nonNullable: true, validators: [Validators.required] }),
+    businessDate: new FormControl(currentLocalDate(), { nonNullable: true, validators: [Validators.required] }),
     actualCashHandedOver: new FormControl(0, { nonNullable: true, validators: [Validators.required, Validators.min(0)] }),
     branchId: new FormControl<number | null>(null),
     remarks: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] })
@@ -99,6 +103,7 @@ export class CashHandoversComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.loadSub?.unsubscribe());
     this.loadHandovers();
     if (this.isPlatformOrOwner()) {
       this.loadBranches();
@@ -122,11 +127,12 @@ export class CashHandoversComponent implements OnInit {
   }
 
   loadHandovers(): void {
+    this.loadSub?.unsubscribe();
     this.loading.set(true);
     this.loadError.set(null);
 
     const date = this.dateFilter().trim();
-    this.handoversService.getAll({ date: date || null })
+    this.loadSub = this.handoversService.getAll({ date: date || null })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: list => {
@@ -195,7 +201,10 @@ export class CashHandoversComponent implements OnInit {
       .subscribe({
         next: created => {
           this.submitting.set(false);
-          this.handovers.update(list => [created, ...list]);
+          const activeDateFilter = this.dateFilter().trim();
+          if (!activeDateFilter || created.businessDate === activeDateFilter) {
+            this.handovers.update(list => [created, ...list]);
+          }
           this.submitForm.patchValue({ actualCashHandedOver: 0, remarks: '' });
           this.toast.success(`Cash handover submitted for ${created.businessDate}.`);
         },

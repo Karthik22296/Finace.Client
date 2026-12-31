@@ -197,7 +197,7 @@
                           [value]="route.assignedAgentId"
                           [disabled]="assigningRouteId() === route.collectionRouteId"
                           aria-label="Assign agent"
-                          (selectionChange)="assignAgent(route, $event.value)">
+                          (selectionChange)="assignAgent(route, $event.value, $event.source)">
                           <mat-option [value]="null">Unassigned</mat-option>
                           @for (agent of agents(); track agent.id) {
                             <mat-option [value]="agent.id">{{ agent.fullName }}</mat-option>

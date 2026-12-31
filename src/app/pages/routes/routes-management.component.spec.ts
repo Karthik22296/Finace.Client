@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { MatSelect } from '@angular/material/select';
+import { Subject, of, throwError } from 'rxjs';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { AuthService } from '../../core/services/auth.service';
 import { RouteCoverResponse, RouteResponse, RoutesService } from '../../core/services/routes.service';
@@ -166,8 +167,28 @@ describe('RoutesManagementComponent', () => {
     expect(toast.success).toHaveBeenCalledWith('Unassigned agent from "Madurai North".');
 
     routesService.assignAgent.and.returnValue(throwError(() => new Error('err')));
-    component.assignAgent(sampleRoute, 'a-3');
+    const selectSpy = jasmine.createSpyObj<MatSelect>('MatSelect', ['writeValue']);
+    component.assignAgent(sampleRoute, 'a-3', selectSpy);
+    expect(selectSpy.writeValue).toHaveBeenCalledWith(sampleRoute.assignedAgentId);
     expect(toast.error).toHaveBeenCalledWith('Failed to assign agent to route.');
+  });
+
+  it('cancels previous in-flight loadData request when called again', () => {
+    const first$ = new Subject<RouteResponse[]>();
+    const second$ = new Subject<RouteResponse[]>();
+    routesService.getRoutes.and.returnValues(first$.asObservable(), second$.asObservable());
+    routesService.getCovers.and.returnValue(of([sampleCover]));
+
+    component.loadData();
+    component.loadData();
+
+    first$.next([{ ...sampleRoute, routeName: 'Stale' }]);
+    first$.complete();
+    expect(component.routes()).toEqual([]);
+
+    second$.next([sampleRoute]);
+    second$.complete();
+    expect(component.routes()).toEqual([sampleRoute]);
   });
 
   it('validates, creates, and deletes cover assignments', () => {

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { AuthService } from '../../../core/services/auth.service';
 import { CashHandoverResponse, CashHandoversService } from '../../../core/services/cash-handovers.service';
@@ -167,5 +167,40 @@ describe('CashHandoversComponent', () => {
     handoversService.verify.and.returnValue(throwError(() => new Error('err')));
     component.verifyHandover(sampleHandover, 'Discrepancy');
     expect(toast.error).toHaveBeenCalledWith('Failed to update handover verification status.');
+  });
+
+  it('only prepends newly submitted handover when it matches active date filter', () => {
+    component.handovers.set([]);
+    component.dateFilter.set('2026-12-30');
+    component.submitForm.setValue({
+      businessDate: '2026-12-31',
+      actualCashHandedOver: 5000,
+      branchId: 1,
+      remarks: ''
+    });
+    handoversService.submit.and.returnValue(of(sampleHandover));
+    component.submitHandover();
+    expect(component.handovers()).toEqual([]);
+
+    component.dateFilter.set('2026-12-31');
+    component.submitHandover();
+    expect(component.handovers()).toEqual([sampleHandover]);
+  });
+
+  it('cancels previous in-flight loadHandovers request when called again', () => {
+    const first$ = new Subject<CashHandoverResponse[]>();
+    const second$ = new Subject<CashHandoverResponse[]>();
+    handoversService.getAll.and.returnValues(first$.asObservable(), second$.asObservable());
+
+    component.loadHandovers();
+    component.loadHandovers();
+
+    first$.next([{ ...sampleHandover, cashHandoverId: 99 }]);
+    first$.complete();
+    expect(component.handovers()).toEqual([]);
+
+    second$.next([sampleHandover]);
+    second$.complete();
+    expect(component.handovers()).toEqual([sampleHandover]);
   });
 });
