@@ -1,0 +1,287 @@
+<section class="page-shell">
+  <app-page-breadcrumb current="Routes & Cover Agents"></app-page-breadcrumb>
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Routes &amp; Cover Agents</h1>
+      <p class="page-subtitle">Manage collection routes, primary field agent assignments, and temporary cover.</p>
+    </div>
+
+    <div class="header-actions">
+      <mat-slide-toggle [checked]="includeInactive()" (change)="toggleIncludeInactive($event.checked)">
+        Show inactive
+      </mat-slide-toggle>
+      <button mat-stroked-button type="button" (click)="loadData()" [disabled]="loading()">
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        Refresh
+      </button>
+      @if (canManageRoutes()) {
+        <button mat-stroked-button type="button" (click)="openCoverForm()" [disabled]="routes().length === 0">
+          <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+          Add Cover
+        </button>
+        <button mat-flat-button color="primary" type="button" (click)="openRouteForm()">
+          <mat-icon aria-hidden="true">add</mat-icon>
+          New Route
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="summary-strip" aria-label="Route summary">
+    <span class="status-pill status-pill--neutral">{{ routes().length }} Routes</span>
+    <span class="status-pill status-pill--green">{{ assignedRoutesCount() }} Assigned</span>
+    <span class="status-pill status-pill--info">{{ activeCoversCount() }} Active Covers</span>
+  </div>
+
+  @if (showRouteForm()) {
+    <form class="editor-card" [formGroup]="routeForm" (ngSubmit)="submitRoute()" novalidate>
+      <div class="editor-card-header">
+        <h2>Create Collection Route</h2>
+        <button mat-icon-button type="button" aria-label="Close route form" (click)="closeRouteForm()">
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      @if (routeFormError()) {
+        <div class="inline-alert inline-alert--error" role="alert">{{ routeFormError() }}</div>
+      }
+
+      <div class="editor-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Route Name</mat-label>
+          <input matInput formControlName="routeName" placeholder="e.g. Madurai North" maxlength="120" />
+          @if (routeForm.controls.routeName.hasError('required')) {
+            <mat-error>Route name is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Area Description</mat-label>
+          <input matInput formControlName="areaDescription" placeholder="Optional streets or landmarks" maxlength="250" />
+        </mat-form-field>
+
+        @if (isPlatformOrOwner()) {
+          <mat-form-field appearance="outline">
+            <mat-label>Branch</mat-label>
+            <mat-select formControlName="branchId">
+              @for (branch of branches(); track branch.branchId) {
+                <mat-option [value]="branch.branchId">{{ branch.branchName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline">
+          <mat-label>Assigned Agent (Optional)</mat-label>
+          <mat-select formControlName="assignedAgentId">
+            <mat-option [value]="null">Unassigned</mat-option>
+            @for (agent of agents(); track agent.id) {
+              <mat-option [value]="agent.id">{{ agent.fullName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="editor-actions">
+        <button mat-button type="button" (click)="closeRouteForm()">Cancel</button>
+        <button mat-flat-button color="primary" type="submit" [disabled]="savingRoute()">
+          {{ savingRoute() ? 'Saving...' : 'Create Route' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (showCoverForm()) {
+    <form class="editor-card" [formGroup]="coverForm" (ngSubmit)="submitCover()" novalidate>
+      <div class="editor-card-header">
+        <h2>Assign Temporary Cover Agent</h2>
+        <button mat-icon-button type="button" aria-label="Close cover form" (click)="closeCoverForm()">
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      @if (coverFormError()) {
+        <div class="inline-alert inline-alert--error" role="alert">{{ coverFormError() }}</div>
+      }
+
+      <div class="editor-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Route</mat-label>
+          <mat-select formControlName="collectionRouteId">
+            @for (route of routes(); track route.collectionRouteId) {
+              <mat-option [value]="route.collectionRouteId">{{ route.routeName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Cover Agent</mat-label>
+          <mat-select formControlName="coverAgentId">
+            @for (agent of agents(); track agent.id) {
+              <mat-option [value]="agent.id">{{ agent.fullName }}</mat-option>
+            }
+          </mat-select>
+          @if (coverForm.controls.coverAgentId.hasError('required')) {
+            <mat-error>Cover agent is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Start Date</mat-label>
+          <input matInput type="date" formControlName="startDate" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>End Date</mat-label>
+          <input matInput type="date" formControlName="endDate" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Reason (Optional)</mat-label>
+          <input matInput formControlName="reason" placeholder="e.g. Medical leave" maxlength="200" />
+        </mat-form-field>
+      </div>
+
+      <div class="editor-actions">
+        <button mat-button type="button" (click)="closeCoverForm()">Cancel</button>
+        <button mat-flat-button color="primary" type="submit" [disabled]="savingCover()">
+          {{ savingCover() ? 'Assigning...' : 'Assign Cover' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="state-box">
+      <mat-spinner diameter="32"></mat-spinner>
+      <span>Loading routes and cover assignments...</span>
+    </div>
+  } @else if (loadError()) {
+    <div class="inline-alert inline-alert--error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button mat-button type="button" (click)="loadData()">Retry</button>
+    </div>
+  } @else {
+    <div class="table-card">
+      <div class="table-card-header">
+        <h2>Collection Routes</h2>
+      </div>
+      @if (routes().length === 0) {
+        <div class="empty-state">No collection routes found. Create your first route to assign field agents.</div>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th>Area</th>
+                <th>Branch</th>
+                <th>Assigned Agent</th>
+                <th>Status</th>
+                @if (canManageRoutes()) {
+                  <th class="actions-col">Actions</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (route of routes(); track route.collectionRouteId) {
+                <tr>
+                  <td class="primary-cell">{{ route.routeName }}</td>
+                  <td>{{ route.areaDescription || '—' }}</td>
+                  <td>{{ route.branchName || ('Branch #' + route.branchId) }}</td>
+                  <td>
+                    @if (canManageRoutes()) {
+                      <mat-form-field appearance="outline" class="inline-select">
+                        <mat-select
+                          [value]="route.assignedAgentId"
+                          [disabled]="assigningRouteId() === route.collectionRouteId"
+                          aria-label="Assign agent"
+                          (selectionChange)="assignAgent(route, $event.value)">
+                          <mat-option [value]="null">Unassigned</mat-option>
+                          @for (agent of agents(); track agent.id) {
+                            <mat-option [value]="agent.id">{{ agent.fullName }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                    } @else {
+                      <span>{{ route.assignedAgentName || 'Unassigned' }}</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="status-pill" [class.status-pill--green]="route.isActive" [class.status-pill--neutral]="!route.isActive">
+                      {{ route.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  @if (canManageRoutes()) {
+                    <td class="actions-col">
+                      <button
+                        mat-icon-button
+                        type="button"
+                        matTooltip="Assign cover agent"
+                        aria-label="Assign cover agent"
+                        (click)="openCoverForm(route.collectionRouteId)">
+                        <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <div class="table-card">
+      <div class="table-card-header">
+        <h2>Temporary Cover Assignments</h2>
+      </div>
+      @if (covers().length === 0) {
+        <div class="empty-state">No temporary cover assignments scheduled.</div>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th>Cover Agent</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Reason</th>
+                @if (canManageRoutes()) {
+                  <th class="actions-col">Actions</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (cover of covers(); track cover.routeCoverAssignmentId) {
+                <tr>
+                  <td class="primary-cell">{{ cover.routeName || ('Route #' + cover.collectionRouteId) }}</td>
+                  <td>{{ cover.coverAgentName || cover.coverAgentId }}</td>
+                  <td>{{ cover.startDate }}</td>
+                  <td>{{ cover.endDate }}</td>
+                  <td>{{ cover.reason || '—' }}</td>
+                  @if (canManageRoutes()) {
+                    <td class="actions-col">
+                      <button
+                        mat-icon-button
+                        color="warn"
+                        type="button"
+                        matTooltip="Remove cover assignment"
+                        aria-label="Remove cover assignment"
+                        [disabled]="deletingCoverId() === cover.routeCoverAssignmentId"
+                        (click)="deleteCover(cover)">
+                        <mat-icon aria-hidden="true">delete</mat-icon>
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</section>
