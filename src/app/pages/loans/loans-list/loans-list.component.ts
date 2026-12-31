@@ -95,7 +95,6 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
 
 const LOAN_TABLE_COLUMNS: readonly TableColumnDef[] = [
   { key: 'actions', defaultWidth: 52, hideable: false },
-  { key: 'index', defaultWidth: 48, fixed: true },
   { key: 'loanNumber', label: 'Loan No.', defaultWidth: 125, minWidth: 90 },
   { key: 'customerName', label: 'Customer', defaultWidth: 200, minWidth: 120 },
   { key: 'principal', label: 'Principal', defaultWidth: 115, minWidth: 85 },

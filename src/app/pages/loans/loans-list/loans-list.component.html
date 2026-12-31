@@ -24,7 +24,6 @@
         <!-- 2-Row Sticky Header (outside virtual scroll viewport) -->
         <div class="vtable-head-group" role="rowgroup">
           <div class="vtable-head-row" role="row">
-            <div class="vtable-th vtable-th--center" role="columnheader" [appVtableColHeader]="colLayout" colKey="index">#</div>
             <div
               class="vtable-th"
               role="columnheader"
@@ -137,7 +136,6 @@
           </div>
 
           <div class="vtable-filter-row" role="row">
-            <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('index')" [style.display]="colLayout.isHidden('index') ? 'none' : null"></div>
             <div class="vtable-filter-cell" role="columnheader" [style.order]="colLayout.orderOf('loanNumber')" [style.display]="colLayout.isHidden('loanNumber') ? 'none' : null">
               <input
                 type="search"
@@ -188,8 +186,7 @@
               class="vtable-row"
               [class.vtable-row--selected]="entityDrawer.activeLoanId() === row.loanId"
               role="row"
-              *cdkVirtualFor="let row of filteredRows(); let i = index; trackBy: trackByLoanId">
-              <div class="vtable-td vtable-td--center text-muted tabular-nums" role="cell" [style.order]="colLayout.orderOf('index')" [style.display]="colLayout.isHidden('index') ? 'none' : null">{{ i + 1 }}</div>
+              *cdkVirtualFor="let row of filteredRows(); trackBy: trackByLoanId">
               <div class="vtable-td tabular-nums" role="cell" [style.order]="colLayout.orderOf('loanNumber')" [style.display]="colLayout.isHidden('loanNumber') ? 'none' : null">
                 @if (row.loanId > 0) {
                   <a class="vtable-link truncate" [href]="'/loans/' + row.loanId" (click)="openLoanDrawer(row.loanId, $event)">{{ row.loanNumber }}</a>
