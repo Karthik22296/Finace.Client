@@ -121,12 +121,7 @@ export class PagedListState<TRaw, TRow> {
   private scheduleViewportCheck(): void {
     const vp = this.boundViewport;
     if (!vp) return;
-    const run = () => vp.checkViewportSize();
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(run);
-    } else {
-      setTimeout(run, 0);
-    }
+    requestAnimationFrame(() => vp.checkViewportSize());
   }
 
   cancel(): void {
