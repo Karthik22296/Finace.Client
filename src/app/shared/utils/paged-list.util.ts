@@ -1,3 +1,4 @@
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { DestroyRef, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -94,6 +95,7 @@ export class PagedListState<TRaw, TRow> {
   readonly usingPagedEndpoint = signal(false);
 
   private activeSub: Subscription | null = null;
+  private scrollSub: Subscription | null = null;
   private readonly pageSize: number;
   private readonly threshold: number;
 
@@ -102,9 +104,23 @@ export class PagedListState<TRaw, TRow> {
     this.threshold = opts.threshold ?? 25;
   }
 
+  bindViewport(viewport: CdkVirtualScrollViewport | undefined): void {
+    if (!viewport) return;
+    this.scrollSub?.unsubscribe();
+    this.scrollSub = viewport.scrolledIndexChange
+      .pipe(takeUntilDestroyed(this.opts.destroyRef))
+      .subscribe(index => this.handleScroll(index));
+  }
+
   cancel(): void {
     this.activeSub?.unsubscribe();
     this.activeSub = null;
+  }
+
+  destroy(): void {
+    this.cancel();
+    this.scrollSub?.unsubscribe();
+    this.scrollSub = null;
   }
 
   handleScroll(index: number): void {

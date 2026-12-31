@@ -250,7 +250,7 @@ export class CustomersListComponent implements OnInit {
     getId: row => row.customerId,
     isFilterActive: () => this.hasActiveFilters(),
     onResetScroll: () => this.resetScroll(),
-    onBindScroll: () => this.bindViewportScroll(),
+    onBindScroll: () => this.paged.bindViewport(this.viewport()),
     onNotFound: () => this.loadAllCustomersFallback()
   });
 
@@ -265,7 +265,6 @@ export class CustomersListComponent implements OnInit {
   readonly usingPagedEndpoint = this.paged.usingPagedEndpoint;
 
   private fallbackSub: Subscription | null = null;
-  private viewportScrollSub: Subscription | null = null;
 
   readonly idFilter = signal('');
   readonly nameFilter = signal('');
@@ -361,9 +360,8 @@ export class CustomersListComponent implements OnInit {
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => {
-      this.paged.cancel();
+      this.paged.destroy();
       this.fallbackSub?.unsubscribe();
-      this.viewportScrollSub?.unsubscribe();
     });
     this.loadCustomers();
   }
@@ -379,15 +377,6 @@ export class CustomersListComponent implements OnInit {
 
   loadNextPage(): void {
     this.paged.loadNextPage();
-  }
-
-  private bindViewportScroll(): void {
-    const vp = this.viewport();
-    if (!vp) return;
-    this.viewportScrollSub?.unsubscribe();
-    this.viewportScrollSub = vp.scrolledIndexChange
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(index => this.onViewportScroll(index));
   }
 
   private loadAllCustomersFallback(): void {
