@@ -188,7 +188,9 @@ export class LoansListComponent implements OnInit {
   readonly viewport = viewChild(CdkVirtualScrollViewport);
 
   private customerIdFilterValue: number | null | undefined = undefined;
+  private branchIdFilterValue: number | null | undefined = undefined;
   readonly customerIdFilter = signal<number | null>(null);
+  readonly branchIdFilter = signal<number | null>(null);
 
   readonly paged = new PagedListState<LoanApiRecord, LoanRowVM>({
     http: this.http,
@@ -199,7 +201,10 @@ export class LoansListComponent implements OnInit {
     fallbackError: 'Failed to load loan records. Please verify your connection.',
     mapItem: loan => this.toRowVM(loan),
     getId: row => row.loanId,
-    extraParams: () => ({ customerId: this.customerIdFilter() }),
+    extraParams: () => ({
+      customerId: this.customerIdFilter(),
+      branchId: this.branchIdFilter()
+    }),
     isFilterActive: () => this.hasActiveFilters(),
     onResetScroll: () => this.resetScroll(),
     onBindScroll: () => this.paged.bindViewport(this.viewport()),
@@ -296,10 +301,15 @@ export class LoansListComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(params => {
         const customerId = Number(params.get('customerId'));
-        const nextFilter = Number.isInteger(customerId) && customerId > 0 ? customerId : null;
-        if (nextFilter !== this.customerIdFilterValue) {
-          this.customerIdFilterValue = nextFilter;
-          this.customerIdFilter.set(nextFilter);
+        const nextCustomerFilter = Number.isInteger(customerId) && customerId > 0 ? customerId : null;
+        const branchId = Number(params.get('branchId'));
+        const nextBranchFilter = Number.isInteger(branchId) && branchId > 0 ? branchId : null;
+
+        if (nextCustomerFilter !== this.customerIdFilterValue || nextBranchFilter !== this.branchIdFilterValue) {
+          this.customerIdFilterValue = nextCustomerFilter;
+          this.branchIdFilterValue = nextBranchFilter;
+          this.customerIdFilter.set(nextCustomerFilter);
+          this.branchIdFilter.set(nextBranchFilter);
           this.loadLoans();
         }
       });
@@ -404,6 +414,13 @@ export class LoansListComponent implements OnInit {
 
   clearCustomerFilter(): void {
     void this.router.navigate(['/loans']);
+  }
+
+  clearBranchFilter(): void {
+    void this.router.navigate(['/loans'], {
+      queryParams: { branchId: null },
+      queryParamsHandling: 'merge'
+    });
   }
 
   trackByLoanId(index: number, row: LoanRowVM): number {

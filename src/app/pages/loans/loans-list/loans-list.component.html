@@ -5,6 +5,9 @@
       @if (customerIdFilter()) {
         <button mat-stroked-button type="button" (click)="clearCustomerFilter()">Clear customer filter</button>
       }
+      @if (branchIdFilter()) {
+        <button mat-stroked-button type="button" (click)="clearBranchFilter()">Clear branch filter</button>
+      }
       <button mat-flat-button color="primary" type="button" (click)="openCreateLoanDialog()">
         <mat-icon>add</mat-icon>
         New Loan

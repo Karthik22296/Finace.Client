@@ -229,6 +229,24 @@ export class AuthService {
     return this.refreshInProgress$;
   }
 
+  forgotPassword(emailOrUsernameOrMobile: string): Observable<{ message?: string }> {
+    return this.http.post<{ message?: string }>(
+      `${this.config.rootUrl}/api/auth/forgot-password`,
+      { emailOrUsernameOrMobile }
+    );
+  }
+
+  resetPassword(
+    emailOrUsernameOrMobile: string,
+    token: string,
+    newPassword: string
+  ): Observable<{ message?: string }> {
+    return this.http.post<{ message?: string }>(
+      `${this.config.rootUrl}/api/auth/reset-password`,
+      { emailOrUsernameOrMobile, token, newPassword }
+    );
+  }
+
   logout(): void {
     authLogout(this.http, this.config.rootUrl).subscribe({
       error: () => {
