@@ -1,8 +1,9 @@
-import { Component, OnInit, effect, inject, input, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { Component, OnInit, effect, inject, input, untracked, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -76,19 +77,31 @@ export class LoanDetailComponent implements OnInit {
   isLoading = true;
   error = '';
 
+  private loadSeq = 0;
+  private isDestroyed = false;
+  private loanSub?: Subscription;
+
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.isDestroyed = true;
+      this.loanSub?.unsubscribe();
+    });
+
     effect(() => {
       if (!this.inDrawer()) return;
       const id = this.entityId();
-      if (id && Number.isInteger(id) && id > 0) {
-        this.loan = null;
-        this.loadLoan(id);
-      } else {
-        this.loan = null;
-        this.error = 'Invalid loan ID.';
-        this.isLoading = false;
-        this.cdr.markForCheck();
-      }
+      untracked(() => {
+        if (id && Number.isInteger(id) && id > 0) {
+          this.loan = null;
+          this.loadLoan(id);
+        } else {
+          this.loanSub?.unsubscribe();
+          this.loan = null;
+          this.error = 'Invalid loan ID.';
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        }
+      });
     });
   }
 
@@ -116,13 +129,17 @@ export class LoanDetailComponent implements OnInit {
 
   loadLoan(id = Number(this.route.snapshot.paramMap.get('id'))): void {
     if (!Number.isInteger(id) || id <= 0) return;
+    this.loanSub?.unsubscribe();
+    const seq = ++this.loadSeq;
     this.isLoading = true;
     this.error = '';
-    loanGetById(this.http, this.config.rootUrl, { id })
+    this.loanSub = loanGetById(this.http, this.config.rootUrl, { id })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async response => {
-          this.loan = await parseBlobJson<LoanDetailView | null>(response.body, null);
+          const parsed = await parseBlobJson<LoanDetailView | null>(response.body, null);
+          if (this.isDestroyed || seq !== this.loadSeq) return;
+          this.loan = parsed;
           this.customerDisplayName =
             this.loan?.customer?.fullName ||
             this.loan?.customerName ||
@@ -132,6 +149,7 @@ export class LoanDetailComponent implements OnInit {
           this.cdr.markForCheck();
         },
         error: () => {
+          if (this.isDestroyed || seq !== this.loadSeq) return;
           this.error = 'Unable to load this loan. Please try again.';
           this.isLoading = false;
           this.cdr.markForCheck();
