@@ -27,6 +27,7 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 
 interface BranchOption {
   branchId: number;
@@ -90,7 +91,8 @@ function getRolePillClass(role: string): string {
     MatProgressSpinnerModule,
     MatSelectModule,
     MatSlideToggleModule,
-    MatTooltipModule
+    MatTooltipModule,
+    SkeletonTableComponent
   ],
   templateUrl: './users-settings.component.html',
   styleUrl: './users-settings.component.css',

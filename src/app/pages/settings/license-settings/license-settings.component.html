@@ -1,9 +1,6 @@
 <div class="license-panel">
   @if (loading()) {
-    <div class="license-state">
-      <mat-spinner diameter="28"></mat-spinner>
-      <p class="hint-text">Loading license status…</p>
-    </div>
+    <app-skeleton-table [columns]="3" [rows]="4" [showHeader]="false" label="Loading license status"></app-skeleton-table>
   } @else if (loadError()) {
     <div class="license-state" role="alert">
       <span class="icon-badge icon-badge--lg icon-badge--red" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>

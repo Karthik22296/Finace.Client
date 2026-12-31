@@ -24,6 +24,11 @@ import { downloadBlob } from '../../../shared/utils/download.util';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import {
+  SkeletonDetailComponent,
+  SkeletonListComponent,
+  SkeletonTableComponent
+} from '../../../shared/components/skeleton';
+import {
   EditCustomerDialogComponent,
   EditCustomerDialogData,
   EditCustomerDialogResult,
@@ -46,7 +51,10 @@ type LoanCardView = Loan & { daysElapsed?: number; tenureDays?: number };
     MatTabsModule,
     MatDialogModule,
     CustomerCodePipe,
-    PhoneFormatPipe
+    PhoneFormatPipe,
+    SkeletonDetailComponent,
+    SkeletonListComponent,
+    SkeletonTableComponent
   ],
   templateUrl: './customer-detail.component.html',
   styleUrl: './customer-detail.component.css',

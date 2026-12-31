@@ -118,10 +118,8 @@
 
   <!-- Data Table Card -->
   <div class="vtable-card">
-    @if (isLoading()) {
-      <div class="loading-shade" aria-live="polite">
-        <mat-spinner diameter="36"></mat-spinner>
-      </div>
+    @if (isLoading() && logs().length === 0) {
+      <app-skeleton-table [columns]="7" [rows]="8" [showHeader]="true" label="Loading audit logs"></app-skeleton-table>
     }
 
     @if (hasError() && !isLoading()) {

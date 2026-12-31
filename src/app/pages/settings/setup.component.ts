@@ -11,7 +11,6 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import {
   ApprovalFlowMode,
   BackdatedEntryPolicy,
@@ -27,6 +26,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SUPER_ADMIN_ONLY_ROLES } from '../../core/constants/roles';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
+import { SkeletonDetailComponent } from '../../shared/components/skeleton';
 import { LicenseSettingsComponent } from './license-settings/license-settings.component';
 import { HolidaysSettingsComponent } from './holidays-settings/holidays-settings.component';
 import { BranchesSettingsComponent } from './branches-settings/branches-settings.component';
@@ -72,8 +72,8 @@ const FIELD_LABELS: Record<string, string> = {
     MatButtonModule,
     MatIconModule,
     MatCheckboxModule,
-    MatProgressSpinnerModule,
     PageBreadcrumbComponent,
+    SkeletonDetailComponent,
     LicenseSettingsComponent,
     HolidaysSettingsComponent,
     BranchesSettingsComponent,

@@ -6,9 +6,8 @@
   }
 
   @if (isLoading) {
-    <div class="app-card state-panel">
-      <mat-spinner diameter="32"></mat-spinner>
-      <p class="state-caption">Loading customer details…</p>
+    <div class="app-card">
+      <app-skeleton-detail [cards]="3" [showKpis]="true" label="Loading customer details"></app-skeleton-detail>
     </div>
   }
 
@@ -138,10 +137,7 @@
           <mat-tab label="Loans">
             <div class="tab-content">
               @if (isLoadingLoans) {
-                <div class="state-panel">
-                  <mat-spinner diameter="28"></mat-spinner>
-                  <span class="state-caption">Loading loans…</span>
-                </div>
+                <app-skeleton-table [columns]="5" [rows]="4" [showHeader]="true" label="Loading loans"></app-skeleton-table>
               } @else if (customerLoans.length) {
                 <div class="customer-loans-list">
                   @for (loan of customerLoans; track loan.loanId || loan.loanNumber) {
@@ -235,10 +231,7 @@
           <mat-tab label="KYC Documents">
             <div class="tab-content">
               @if (isLoadingDocuments) {
-                <div class="state-panel">
-                  <mat-spinner diameter="28"></mat-spinner>
-                  <span class="state-caption">Loading documents…</span>
-                </div>
+                <app-skeleton-list [rows]="3" [showAvatar]="true" label="Loading documents"></app-skeleton-list>
               } @else if (documents.length === 0) {
                 <div class="state-panel state-panel--dashed">
                   <span class="icon-badge icon-badge--lg" aria-hidden="true"><mat-icon>folder_open</mat-icon></span>
