@@ -90,7 +90,6 @@ const DEFAULT_TYPE_OPTIONS = ['Individual', 'Self Employed', 'Business'] as cons
 
 const CUSTOMER_TABLE_COLUMNS: readonly TableColumnDef[] = [
   { key: 'actions', defaultWidth: 52, hideable: false },
-  { key: 'index', defaultWidth: 48, fixed: true },
   { key: 'idCode', label: 'Customer ID', defaultWidth: 115, minWidth: 85 },
   { key: 'fullName', label: 'Customer Name', defaultWidth: 220, minWidth: 130 },
   { key: 'formattedMobile', label: 'Mobile Number', defaultWidth: 150, minWidth: 110 },

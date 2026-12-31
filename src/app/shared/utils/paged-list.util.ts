@@ -109,7 +109,10 @@ export class PagedListState<TRaw, TRow> {
     this.scrollSub?.unsubscribe();
     this.scrollSub = viewport.scrolledIndexChange
       .pipe(takeUntilDestroyed(this.opts.destroyRef))
-      .subscribe(index => this.handleScroll(index));
+      .subscribe(index => {
+        const renderedEnd = viewport.getRenderedRange().end;
+        this.handleScroll(Math.max(index, renderedEnd));
+      });
   }
 
   cancel(): void {
@@ -123,14 +126,20 @@ export class PagedListState<TRaw, TRow> {
     this.scrollSub = null;
   }
 
-  handleScroll(index: number): void {
+  handleScroll(position: number): void {
     if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
       return;
     }
     if (this.opts.isFilterActive()) {
       return;
     }
-    if (index + this.threshold >= this.rows().length) {
+    const loaded = this.rows().length;
+    if (loaded === 0) {
+      return;
+    }
+    // Prefetch next page once user reaches 80% of the retrieved list (or within threshold fallback)
+    const triggerAt = Math.min(Math.floor(loaded * 0.8), Math.max(0, loaded - this.threshold));
+    if (position >= triggerAt) {
       this.loadNextPage();
     }
   }
