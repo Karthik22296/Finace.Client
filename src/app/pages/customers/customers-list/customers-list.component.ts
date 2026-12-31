@@ -35,7 +35,8 @@ import {
   PagedListResponse,
   appendUniqueRows,
   buildPagedParams,
-  extractErrorMessage
+  extractErrorMessage,
+  normalizePagedResponse
 } from '../../../shared/utils/paged-list.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
@@ -387,12 +388,12 @@ export class CustomersListComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
-          const items = Array.isArray(response?.items) ? response.items : [];
+          const slice = normalizePagedResponse(response, 1, customer => this.toRowVM(customer));
           this.usingPagedEndpoint.set(true);
-          this.totalServerCount.set(typeof response?.totalCount === 'number' ? response.totalCount : items.length);
-          this.currentPage.set(typeof response?.page === 'number' ? response.page : 1);
-          this.hasMore.set(Boolean(response?.hasMore));
-          this.allRows.set(items.map(customer => this.toRowVM(customer)));
+          this.totalServerCount.set(slice.totalCount ?? slice.rows.length);
+          this.currentPage.set(slice.page);
+          this.hasMore.set(slice.hasMore);
+          this.allRows.set(slice.rows);
           this.isLoading.set(false);
           this.resetScroll();
           this.bindViewportScroll();
@@ -425,15 +426,11 @@ export class CustomersListComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
-          const items = Array.isArray(response?.items) ? response.items : [];
-          this.allRows.update(rows =>
-            appendUniqueRows(rows, items.map(customer => this.toRowVM(customer)), r => r.customerId)
-          );
-          this.currentPage.set(typeof response?.page === 'number' ? response.page : nextPage);
-          if (typeof response?.totalCount === 'number') {
-            this.totalServerCount.set(response.totalCount);
-          }
-          this.hasMore.set(Boolean(response?.hasMore));
+          const slice = normalizePagedResponse(response, nextPage, customer => this.toRowVM(customer));
+          this.allRows.update(rows => appendUniqueRows(rows, slice.rows, r => r.customerId));
+          this.currentPage.set(slice.page);
+          if (slice.totalCount !== null) this.totalServerCount.set(slice.totalCount);
+          this.hasMore.set(slice.hasMore);
           this.isLoadingMore.set(false);
         },
         error: () => {
