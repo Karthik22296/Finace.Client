@@ -96,6 +96,7 @@ export class PagedListState<TRaw, TRow> {
 
   private activeSub: Subscription | null = null;
   private scrollSub: Subscription | null = null;
+  private boundViewport: CdkVirtualScrollViewport | null = null;
   private readonly pageSize: number;
   private readonly threshold: number;
 
@@ -106,6 +107,7 @@ export class PagedListState<TRaw, TRow> {
 
   bindViewport(viewport: CdkVirtualScrollViewport | undefined): void {
     if (!viewport) return;
+    this.boundViewport = viewport;
     this.scrollSub?.unsubscribe();
     this.scrollSub = viewport.scrolledIndexChange
       .pipe(takeUntilDestroyed(this.opts.destroyRef))
@@ -113,6 +115,13 @@ export class PagedListState<TRaw, TRow> {
         const renderedEnd = viewport.getRenderedRange().end;
         this.handleScroll(Math.max(index, renderedEnd));
       });
+    this.scheduleViewportCheck();
+  }
+
+  private scheduleViewportCheck(): void {
+    const vp = this.boundViewport;
+    if (!vp) return;
+    requestAnimationFrame(() => vp.checkViewportSize());
   }
 
   cancel(): void {
@@ -170,6 +179,7 @@ export class PagedListState<TRaw, TRow> {
           this.isLoading.set(false);
           this.opts.onResetScroll?.();
           this.opts.onBindScroll?.();
+          this.scheduleViewportCheck();
         },
         error: (err: unknown) => {
           if (err instanceof HttpErrorResponse && err.status === 404) {
@@ -203,6 +213,7 @@ export class PagedListState<TRaw, TRow> {
           if (slice.totalCount !== null) this.totalServerCount.set(slice.totalCount);
           this.hasMore.set(slice.hasMore);
           this.isLoadingMore.set(false);
+          this.scheduleViewportCheck();
         },
         error: () => {
           this.isLoadingMore.set(false);
