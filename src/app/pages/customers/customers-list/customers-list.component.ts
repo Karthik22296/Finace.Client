@@ -9,7 +9,7 @@ import {
   viewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -18,7 +18,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, from, map, of, switchMap } from 'rxjs';
+import { Subscription, catchError, from, map, of, switchMap } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
@@ -52,6 +52,17 @@ interface CustomerWithLoanSummary extends Customer {
   outstandingBalance?: number;
   loanStatus?: string;
 }
+
+interface PagedCustomersResponse {
+  items: CustomerWithLoanSummary[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+const CUSTOMERS_PAGE_SIZE = 100;
+const LOAD_MORE_THRESHOLD = 25;
 
 export interface CustomerRowVM {
   customerId: number;
@@ -236,9 +247,17 @@ export class CustomersListComponent implements OnInit {
   readonly viewport = viewChild(CdkVirtualScrollViewport);
 
   readonly isLoading = signal(true);
+  readonly isLoadingMore = signal(false);
   readonly hasError = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly allRows = signal<CustomerRowVM[]>([]);
+  readonly totalServerCount = signal<number | null>(null);
+  readonly currentPage = signal(0);
+  readonly hasMore = signal(false);
+  readonly usingPagedEndpoint = signal(false);
+
+  private activeLoadSub: Subscription | null = null;
+  private viewportScrollSub: Subscription | null = null;
 
   readonly idFilter = signal('');
   readonly nameFilter = signal('');
@@ -250,7 +269,10 @@ export class CustomersListComponent implements OnInit {
   readonly sortDir = signal<SortDirection>('asc');
   readonly activeMenuRowId = signal<number | null>(null);
 
-  readonly totalCount = computed(() => this.allRows().length);
+  readonly totalCount = computed(() => {
+    const serverTotal = this.totalServerCount();
+    return this.usingPagedEndpoint() && serverTotal !== null ? serverTotal : this.allRows().length;
+  });
   readonly activeCount = computed(() => this.allRows().filter(row => row.isActive).length);
   readonly withLoansCount = computed(() => this.allRows().filter(row => row.hasActiveLoan).length);
 
@@ -330,15 +352,119 @@ export class CustomersListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      this.activeLoadSub?.unsubscribe();
+      this.viewportScrollSub?.unsubscribe();
+    });
     this.loadCustomers();
   }
 
+  onViewportScroll(index: number): void {
+    if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
+      return;
+    }
+    if (this.hasActiveFilters()) {
+      return;
+    }
+    if (index + LOAD_MORE_THRESHOLD >= this.allRows().length) {
+      this.loadNextPage();
+    }
+  }
+
   loadCustomers(): void {
+    this.activeLoadSub?.unsubscribe();
     this.isLoading.set(true);
+    this.isLoadingMore.set(false);
     this.hasError.set(false);
     this.errorMessage.set(null);
+    this.currentPage.set(0);
+    this.hasMore.set(false);
+    this.totalServerCount.set(null);
+    this.usingPagedEndpoint.set(false);
 
-    customerGetAll(this.http, this.config.rootUrl)
+    const params = new HttpParams()
+      .set('page', '1')
+      .set('pageSize', String(CUSTOMERS_PAGE_SIZE));
+
+    this.activeLoadSub = this.http
+      .get<PagedCustomersResponse>(`${this.config.rootUrl}/api/customers/paged`, { params })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: response => {
+          const items = Array.isArray(response?.items) ? response.items : [];
+          this.usingPagedEndpoint.set(true);
+          this.totalServerCount.set(typeof response?.totalCount === 'number' ? response.totalCount : items.length);
+          this.currentPage.set(typeof response?.page === 'number' ? response.page : 1);
+          this.hasMore.set(Boolean(response?.hasMore));
+          this.allRows.set(items.map(customer => this.toRowVM(customer)));
+          this.isLoading.set(false);
+          this.resetScroll();
+          this.bindViewportScroll();
+        },
+        error: (err: unknown) => {
+          if (err instanceof HttpErrorResponse && err.status === 404) {
+            this.loadAllCustomersFallback();
+            return;
+          }
+          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
+          this.isLoading.set(false);
+          this.hasError.set(true);
+          this.errorMessage.set(
+            typeof serverMessage === 'string' && serverMessage
+              ? serverMessage
+              : 'Failed to load customers from server. Please verify your connection.'
+          );
+        }
+      });
+  }
+
+  loadNextPage(): void {
+    if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
+      return;
+    }
+
+    const nextPage = this.currentPage() + 1;
+    this.isLoadingMore.set(true);
+    const params = new HttpParams()
+      .set('page', String(nextPage))
+      .set('pageSize', String(CUSTOMERS_PAGE_SIZE));
+
+    this.http
+      .get<PagedCustomersResponse>(`${this.config.rootUrl}/api/customers/paged`, { params })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: response => {
+          const items = Array.isArray(response?.items) ? response.items : [];
+          const existingIds = new Set(this.allRows().map(row => row.customerId));
+          const appended = items
+            .map(customer => this.toRowVM(customer))
+            .filter(row => row.customerId === 0 || !existingIds.has(row.customerId));
+
+          this.allRows.update(rows => [...rows, ...appended]);
+          this.currentPage.set(typeof response?.page === 'number' ? response.page : nextPage);
+          if (typeof response?.totalCount === 'number') {
+            this.totalServerCount.set(response.totalCount);
+          }
+          this.hasMore.set(Boolean(response?.hasMore));
+          this.isLoadingMore.set(false);
+        },
+        error: () => {
+          this.isLoadingMore.set(false);
+        }
+      });
+  }
+
+  private bindViewportScroll(): void {
+    const vp = this.viewport();
+    if (!vp) return;
+    this.viewportScrollSub?.unsubscribe();
+    this.viewportScrollSub = vp.scrolledIndexChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(index => this.onViewportScroll(index));
+  }
+
+  private loadAllCustomersFallback(): void {
+    this.activeLoadSub = customerGetAll(this.http, this.config.rootUrl)
       .pipe(
         switchMap(customersResponse => from(parseBlobJson<CustomerWithLoanSummary[]>(customersResponse.body, []))),
         switchMap(customers => {
@@ -360,6 +486,9 @@ export class CustomersListComponent implements OnInit {
       )
       .subscribe({
         next: enrichedCustomers => {
+          this.usingPagedEndpoint.set(false);
+          this.totalServerCount.set(enrichedCustomers.length);
+          this.hasMore.set(false);
           this.allRows.set(enrichedCustomers.map(customer => this.toRowVM(customer)));
           this.isLoading.set(false);
           this.resetScroll();

@@ -122,6 +122,10 @@ describe('CustomersListComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
 
+    http.expectOne(`${rootUrl}/api/customers/paged?page=1&pageSize=100`).flush('not found', {
+      status: 404,
+      statusText: 'Not Found'
+    });
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify(customers)]));
     const loansReq = await waitForRequest(http, `${rootUrl}/api/loans`);
     loansReq.flush(new Blob([JSON.stringify([])]));
@@ -256,15 +260,59 @@ describe('CustomersListComponent', () => {
 
   it('sets an error state when loading customers fails', () => {
     component.loadCustomers();
-    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob(['failed']), {
+    http.expectOne(`${rootUrl}/api/customers/paged?page=1&pageSize=100`).flush({ message: 'Database unavailable' }, {
       status: 500,
       statusText: 'Server Error'
     });
-    http.match(`${rootUrl}/api/loans`);
 
     expect(component.isLoading()).toBeFalse();
     expect(component.hasError()).toBeTrue();
-    expect(component.errorMessage()).toBe('Failed to load customers from server. Please verify your connection.');
+    expect(component.errorMessage()).toBe('Database unavailable');
+  });
+
+  it('loads paged customers lazily on scroll and deduplicates appended pages', () => {
+    component.loadCustomers();
+    http.expectOne(`${rootUrl}/api/customers/paged?page=1&pageSize=100`).flush({
+      items: [
+        { customerId: 1, fullName: 'Page One A', idProofNumber: 'ID-1', isActive: true, activeLoanCount: 1, outstandingBalance: 1000, loanStatus: 'Active' },
+        { customerId: 2, fullName: 'Page One B', idProofNumber: 'ID-2', isActive: true, activeLoanCount: 0, outstandingBalance: 0, loanStatus: 'No Loan' }
+      ],
+      totalCount: 150,
+      page: 1,
+      pageSize: 100,
+      hasMore: true
+    });
+
+    expect(component.usingPagedEndpoint()).toBeTrue();
+    expect(component.allRows().length).toBe(2);
+    expect(component.totalCount()).toBe(150);
+    expect(component.hasMore()).toBeTrue();
+
+    // Active filter prevents eager background loading
+    component.nameFilter.set('Page');
+    component.onViewportScroll(0);
+    http.expectNone(`${rootUrl}/api/customers/paged?page=2&pageSize=100`);
+
+    component.nameFilter.set('');
+    component.onViewportScroll(0);
+    expect(component.isLoadingMore()).toBeTrue();
+
+    http.expectOne(`${rootUrl}/api/customers/paged?page=2&pageSize=100`).flush({
+      items: [
+        { customerId: 2, fullName: 'Duplicate Two', idProofNumber: 'ID-2', isActive: true, activeLoanCount: 0, outstandingBalance: 0, loanStatus: 'No Loan' },
+        { customerId: 3, fullName: 'Page Two C', idProofNumber: 'ID-3', isActive: true, activeLoanCount: 1, outstandingBalance: 500, loanStatus: 'Overdue' }
+      ],
+      totalCount: 150,
+      page: 2,
+      pageSize: 100,
+      hasMore: false
+    });
+
+    expect(component.isLoadingMore()).toBeFalse();
+    expect(component.currentPage()).toBe(2);
+    expect(component.hasMore()).toBeFalse();
+    expect(component.allRows().map(row => row.customerId)).toEqual([1, 2, 3]);
+    expect(component.totalCount()).toBe(150);
   });
 
   it('opens customer drawer on normal clicks, ignores modifier clicks, and tracks rows cleanly', () => {
@@ -286,6 +334,10 @@ describe('CustomersListComponent', () => {
 
   it('handles option filters, invalid created dates, and closed/neutral customer statuses', async () => {
     component.loadCustomers();
+    http.expectOne(`${rootUrl}/api/customers/paged?page=1&pageSize=100`).flush('not found', {
+      status: 404,
+      statusText: 'Not Found'
+    });
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
       { customerId: 10, fullName: 'No Loan KYC', idProofNumber: 'ID-1', isActive: true, createdAt: 'bad-date', loans: [] },
       { customerId: 11, fullName: 'Closed Loan', idProofNumber: 'ID-2', isActive: true, loans: [{ isClosed: true }] },
@@ -314,6 +366,10 @@ describe('CustomersListComponent', () => {
 
   it('joins loans from /api/loans when /api/customers omits nested loans', async () => {
     component.loadCustomers();
+    http.expectOne(`${rootUrl}/api/customers/paged?page=1&pageSize=100`).flush('not found', {
+      status: 404,
+      statusText: 'Not Found'
+    });
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
       { customerId: 101, fullName: 'Joined User', idProofNumber: 'ID-101', isActive: true, createdAt: '2026-12-29T00:00:00Z' }
     ])]));
@@ -331,6 +387,10 @@ describe('CustomersListComponent', () => {
 
   it('uses pre-aggregated loan summary fields without calling /api/loans', async () => {
     component.loadCustomers();
+    http.expectOne(`${rootUrl}/api/customers/paged?page=1&pageSize=100`).flush('not found', {
+      status: 404,
+      statusText: 'Not Found'
+    });
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
       {
         customerId: 201,
