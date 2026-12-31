@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -163,5 +164,64 @@ describe('LoginComponent', () => {
     expect(component.authView()).toBe('reset');
     expect(component.recoveryLoading()).toBeFalse();
     expect(component.recoveryError()).toBe('Unable to reset password. Please check your token and try again.');
+  });
+
+  it('extracts message and errors array from HttpErrorResponse on password reset failure', () => {
+    component.openResetPassword();
+    component.resetForm.setValue({ identifier: 'agent@finance.test', token: 'bad-token', newPassword: 'newpassword123' });
+
+    auth.resetPassword.and.returnValue(throwError(() => new HttpErrorResponse({ error: { message: 'Token expired.' } })));
+    component.onResetPasswordSubmit();
+    expect(component.recoveryError()).toBe('Token expired.');
+
+    auth.resetPassword.and.returnValue(throwError(() => new HttpErrorResponse({ error: { errors: ['Invalid token.', 'Request a new one.'] } })));
+    component.onResetPasswordSubmit();
+    expect(component.recoveryError()).toBe('Invalid token. Request a new one.');
+
+    auth.resetPassword.and.returnValue(throwError(() => new HttpErrorResponse({ error: { errors: [] } })));
+    component.onResetPasswordSubmit();
+    expect(component.recoveryError()).toBe('Unable to reset password. Please check your token and try again.');
+  });
+
+  it('toggles reset password visibility and pre-fills identifier when opening reset view', () => {
+    expect(component.showResetPassword()).toBeFalse();
+    component.toggleResetPasswordVisibility();
+    expect(component.showResetPassword()).toBeTrue();
+
+    component.forgotForm.controls.identifier.setValue('  forgot@finance.test  ');
+    component.openResetPassword();
+    expect(component.resetForm.controls.identifier.value).toBe('forgot@finance.test');
+
+    component.recoveryMessage.set('temp');
+    component.backToLogin();
+    expect(component.authView()).toBe('login');
+    expect(component.recoveryMessage()).toBe('');
+  });
+
+  it('validates invalid and whitespace-only forgot-password submissions and uses default messages', () => {
+    component.openForgotPassword();
+    component.forgotForm.controls.identifier.setValue('');
+    component.onForgotPasswordSubmit();
+    expect(auth.forgotPassword).not.toHaveBeenCalled();
+
+    component.forgotForm.controls.identifier.setValue('   ');
+    component.onForgotPasswordSubmit();
+    expect(component.forgotForm.controls.identifier.value).toBe('');
+    expect(auth.forgotPassword).not.toHaveBeenCalled();
+
+    component.forgotForm.controls.identifier.setValue('agent@finance.test');
+    auth.forgotPassword.and.returnValue(of({ message: '   ' }));
+    component.onForgotPasswordSubmit();
+    expect(component.recoveryMessage()).toBe(
+      'If an account matches the provided details, password reset instructions have been sent.'
+    );
+
+    component.openResetPassword();
+    component.resetForm.setValue({ identifier: 'agent@finance.test', token: 'tok', newPassword: 'newpassword123' });
+    auth.resetPassword.and.returnValue(of({ message: '' }));
+    component.onResetPasswordSubmit();
+    expect(component.recoveryMessage()).toBe(
+      'Password has been reset successfully. Please sign in with your new password.'
+    );
   });
 });

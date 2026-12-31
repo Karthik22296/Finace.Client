@@ -264,4 +264,29 @@ describe('UsersSettingsComponent', () => {
     expect(component.resettingPasswordId()).toBeNull();
     expect(toast.error).toHaveBeenCalledWith('Password too weak.');
   });
+
+  it('skips reset password dialog when unauthorized or cancelled, and uses fallback success message', async () => {
+    component.users.set([...mockUsers]);
+    const row = component.staffRows()[1];
+
+    authSpy.hasAnyRole.and.returnValue(false);
+    const unauthorizedFixture = TestBed.createComponent(UsersSettingsComponent);
+    unauthorizedFixture.componentInstance.openResetPasswordDialog(row);
+    expect(dialogSpy.open).not.toHaveBeenCalled();
+
+    authSpy.hasAnyRole.and.returnValue(true);
+    dialogSpy.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+    component.openResetPasswordDialog(row);
+    http.expectNone(`${rootUrl}/api/users/u-2/reset-password`);
+
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ newPassword: 'newpassword123', reason: null })
+    } as MatDialogRef<unknown>);
+    component.openResetPasswordDialog(row);
+    const req = http.expectOne(`${rootUrl}/api/users/u-2/reset-password`);
+    req.flush({});
+    await flushAsync();
+
+    expect(toast.success).toHaveBeenCalledWith('Password reset for "Arun Kumar".');
+  });
 });
