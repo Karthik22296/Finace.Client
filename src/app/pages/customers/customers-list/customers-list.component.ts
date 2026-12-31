@@ -18,7 +18,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, from, map, of, switchMap } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
@@ -46,6 +46,12 @@ export type CustomerSortKey =
 export type SortDirection = 'asc' | 'desc';
 
 export type CustomerStatusTone = 'active' | 'pending' | 'overdue' | 'closed' | 'inactive' | 'neutral';
+
+interface CustomerWithLoanSummary extends Customer {
+  activeLoanCount?: number;
+  outstandingBalance?: number;
+  loanStatus?: string;
+}
 
 export interface CustomerRowVM {
   customerId: number;
@@ -98,10 +104,39 @@ function isOverdueLoan(loan: Loan): boolean {
   return status === 2;
 }
 
-function resolveCustomerLoanStatus(customer: Customer): { label: string; tone: CustomerStatusTone; hasActiveLoan: boolean } {
+function hasPreAggregatedLoanSummary(customers: CustomerWithLoanSummary[]): boolean {
+  return customers.every(customer => 'outstandingBalance' in customer && customer.outstandingBalance !== undefined);
+}
+
+function mergeLoansIntoCustomers(customers: CustomerWithLoanSummary[], loans: Loan[]): CustomerWithLoanSummary[] {
+  const loansByCustomerId = new Map<number, Loan[]>();
+  for (const loan of loans) {
+    const cid = loan.customerId;
+    if (cid === undefined || cid === null) continue;
+    const list = loansByCustomerId.get(cid);
+    if (list) {
+      list.push(loan);
+    } else {
+      loansByCustomerId.set(cid, [loan]);
+    }
+  }
+
+  return customers.map(customer => {
+    if (customer.loans && customer.loans.length > 0) {
+      return customer;
+    }
+    const cid = customer.customerId;
+    const customerLoans = cid !== undefined && cid !== null ? (loansByCustomerId.get(cid) ?? []) : [];
+    return { ...customer, loans: customerLoans };
+  });
+}
+
+function resolveCustomerLoanStatus(customer: CustomerWithLoanSummary): { label: string; tone: CustomerStatusTone; hasActiveLoan: boolean } {
   const loans = customer.loans ?? [];
   const activeLoans = loans.filter(loan => loan.isClosed === false);
-  const hasActiveLoan = activeLoans.length > 0;
+  const hasActiveLoan = customer.activeLoanCount !== undefined
+    ? customer.activeLoanCount > 0
+    : activeLoans.length > 0;
 
   if (!customer.isActive) {
     return { label: 'Inactive', tone: 'inactive', hasActiveLoan };
@@ -109,6 +144,28 @@ function resolveCustomerLoanStatus(customer: Customer): { label: string; tone: C
   if (!customer.idProofNumber) {
     return { label: 'Pending KYC', tone: 'pending', hasActiveLoan };
   }
+
+  const hasPreAggregated =
+    customer.activeLoanCount !== undefined ||
+    customer.loanStatus !== undefined ||
+    customer.outstandingBalance !== undefined;
+
+  if (hasPreAggregated) {
+    const normalizedStatus = (customer.loanStatus ?? '').trim().toLowerCase();
+    if (normalizedStatus === 'overdue' || normalizedStatus === 'red') {
+      return { label: 'Overdue', tone: 'overdue', hasActiveLoan: true };
+    }
+    if (normalizedStatus === 'active' || normalizedStatus === 'green' || hasActiveLoan) {
+      return { label: 'Active', tone: 'active', hasActiveLoan: true };
+    }
+    if (normalizedStatus === 'closed') {
+      return { label: 'Closed', tone: 'closed', hasActiveLoan: false };
+    }
+    if (normalizedStatus === 'no loan' || normalizedStatus === 'noloan' || normalizedStatus === 'none' || normalizedStatus === '') {
+      return { label: 'No Loan', tone: 'neutral', hasActiveLoan: false };
+    }
+  }
+
   if (activeLoans.some(isOverdueLoan)) {
     return { label: 'Overdue', tone: 'overdue', hasActiveLoan: true };
   }
@@ -281,39 +338,28 @@ export class CustomersListComponent implements OnInit {
     this.hasError.set(false);
     this.errorMessage.set(null);
 
-    forkJoin({
-      customers: customerGetAll(this.http, this.config.rootUrl),
-      loans: loanGetAll(this.http, this.config.rootUrl).pipe(catchError(() => of(null)))
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: async ({ customers: customersResponse, loans: loansResponse }) => {
-          const [customers, loans] = await Promise.all([
-            parseBlobJson<Customer[]>(customersResponse.body, []),
-            loansResponse ? parseBlobJson<Loan[]>(loansResponse.body, []) : Promise.resolve<Loan[]>([])
-          ]);
-
-          const loansByCustomerId = new Map<number, Loan[]>();
-          for (const loan of loans) {
-            const cid = loan.customerId;
-            if (cid === undefined || cid === null) continue;
-            const list = loansByCustomerId.get(cid);
-            if (list) {
-              list.push(loan);
-            } else {
-              loansByCustomerId.set(cid, [loan]);
-            }
+    customerGetAll(this.http, this.config.rootUrl)
+      .pipe(
+        switchMap(customersResponse => from(parseBlobJson<CustomerWithLoanSummary[]>(customersResponse.body, []))),
+        switchMap(customers => {
+          if (customers.length === 0 || hasPreAggregatedLoanSummary(customers)) {
+            return of(customers);
           }
 
-          const enrichedCustomers = customers.map(customer => {
-            if (customer.loans && customer.loans.length > 0) {
-              return customer;
-            }
-            const cid = customer.customerId;
-            const customerLoans = cid !== undefined && cid !== null ? (loansByCustomerId.get(cid) ?? []) : [];
-            return { ...customer, loans: customerLoans };
-          });
-
+          return loanGetAll(this.http, this.config.rootUrl).pipe(
+            catchError(() => of(null)),
+            switchMap(loansResponse =>
+              loansResponse
+                ? from(parseBlobJson<Loan[]>(loansResponse.body, []))
+                : of<Loan[]>([])
+            ),
+            map(loans => mergeLoansIntoCustomers(customers, loans))
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: enrichedCustomers => {
           this.allRows.set(enrichedCustomers.map(customer => this.toRowVM(customer)));
           this.isLoading.set(false);
           this.resetScroll();
@@ -331,9 +377,11 @@ export class CustomersListComponent implements OnInit {
       });
   }
 
-  private toRowVM(customer: Customer): CustomerRowVM {
+  private toRowVM(customer: CustomerWithLoanSummary): CustomerRowVM {
     const status = resolveCustomerLoanStatus(customer);
-    const outstanding = (customer.loans ?? []).reduce((total, loan) => total + (loan.balanceAmount ?? 0), 0);
+    const outstanding = customer.outstandingBalance !== undefined
+      ? customer.outstandingBalance
+      : (customer.loans ?? []).reduce((total, loan) => total + (loan.balanceAmount ?? 0), 0);
     const created = formatCreatedDate(customer.createdAt);
 
     return {
