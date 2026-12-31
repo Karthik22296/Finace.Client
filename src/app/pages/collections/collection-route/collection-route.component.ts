@@ -33,6 +33,7 @@ import { TableLayoutController } from '../../../shared/utils/table-layout-contro
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 
 const COLLECTION_ROUTE_COLUMNS: readonly TableColumnDef[] = [
   { key: 'index', defaultWidth: 48, fixed: true },
@@ -76,6 +77,7 @@ export interface CollectionRouteRow {
     MatIconModule,
     MatProgressSpinnerModule,
     MatDialogModule,
+    SkeletonTableComponent,
     VtableColHeaderDirective
   ],
   templateUrl: './collection-route.component.html',

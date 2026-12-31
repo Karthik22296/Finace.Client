@@ -17,7 +17,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
@@ -25,6 +24,7 @@ import { TableColumnDef, TableLayoutService } from '../../../core/services/table
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { Loan } from '../../../../api/models/loan';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
+import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
@@ -144,10 +144,10 @@ function resolveLoanStatus(loan: LoanApiRecord): { label: string; tone: LoanStat
     MatAutocompleteModule,
     MatButtonModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     MatDialogModule,
     MatMenuModule,
     PageBreadcrumbComponent,
+    SkeletonTableComponent,
     VtableColSettingsMenuComponent,
     VtableColHeaderDirective
   ],

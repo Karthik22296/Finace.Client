@@ -234,10 +234,8 @@
             </div>
           </cdk-virtual-scroll-viewport>
 
-          @if (isLoading()) {
-            <output class="loading-shade" aria-label="Loading loans">
-              <mat-spinner diameter="36"></mat-spinner>
-            </output>
+          @if (isLoading() && allRows().length === 0) {
+            <app-skeleton-table [columns]="8" [rows]="8" [showHeader]="false" label="Loading loans"></app-skeleton-table>
           } @else if (hasError()) {
             <div class="vtable-empty" role="alert">
               <mat-icon color="warn">error_outline</mat-icon>

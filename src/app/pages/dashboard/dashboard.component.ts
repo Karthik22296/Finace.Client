@@ -11,7 +11,6 @@ import { DashboardSummaryDto, DashboardActivityDto, DashboardTrendBarDto, Remind
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../core/services/auth.service';
@@ -19,6 +18,7 @@ import { CompanyConfigService } from '../../core/services/company-config.service
 import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 import { MANAGE_COLLECTIONS_AND_REPORTS_ROLES, formatRoleLabel } from '../../core/constants/roles';
 import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb.component';
+import { SkeletonListComponent, SkeletonTableComponent } from '../../shared/components/skeleton';
 
 @Component({
   selector: 'app-dashboard',
@@ -30,9 +30,10 @@ import { PageBreadcrumbComponent } from '../../shared/components/page-breadcrumb
     MatIconModule,
     MatCardModule,
     MatButtonModule,
-    MatProgressSpinnerModule,
     MatSnackBarModule,
-    MatDialogModule
+    MatDialogModule,
+    SkeletonListComponent,
+    SkeletonTableComponent
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',

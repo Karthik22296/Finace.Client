@@ -157,11 +157,11 @@ describe('LoansListComponent', () => {
     expect(fourth.statusTone).toBe('yellow');
   });
 
-  it('shows loading state while waiting for API response', () => {
+  it('shows skeleton loader while waiting for initial API response', () => {
     routeParams.next(convertToParamMap({}));
     expect(component.isLoading()).toBeTrue();
-    const shade = fixture.nativeElement.querySelector('.loading-shade');
-    expect(shade).not.toBeNull();
+    const skeleton = fixture.nativeElement.querySelector('app-skeleton-table');
+    expect(skeleton).not.toBeNull();
     http.expectOne(`${rootUrl}/api/loans`).flush(new Blob(['[]']));
   });
 

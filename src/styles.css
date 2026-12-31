@@ -1,6 +1,7 @@
 @import url('./styles/table-layout.css');
 @import url('./styles/page-layout.css');
 @import url('./styles/dialog-layout.css');
+@import url('./styles/skeleton.css');
 
 :root {
   /* Unified Slate / Monochrome Fintech Palette */
