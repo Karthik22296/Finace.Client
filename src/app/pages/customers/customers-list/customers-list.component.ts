@@ -9,7 +9,7 @@ import {
   viewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -31,6 +31,12 @@ import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import {
+  PagedListResponse,
+  appendUniqueRows,
+  buildPagedParams,
+  extractErrorMessage
+} from '../../../shared/utils/paged-list.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
@@ -51,14 +57,6 @@ interface CustomerWithLoanSummary extends Customer {
   activeLoanCount?: number;
   outstandingBalance?: number;
   loanStatus?: string;
-}
-
-interface PagedCustomersResponse {
-  items: CustomerWithLoanSummary[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  hasMore: boolean;
 }
 
 const CUSTOMERS_PAGE_SIZE = 100;
@@ -382,12 +380,10 @@ export class CustomersListComponent implements OnInit {
     this.totalServerCount.set(null);
     this.usingPagedEndpoint.set(false);
 
-    const params = new HttpParams()
-      .set('page', '1')
-      .set('pageSize', String(CUSTOMERS_PAGE_SIZE));
+    const params = buildPagedParams(1, CUSTOMERS_PAGE_SIZE);
 
     this.activeLoadSub = this.http
-      .get<PagedCustomersResponse>(`${this.config.rootUrl}/api/customers/paged`, { params })
+      .get<PagedListResponse<CustomerWithLoanSummary>>(`${this.config.rootUrl}/api/customers/paged`, { params })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
@@ -406,13 +402,10 @@ export class CustomersListComponent implements OnInit {
             this.loadAllCustomersFallback();
             return;
           }
-          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
           this.isLoading.set(false);
           this.hasError.set(true);
           this.errorMessage.set(
-            typeof serverMessage === 'string' && serverMessage
-              ? serverMessage
-              : 'Failed to load customers from server. Please verify your connection.'
+            extractErrorMessage(err, 'Failed to load customers from server. Please verify your connection.')
           );
         }
       });
@@ -425,22 +418,17 @@ export class CustomersListComponent implements OnInit {
 
     const nextPage = this.currentPage() + 1;
     this.isLoadingMore.set(true);
-    const params = new HttpParams()
-      .set('page', String(nextPage))
-      .set('pageSize', String(CUSTOMERS_PAGE_SIZE));
+    const params = buildPagedParams(nextPage, CUSTOMERS_PAGE_SIZE);
 
     this.http
-      .get<PagedCustomersResponse>(`${this.config.rootUrl}/api/customers/paged`, { params })
+      .get<PagedListResponse<CustomerWithLoanSummary>>(`${this.config.rootUrl}/api/customers/paged`, { params })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
           const items = Array.isArray(response?.items) ? response.items : [];
-          const existingIds = new Set(this.allRows().map(row => row.customerId));
-          const appended = items
-            .map(customer => this.toRowVM(customer))
-            .filter(row => row.customerId === 0 || !existingIds.has(row.customerId));
-
-          this.allRows.update(rows => [...rows, ...appended]);
+          this.allRows.update(rows =>
+            appendUniqueRows(rows, items.map(customer => this.toRowVM(customer)), r => r.customerId)
+          );
           this.currentPage.set(typeof response?.page === 'number' ? response.page : nextPage);
           if (typeof response?.totalCount === 'number') {
             this.totalServerCount.set(response.totalCount);

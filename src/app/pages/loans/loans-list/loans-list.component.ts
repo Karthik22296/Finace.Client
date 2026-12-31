@@ -9,7 +9,7 @@ import {
   viewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -28,6 +28,12 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
 import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import {
+  PagedListResponse,
+  appendUniqueRows,
+  buildPagedParams,
+  extractErrorMessage
+} from '../../../shared/utils/paged-list.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
@@ -37,14 +43,6 @@ type LoanApiRecord = Loan & {
   tenureDays?: number | null;
   status?: string | number | null;
 };
-
-interface PagedLoansResponse {
-  items: LoanApiRecord[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  hasMore: boolean;
-}
 
 const LOANS_PAGE_SIZE = 100;
 const LOANS_LOAD_MORE_THRESHOLD = 25;
@@ -322,15 +320,10 @@ export class LoansListComponent implements OnInit {
     this.usingPagedEndpoint.set(false);
 
     const customerId = this.customerIdFilter();
-    let params = new HttpParams()
-      .set('page', '1')
-      .set('pageSize', String(LOANS_PAGE_SIZE));
-    if (customerId) {
-      params = params.set('customerId', String(customerId));
-    }
+    const params = buildPagedParams(1, LOANS_PAGE_SIZE, { customerId });
 
     this.activeLoadSub = this.http
-      .get<PagedLoansResponse>(`${this.config.rootUrl}/api/loans/paged`, { params })
+      .get<PagedListResponse<LoanApiRecord>>(`${this.config.rootUrl}/api/loans/paged`, { params })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
@@ -349,13 +342,10 @@ export class LoansListComponent implements OnInit {
             this.loadAllLoansFallback(customerId);
             return;
           }
-          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
           this.isLoading.set(false);
           this.hasError.set(true);
           this.errorMessage.set(
-            typeof serverMessage === 'string' && serverMessage
-              ? serverMessage
-              : 'Failed to load loan records. Please verify your connection.'
+            extractErrorMessage(err, 'Failed to load loan records. Please verify your connection.')
           );
         }
       });
@@ -368,26 +358,17 @@ export class LoansListComponent implements OnInit {
 
     const nextPage = this.currentPage() + 1;
     this.isLoadingMore.set(true);
-    const customerId = this.customerIdFilter();
-    let params = new HttpParams()
-      .set('page', String(nextPage))
-      .set('pageSize', String(LOANS_PAGE_SIZE));
-    if (customerId) {
-      params = params.set('customerId', String(customerId));
-    }
+    const params = buildPagedParams(nextPage, LOANS_PAGE_SIZE, { customerId: this.customerIdFilter() });
 
     this.http
-      .get<PagedLoansResponse>(`${this.config.rootUrl}/api/loans/paged`, { params })
+      .get<PagedListResponse<LoanApiRecord>>(`${this.config.rootUrl}/api/loans/paged`, { params })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
           const items = Array.isArray(response?.items) ? response.items : [];
-          const existingIds = new Set(this.allRows().map(row => row.loanId));
-          const appended = items
-            .map(loan => this.toRowVM(loan))
-            .filter(row => row.loanId === 0 || !existingIds.has(row.loanId));
-
-          this.allRows.update(rows => [...rows, ...appended]);
+          this.allRows.update(rows =>
+            appendUniqueRows(rows, items.map(loan => this.toRowVM(loan)), r => r.loanId)
+          );
           this.currentPage.set(typeof response?.page === 'number' ? response.page : nextPage);
           if (typeof response?.totalCount === 'number') {
             this.totalServerCount.set(response.totalCount);
