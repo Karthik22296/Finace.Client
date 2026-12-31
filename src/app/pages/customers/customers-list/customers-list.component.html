@@ -253,6 +253,9 @@
         <span class="vtable-footer-stat tabular-nums">
           Showing <strong>{{ filteredRows().length | number }}</strong> of <strong>{{ totalCount() | number }}</strong> customers
         </span>
+        @if (isLoadingMore()) {
+          <span class="vtable-footer-stat text-muted">Loading more...</span>
+        }
       </div>
       @if (colLayout.isCustomized()) {
         <button type="button" class="vtable-reset-cols-btn" (click)="colLayout.resetAll()" title="Reset column order and widths">
