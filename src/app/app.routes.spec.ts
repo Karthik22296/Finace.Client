@@ -15,13 +15,18 @@ describe('application routes', () => {
     expect(layout?.canActivate).toContain(AuthGuard);
   });
 
-  it('protects collection verification, reports, audit logs, and setup with authorized roles', () => {
+  it('protects collection verification, routes, reports, audit logs, and setup with authorized roles', () => {
     const children = routes.find(route => route.path === '')?.children ?? [];
+    const routesPage = children.find(route => route.path === 'routes');
+    const handovers = children.find(route => route.path === 'collections/handovers');
     const verification = children.find(route => route.path === 'collections/verify');
     const reports = children.find(route => route.path === 'reports');
     const auditLogs = children.find(route => route.path === 'audit-logs');
     const setup = children.find(route => route.path === 'settings/setup');
 
+    expect(routesPage?.canActivate).toContain(RoleGuard);
+    expect(routesPage?.data?.['roles']).toEqual(MANAGE_COLLECTIONS_AND_REPORTS_ROLES);
+    expect(typeof handovers?.loadComponent).toBe('function');
     expect(verification?.canActivate).toContain(RoleGuard);
     expect(verification?.data?.['roles']).toEqual(MANAGE_COLLECTIONS_AND_REPORTS_ROLES);
     expect(reports?.canActivate).toContain(RoleGuard);
@@ -39,9 +44,9 @@ describe('application routes', () => {
       ...children.filter(route => typeof route.loadComponent === 'function')
     ];
 
-    expect(lazyRoutes.length).toBe(12);
+    expect(lazyRoutes.length).toBe(14);
     const loaded = await Promise.all(lazyRoutes.map(route => route.loadComponent!()));
-    expect(loaded.length).toBe(12);
+    expect(loaded.length).toBe(14);
     loaded.forEach(component => expect(component).toBeTruthy());
   });
 });

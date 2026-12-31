@@ -1,0 +1,187 @@
+<section class="handovers-page">
+  <app-page-breadcrumb current="EOD Cash Handover"></app-page-breadcrumb>
+
+  <header class="handovers-header">
+    <div>
+      <h1 class="handovers-title">EOD Cash Handover</h1>
+      <p class="handovers-subtitle">Submit daily cash collections and verify agent handovers against expected totals.</p>
+    </div>
+
+    <div class="handovers-filters">
+      <mat-form-field appearance="outline" class="date-filter-field">
+        <mat-label>Filter by Date</mat-label>
+        <input matInput type="date" [value]="dateFilter()" (change)="onDateFilterChange($event)" />
+      </mat-form-field>
+      @if (dateFilter()) {
+        <button mat-button type="button" (click)="clearDateFilter()">Clear</button>
+      }
+      <button mat-stroked-button type="button" (click)="loadHandovers()" [disabled]="loading()">
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <div class="handover-chips" aria-label="Handover status summary">
+    <span class="status-pill status-pill--neutral">{{ handovers().length }} Total</span>
+    <span class="status-pill status-pill--warning">{{ pendingCount() }} Submitted</span>
+    <span class="status-pill status-pill--green">{{ verifiedCount() }} Verified</span>
+    <span class="status-pill status-pill--red">{{ discrepancyCount() }} Discrepancies</span>
+  </div>
+
+  <form class="submit-card" [formGroup]="submitForm" (ngSubmit)="submitHandover()" novalidate>
+    <h2 class="card-heading">Submit Daily Cash Handover</h2>
+
+    @if (submitError()) {
+      <div
+        class="feedback-banner"
+        [class.feedback-banner--conflict]="submitConflict()"
+        role="alert">
+        <mat-icon aria-hidden="true">{{ submitConflict() ? 'warning' : 'error' }}</mat-icon>
+        <span>
+          @if (submitConflict()) {
+            <strong>Already submitted (409):</strong>
+          }
+          {{ submitError() }}
+        </span>
+      </div>
+    }
+
+    <div class="submit-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Business Date</mat-label>
+        <input matInput type="date" formControlName="businessDate" />
+        @if (submitForm.controls.businessDate.hasError('required')) {
+          <mat-error>Business date is required</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Actual Cash Handed Over (₹)</mat-label>
+        <input matInput type="number" min="0" step="0.01" formControlName="actualCashHandedOver" />
+        @if (submitForm.controls.actualCashHandedOver.hasError('required')) {
+          <mat-error>Amount is required</mat-error>
+        } @else if (submitForm.controls.actualCashHandedOver.hasError('min')) {
+          <mat-error>Amount cannot be negative</mat-error>
+        }
+      </mat-form-field>
+
+      @if (isPlatformOrOwner()) {
+        <mat-form-field appearance="outline">
+          <mat-label>Branch</mat-label>
+          <mat-select formControlName="branchId">
+            @for (branch of branches(); track branch.branchId) {
+              <mat-option [value]="branch.branchId">{{ branch.branchName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>Remarks (Optional)</mat-label>
+        <input matInput formControlName="remarks" placeholder="Denomination or variance notes" maxlength="300" />
+      </mat-form-field>
+    </div>
+
+    <div class="submit-actions">
+      <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">
+        <mat-icon aria-hidden="true">payments</mat-icon>
+        {{ submitting() ? 'Submitting...' : 'Submit Handover' }}
+      </button>
+    </div>
+  </form>
+
+  @if (loading()) {
+    <div class="handovers-state">
+      <mat-spinner diameter="32"></mat-spinner>
+      <span>Loading cash handovers...</span>
+    </div>
+  } @else if (loadError()) {
+    <div class="feedback-banner" role="alert">
+      <span>{{ loadError() }}</span>
+      <button mat-button type="button" (click)="loadHandovers()">Retry</button>
+    </div>
+  } @else {
+    <div class="list-card">
+      <h2 class="card-heading">Handover History</h2>
+      @if (handovers().length === 0) {
+        <p class="empty-copy">No cash handovers recorded for the selected filter.</p>
+      } @else {
+        <div class="scroll-wrap">
+          <table class="handovers-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Collector</th>
+                <th>Branch</th>
+                <th class="num-col">Expected Cash</th>
+                <th class="num-col">Expected UPI</th>
+                <th class="num-col">Actual Cash</th>
+                <th class="num-col">Variance</th>
+                <th>Status</th>
+                <th>Remarks</th>
+                @if (canVerify()) {
+                  <th>Verify</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of handovers(); track item.cashHandoverId) {
+                <tr>
+                  <td>{{ item.businessDate }}</td>
+                  <td>{{ item.collectorName || item.collectorId }}</td>
+                  <td>{{ item.branchName || ('Branch #' + item.branchId) }}</td>
+                  <td class="num-col">{{ formatCurrency(item.expectedCash) }}</td>
+                  <td class="num-col">{{ formatCurrency(item.expectedUpi) }}</td>
+                  <td class="num-col">{{ formatCurrency(item.actualCashHandedOver) }}</td>
+                  <td class="num-col" [class.variance-negative]="item.varianceAmount < 0" [class.variance-positive]="item.varianceAmount > 0">
+                    {{ formatCurrency(item.varianceAmount) }}
+                  </td>
+                  <td>
+                    <span [class]="getStatusPillClass(item.status)">{{ item.status }}</span>
+                  </td>
+                  <td>{{ item.remarks || '—' }}</td>
+                  @if (canVerify()) {
+                    <td class="verify-cell">
+                      @if (selectedVerifyId() === item.cashHandoverId) {
+                        <div class="verify-inline">
+                          <mat-form-field appearance="outline" class="verify-remarks">
+                            <mat-label>Verification note</mat-label>
+                            <input matInput [formControl]="verifyRemarksControl" maxlength="300" />
+                          </mat-form-field>
+                          <button
+                            mat-flat-button
+                            color="primary"
+                            type="button"
+                            [disabled]="verifyingId() === item.cashHandoverId"
+                            (click)="verifyHandover(item, 'Verified')">
+                            Verify
+                          </button>
+                          <button
+                            mat-stroked-button
+                            color="warn"
+                            type="button"
+                            [disabled]="verifyingId() === item.cashHandoverId"
+                            (click)="verifyHandover(item, 'Discrepancy')">
+                            Discrepancy
+                          </button>
+                          <button mat-button type="button" (click)="cancelVerify()">Cancel</button>
+                        </div>
+                      } @else if (item.status === 'Submitted') {
+                        <button mat-stroked-button type="button" (click)="openVerifyControls(item.cashHandoverId)">
+                          Review
+                        </button>
+                      } @else {
+                        <span class="verified-meta">Reviewed</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</section>

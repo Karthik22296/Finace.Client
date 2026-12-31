@@ -22,6 +22,13 @@ export const routes: Routes = [
       { path: 'loans/:id', loadComponent: () => import('./pages/loans/loan-detail/loan-detail.component').then(m => m.LoanDetailComponent) },
       { path: 'loans', loadComponent: () => import('./pages/loans/loans-list/loans-list.component').then(m => m.LoansListComponent) },
       { path: 'collections/route', loadComponent: () => import('./pages/collections/collection-route/collection-route.component').then(m => m.CollectionRouteComponent) },
+      { path: 'collections/handovers', loadComponent: () => import('./pages/collections/cash-handovers/cash-handovers.component').then(m => m.CashHandoversComponent) },
+      {
+        path: 'routes',
+        loadComponent: () => import('./pages/routes/routes-management.component').then(m => m.RoutesManagementComponent),
+        canActivate: [RoleGuard],
+        data: { roles: MANAGE_COLLECTIONS_AND_REPORTS_ROLES }
+      },
       { 
         path: 'collections/verify', 
         loadComponent: () => import('./pages/collections/collection-verify/collection-verify.component').then(m => m.CollectionVerifyComponent),

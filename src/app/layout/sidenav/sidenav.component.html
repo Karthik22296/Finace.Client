@@ -39,6 +39,26 @@
         <span matListItemTitle class="nav-label">Collections</span>
       </a>
 
+      <a mat-list-item
+         routerLink="/collections/handovers"
+         routerLinkActive="nav-active"
+         class="nav-item"
+         (click)="onNavClick()">
+        <mat-icon matListItemIcon class="nav-icon" aria-hidden="true">payments</mat-icon>
+        <span matListItemTitle class="nav-label">Handovers</span>
+      </a>
+
+      @if (canManageCollectionsAndReports) {
+      <a mat-list-item
+         routerLink="/routes"
+         routerLinkActive="nav-active"
+         class="nav-item"
+         (click)="onNavClick()">
+        <mat-icon matListItemIcon class="nav-icon" aria-hidden="true">alt_route</mat-icon>
+        <span matListItemTitle class="nav-label">Routes</span>
+      </a>
+      }
+
       @if (canManageCollectionsAndReports) {
       <a mat-list-item
          routerLink="/collections/verify"

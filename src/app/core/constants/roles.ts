@@ -22,6 +22,13 @@ export const CONFIGURE_COMPANY_ROLES: readonly string[] = [
   STAFF_ROLES.LegacyAdmin,
 ];
 
+export const BRANCH_LEADERS_AND_ABOVE_ROLES: readonly string[] = [
+  STAFF_ROLES.SuperAdmin,
+  STAFF_ROLES.Owner,
+  STAFF_ROLES.Manager,
+  STAFF_ROLES.LegacyAdmin,
+];
+
 export const SUPER_ADMIN_ONLY_ROLES: readonly string[] = [
   STAFF_ROLES.SuperAdmin,
 ];
