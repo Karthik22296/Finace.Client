@@ -19,6 +19,17 @@ async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<void
   }
 }
 
+async function waitForRequest(http: HttpTestingController, url: string) {
+  let req = http.match(url)[0];
+  await waitFor(() => {
+    if (!req) {
+      req = http.match(url)[0];
+    }
+    return Boolean(req);
+  });
+  return req;
+}
+
 describe('CustomersListComponent', () => {
   let fixture: ComponentFixture<CustomersListComponent>;
   let component: CustomersListComponent;
@@ -112,7 +123,8 @@ describe('CustomersListComponent', () => {
     fixture.detectChanges();
 
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify(customers)]));
-    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([])]));
+    const loansReq = await waitForRequest(http, `${rootUrl}/api/loans`);
+    loansReq.flush(new Blob([JSON.stringify([])]));
     await waitFor(() => !component.isLoading());
     fixture.detectChanges();
   });
@@ -279,7 +291,8 @@ describe('CustomersListComponent', () => {
       { customerId: 11, fullName: 'Closed Loan', idProofNumber: 'ID-2', isActive: true, loans: [{ isClosed: true }] },
       { customerId: 12, fullName: 'Numeric Overdue', idProofNumber: 'ID-3', isActive: true, loans: [{ isClosed: false, status: 2 }] }
     ])]));
-    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([])]));
+    const loansReq = await waitForRequest(http, `${rootUrl}/api/loans`);
+    loansReq.flush(new Blob([JSON.stringify([])]));
     await new Promise(resolve => setTimeout(resolve, 20));
 
     const statuses = component.allRows().map(r => r.loanStatusLabel);
@@ -304,7 +317,8 @@ describe('CustomersListComponent', () => {
     http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
       { customerId: 101, fullName: 'Joined User', idProofNumber: 'ID-101', isActive: true, createdAt: '2026-12-29T00:00:00Z' }
     ])]));
-    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob([JSON.stringify([
+    const loansReq = await waitForRequest(http, `${rootUrl}/api/loans`);
+    loansReq.flush(new Blob([JSON.stringify([
       { loanId: 1, customerId: 101, isClosed: false, balanceAmount: 4500, status: 'Green' },
       { loanId: 2, customerId: 101, isClosed: false, balanceAmount: 1500, status: 'Green' }
     ])]));
@@ -313,5 +327,69 @@ describe('CustomersListComponent', () => {
     expect(component.allRows()[0].loanStatusLabel).toBe('Active');
     expect(component.allRows()[0].outstanding).toBe(6000);
     expect(component.withLoansCount()).toBe(1);
+  });
+
+  it('uses pre-aggregated loan summary fields without calling /api/loans', async () => {
+    component.loadCustomers();
+    http.expectOne(`${rootUrl}/api/customers`).flush(new Blob([JSON.stringify([
+      {
+        customerId: 201,
+        fullName: 'Active Summary',
+        idProofNumber: 'ID-201',
+        isActive: true,
+        activeLoanCount: 2,
+        outstandingBalance: 12500,
+        loanStatus: 'Active'
+      },
+      {
+        customerId: 202,
+        fullName: 'Overdue Summary',
+        idProofNumber: 'ID-202',
+        isActive: true,
+        activeLoanCount: 1,
+        outstandingBalance: 8000,
+        loanStatus: 'Overdue'
+      },
+      {
+        customerId: 203,
+        fullName: 'Closed Summary',
+        idProofNumber: 'ID-203',
+        isActive: true,
+        activeLoanCount: 0,
+        outstandingBalance: 0,
+        loanStatus: 'Closed'
+      },
+      {
+        customerId: 204,
+        fullName: 'No Loan Summary',
+        idProofNumber: 'ID-204',
+        isActive: true,
+        activeLoanCount: 0,
+        outstandingBalance: 0,
+        loanStatus: 'No Loan'
+      }
+    ])]));
+
+    await waitFor(() => component.allRows().length === 4 && component.allRows()[0].customerId === 201);
+    http.expectNone(`${rootUrl}/api/loans`);
+
+    const byId = new Map(component.allRows().map(row => [row.customerId, row]));
+    expect(byId.get(201)?.loanStatusLabel).toBe('Active');
+    expect(byId.get(201)?.loanStatusTone).toBe('active');
+    expect(byId.get(201)?.outstanding).toBe(12500);
+
+    expect(byId.get(202)?.loanStatusLabel).toBe('Overdue');
+    expect(byId.get(202)?.loanStatusTone).toBe('overdue');
+    expect(byId.get(202)?.outstanding).toBe(8000);
+
+    expect(byId.get(203)?.loanStatusLabel).toBe('Closed');
+    expect(byId.get(203)?.loanStatusTone).toBe('closed');
+    expect(byId.get(203)?.outstanding).toBe(0);
+
+    expect(byId.get(204)?.loanStatusLabel).toBe('No Loan');
+    expect(byId.get(204)?.loanStatusTone).toBe('neutral');
+    expect(byId.get(204)?.outstanding).toBe(0);
+
+    expect(component.withLoansCount()).toBe(2);
   });
 });
