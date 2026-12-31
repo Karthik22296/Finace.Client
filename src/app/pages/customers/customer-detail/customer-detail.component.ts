@@ -1,4 +1,4 @@
-import { Component, OnInit, effect, inject, input, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { Component, OnInit, effect, inject, input, untracked, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { customerGetById } from '../../../../api/fn/customer/customer-get-by-id';
 import { loanGetAll } from '../../../../api/fn/loan/loan-get-all';
 import { ledgerGetByCustomer } from '../../../../api/fn/ledger/ledger-get-by-customer';
@@ -85,21 +86,44 @@ export class CustomerDetailComponent implements OnInit {
   isLedgerLoading = false;
   error: string | null = null;
 
+  private loadSeq = 0;
+  private isDestroyed = false;
+  private customerSub?: Subscription;
+  private loansSub?: Subscription;
+  private docsSub?: Subscription;
+
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.isDestroyed = true;
+      this.cancelPendingLoads();
+    });
+
     effect(() => {
       if (!this.inDrawer()) return;
       const id = this.entityId();
-      if (id && Number.isInteger(id) && id > 0) {
-        this.resetAndLoad(id);
-      } else {
-        this.customer = null;
-        this.customerLoans = [];
-        this.documents = [];
-        this.error = 'Invalid customer ID';
-        this.isLoading = false;
-        this.cdr.markForCheck();
-      }
+      untracked(() => {
+        if (id && Number.isInteger(id) && id > 0) {
+          this.resetAndLoad(id);
+        } else {
+          this.cancelPendingLoads();
+          this.customer = null;
+          this.customerLoans = [];
+          this.documents = [];
+          this.error = 'Invalid customer ID';
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        }
+      });
     });
+  }
+
+  private cancelPendingLoads(): void {
+    this.customerSub?.unsubscribe();
+    this.loansSub?.unsubscribe();
+    this.docsSub?.unsubscribe();
+    this.customerSub = undefined;
+    this.loansSub = undefined;
+    this.docsSub = undefined;
   }
 
   ngOnInit(): void {
@@ -134,40 +158,49 @@ export class CustomerDetailComponent implements OnInit {
   loadCustomer(): void {
     if (!this.customerId) return;
 
+    this.cancelPendingLoads();
+    const seq = ++this.loadSeq;
     this.isLoading = true;
     this.error = null;
-    customerGetById(this.http, this.config.rootUrl, { id: this.customerId })
+    this.customerSub = customerGetById(this.http, this.config.rootUrl, { id: this.customerId })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async (response) => {
-          this.customer = await parseBlobJson<Customer | null>(response.body, null);
+          const parsed = await parseBlobJson<Customer | null>(response.body, null);
+          if (this.isDestroyed || seq !== this.loadSeq) return;
+          this.customer = parsed;
           this.error = this.customer ? null : 'Failed to load customer details.';
           this.isLoading = false;
           this.cdr.markForCheck();
         },
         error: () => {
+          if (this.isDestroyed || seq !== this.loadSeq) return;
           this.error = 'Could not find the requested customer.';
           this.isLoading = false;
           this.cdr.markForCheck();
         }
       });
 
-    this.loadDocuments();
-    this.loadLoans();
+    this.loadDocuments(seq);
+    this.loadLoans(seq);
   }
 
-  loadLoans(): void {
+  loadLoans(seq = this.loadSeq): void {
     if (!this.customerId) return;
+    this.loansSub?.unsubscribe();
     this.isLoadingLoans = true;
-    loanGetAll(this.http, this.config.rootUrl, { customerId: this.customerId })
+    this.loansSub = loanGetAll(this.http, this.config.rootUrl, { customerId: this.customerId })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async response => {
-          this.customerLoans = await parseBlobJson<LoanCardView[]>(response.body, []);
+          const parsed = await parseBlobJson<LoanCardView[]>(response.body, []);
+          if (this.isDestroyed || seq !== this.loadSeq) return;
+          this.customerLoans = Array.isArray(parsed) ? parsed : [];
           this.isLoadingLoans = false;
           this.cdr.markForCheck();
         },
         error: () => {
+          if (this.isDestroyed || seq !== this.loadSeq) return;
           this.customerLoans = [];
           this.isLoadingLoans = false;
           this.snackBar.open('Unable to load this customer’s loan history.', 'Close', { duration: 3000 });
@@ -176,18 +209,21 @@ export class CustomerDetailComponent implements OnInit {
       });
   }
 
-  loadDocuments(): void {
+  loadDocuments(seq = this.loadSeq): void {
     if (!this.customerId) return;
+    this.docsSub?.unsubscribe();
     this.isLoadingDocuments = true;
-    this.documentService.getDocuments(this.customerId)
+    this.docsSub = this.documentService.getDocuments(this.customerId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (docs) => {
-          this.documents = docs;
+          if (this.isDestroyed || seq !== this.loadSeq) return;
+          this.documents = Array.isArray(docs) ? docs : [];
           this.isLoadingDocuments = false;
           this.cdr.markForCheck();
         },
         error: () => {
+          if (this.isDestroyed || seq !== this.loadSeq) return;
           this.isLoadingDocuments = false;
           this.snackBar.open('Unable to load customer documents.', 'Close', { duration: 3000 });
           this.cdr.markForCheck();
