@@ -159,6 +159,7 @@ export class HeaderComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.brandingService.loadFromServer();
     this.loadNotifications();
     this.loadUserProfile();
 
