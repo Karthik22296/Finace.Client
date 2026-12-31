@@ -84,6 +84,11 @@
         <div class="kpi-value tabular-nums">{{ isLoading() || hasDashboardError() ? '—' : formatCurrency(totals().givenAmount) }}</div>
         @if (!isLoading() && !hasDashboardError()) {
           <div class="kpi-meta tabular-nums">{{ totals().loansGivenCount | number }} loan{{ totals().loansGivenCount === 1 ? '' : 's' }} issued</div>
+          @if (totals().disbursedDelta !== undefined && totals().disbursedDelta !== null && deltaPeriodLabel()) {
+            <div class="kpi-meta tabular-nums" [class.val-pos]="(totals().disbursedDelta ?? 0) > 0" [class.val-neg]="(totals().disbursedDelta ?? 0) < 0">
+              {{ formatSignedCurrency(totals().disbursedDelta) }} {{ deltaPeriodLabel() }}
+            </div>
+          }
         }
       </mat-card-content>
     </mat-card>
@@ -97,6 +102,16 @@
           <div class="kpi-meta tabular-nums">
             {{ totals().collectionPct }}% of {{ formatCurrency(totals().expectedDue) }} expected
           </div>
+          @if (totals().collectedDelta !== undefined && totals().collectedDelta !== null && deltaPeriodLabel()) {
+            <div class="kpi-meta tabular-nums" [class.val-pos]="(totals().collectedDelta ?? 0) > 0" [class.val-neg]="(totals().collectedDelta ?? 0) < 0">
+              {{ formatSignedCurrency(totals().collectedDelta) }} {{ deltaPeriodLabel() }}
+            </div>
+          }
+          @if ((totals().approvedCollectedAmount > 0 || totals().pendingCollectedAmount > 0)) {
+            <div class="kpi-meta tabular-nums">
+              {{ formatCurrency(totals().approvedCollectedAmount) }} approved · {{ formatCurrency(totals().pendingCollectedAmount) }} pending
+            </div>
+          }
         }
       </mat-card-content>
     </mat-card>
@@ -183,6 +198,9 @@
                     <mat-icon class="expand-icon" aria-hidden="true">{{ expandedBranchId() === b.branchId ? 'expand_more' : 'chevron_right' }}</mat-icon>
                     <span>{{ b.branchName }}</span>
                     <span class="branch-sub tabular-nums">{{ b.activeLoansCount }} active</span>
+                    @if (b.eodHandoverStatus && b.eodHandoverStatus !== 'None') {
+                      <span [class]="handoverPillClass(b.eodHandoverStatus)">EOD: {{ b.eodHandoverStatus }}</span>
+                    }
                   </td>
                   <td class="num tabular-nums">{{ b.loansGivenCount }}</td>
                   <td class="num tabular-nums">{{ formatCurrency(b.givenAmount) }}</td>

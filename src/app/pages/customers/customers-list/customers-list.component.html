@@ -6,6 +6,9 @@
         <span class="toolbar-meta-chip">Total <strong class="tabular-nums">{{ isLoading() ? '—' : (totalCount() | number) }}</strong></span>
         <span class="toolbar-meta-chip">Active <strong class="tabular-nums">{{ isLoading() ? '—' : (activeCount() | number) }}</strong></span>
         <span class="toolbar-meta-chip">With Loans <strong class="tabular-nums">{{ isLoading() ? '—' : (withLoansCount() | number) }}</strong></span>
+        @if (branchIdFilter() !== null) {
+          <button mat-stroked-button type="button" (click)="clearBranchFilter()">Clear branch filter</button>
+        }
       </div>
       <button mat-icon-button type="button" (click)="loadCustomers()" aria-label="Refresh customers" title="Refresh list">
         <mat-icon>refresh</mat-icon>

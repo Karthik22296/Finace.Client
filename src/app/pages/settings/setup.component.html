@@ -311,6 +311,11 @@
         </mat-tab>
 
         @if (isSuperAdmin()) {
+          <mat-tab label="Add-Ons / Services">
+            <ng-template matTabContent>
+              <app-services-settings></app-services-settings>
+            </ng-template>
+          </mat-tab>
           <mat-tab label="License">
             <ng-template matTabContent>
               <app-license-settings></app-license-settings>

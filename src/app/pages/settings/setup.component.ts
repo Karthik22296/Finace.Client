@@ -32,6 +32,7 @@ import { HolidaysSettingsComponent } from './holidays-settings/holidays-settings
 import { BranchesSettingsComponent } from './branches-settings/branches-settings.component';
 import { UsersSettingsComponent } from './users-settings/users-settings.component';
 import { BrandingSettingsComponent } from './branding-settings/branding-settings.component';
+import { ServicesSettingsComponent } from './services-settings/services-settings.component';
 
 const FIELD_LABELS: Record<string, string> = {
   companyName: 'Company Name',
@@ -78,7 +79,8 @@ const FIELD_LABELS: Record<string, string> = {
     HolidaysSettingsComponent,
     BranchesSettingsComponent,
     UsersSettingsComponent,
-    BrandingSettingsComponent
+    BrandingSettingsComponent,
+    ServicesSettingsComponent
   ],
   templateUrl: './setup.component.html',
   styleUrl: './setup.component.css',

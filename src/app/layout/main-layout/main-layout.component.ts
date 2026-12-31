@@ -11,6 +11,7 @@ import { FooterComponent } from '../footer/footer.component';
 import { EntityDrawerComponent } from '../../shared/components/entity-drawer/entity-drawer.component';
 import { CompanyConfigService } from '../../core/services/company-config.service';
 import { EntityDrawerService } from '../../core/services/entity-drawer.service';
+import { FeatureFlagsService } from '../../core/services/feature-flags.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -28,6 +29,7 @@ import { EntityDrawerService } from '../../core/services/entity-drawer.service';
 })
 export class MainLayoutComponent implements OnInit {
   private readonly companyConfig = inject(CompanyConfigService);
+  private readonly featureFlags = inject(FeatureFlagsService);
   private readonly titleService = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breakpointObserver = inject(BreakpointObserver);
@@ -57,6 +59,11 @@ export class MainLayoutComponent implements OnInit {
           // Silently ignore config load failures; default shell branding remains active.
         }
       });
+
+    this.featureFlags
+      .loadFlags()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   onNavToggle(open: boolean): void {
