@@ -56,6 +56,7 @@ describe('HeaderComponent', () => {
 
   function initialize(): void {
     component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/config/branding`).flush({});
     http.expectOne(`${rootUrl}/api/users/profile`).flush({
       id: 4,
       fullName: 'Profile User',
@@ -193,6 +194,7 @@ describe('HeaderComponent', () => {
 
   it('debounces global search and skips queries shorter than two characters', fakeAsync(() => {
     component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/config/branding`).flush({});
     http.expectOne(`${rootUrl}/api/users/profile`).flush(null);
     http.expectOne(`${rootUrl}/api/notifications`).flush([]);
 
@@ -294,6 +296,7 @@ describe('HeaderComponent', () => {
 
   it('clears searching state after a global-search network error', fakeAsync(() => {
     component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/config/branding`).flush({});
     http.expectOne(`${rootUrl}/api/users/profile`).flush(null);
     http.expectOne(`${rootUrl}/api/notifications`).flush([]);
 
@@ -310,6 +313,7 @@ describe('HeaderComponent', () => {
 
   it('handles a missing search response body and keeps the results empty', fakeAsync(() => {
     component.ngOnInit();
+    http.expectOne(`${rootUrl}/api/config/branding`).flush({});
     http.expectOne(`${rootUrl}/api/users/profile`).flush(null);
     http.expectOne(`${rootUrl}/api/notifications`).flush([]);
 
