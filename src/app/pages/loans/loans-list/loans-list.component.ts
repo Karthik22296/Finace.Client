@@ -9,7 +9,7 @@ import {
   viewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -18,6 +18,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
@@ -36,6 +37,17 @@ type LoanApiRecord = Loan & {
   tenureDays?: number | null;
   status?: string | number | null;
 };
+
+interface PagedLoansResponse {
+  items: LoanApiRecord[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+const LOANS_PAGE_SIZE = 100;
+const LOANS_LOAD_MORE_THRESHOLD = 25;
 
 export type LoanSortKey =
   | 'loanNumber'
@@ -187,9 +199,22 @@ export class LoansListComponent implements OnInit {
   readonly customerIdFilter = signal<number | null>(null);
 
   readonly isLoading = signal(true);
+  readonly isLoadingMore = signal(false);
   readonly hasError = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly allRows = signal<LoanRowVM[]>([]);
+  readonly totalServerCount = signal<number | null>(null);
+  readonly currentPage = signal(0);
+  readonly hasMore = signal(false);
+  readonly usingPagedEndpoint = signal(false);
+
+  private activeLoadSub: Subscription | null = null;
+  private viewportScrollSub: Subscription | null = null;
+
+  readonly totalCount = computed(() => {
+    const serverTotal = this.totalServerCount();
+    return this.usingPagedEndpoint() && serverTotal !== null ? serverTotal : this.allRows().length;
+  });
 
   readonly statusOptions: readonly string[] = ['Any', 'Green', 'Yellow', 'Red', 'Active', 'Closed'];
   readonly loanNumberFilter = signal('');
@@ -256,6 +281,10 @@ export class LoansListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      this.activeLoadSub?.unsubscribe();
+      this.viewportScrollSub?.unsubscribe();
+    });
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(params => {
@@ -269,17 +298,127 @@ export class LoansListComponent implements OnInit {
       });
   }
 
+  onViewportScroll(index: number): void {
+    if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
+      return;
+    }
+    if (this.hasActiveFilters()) {
+      return;
+    }
+    if (index + LOANS_LOAD_MORE_THRESHOLD >= this.allRows().length) {
+      this.loadNextPage();
+    }
+  }
+
   loadLoans(): void {
+    this.activeLoadSub?.unsubscribe();
     this.isLoading.set(true);
+    this.isLoadingMore.set(false);
     this.hasError.set(false);
     this.errorMessage.set(null);
+    this.currentPage.set(0);
+    this.hasMore.set(false);
+    this.totalServerCount.set(null);
+    this.usingPagedEndpoint.set(false);
 
     const customerId = this.customerIdFilter();
-    loanGetAll(this.http, this.config.rootUrl, customerId ? { customerId } : undefined)
+    let params = new HttpParams()
+      .set('page', '1')
+      .set('pageSize', String(LOANS_PAGE_SIZE));
+    if (customerId) {
+      params = params.set('customerId', String(customerId));
+    }
+
+    this.activeLoadSub = this.http
+      .get<PagedLoansResponse>(`${this.config.rootUrl}/api/loans/paged`, { params })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: response => {
+          const items = Array.isArray(response?.items) ? response.items : [];
+          this.usingPagedEndpoint.set(true);
+          this.totalServerCount.set(typeof response?.totalCount === 'number' ? response.totalCount : items.length);
+          this.currentPage.set(typeof response?.page === 'number' ? response.page : 1);
+          this.hasMore.set(Boolean(response?.hasMore));
+          this.allRows.set(items.map(loan => this.toRowVM(loan)));
+          this.isLoading.set(false);
+          this.resetScroll();
+          this.bindViewportScroll();
+        },
+        error: (err: unknown) => {
+          if (err instanceof HttpErrorResponse && err.status === 404) {
+            this.loadAllLoansFallback(customerId);
+            return;
+          }
+          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
+          this.isLoading.set(false);
+          this.hasError.set(true);
+          this.errorMessage.set(
+            typeof serverMessage === 'string' && serverMessage
+              ? serverMessage
+              : 'Failed to load loan records. Please verify your connection.'
+          );
+        }
+      });
+  }
+
+  loadNextPage(): void {
+    if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
+      return;
+    }
+
+    const nextPage = this.currentPage() + 1;
+    this.isLoadingMore.set(true);
+    const customerId = this.customerIdFilter();
+    let params = new HttpParams()
+      .set('page', String(nextPage))
+      .set('pageSize', String(LOANS_PAGE_SIZE));
+    if (customerId) {
+      params = params.set('customerId', String(customerId));
+    }
+
+    this.http
+      .get<PagedLoansResponse>(`${this.config.rootUrl}/api/loans/paged`, { params })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: response => {
+          const items = Array.isArray(response?.items) ? response.items : [];
+          const existingIds = new Set(this.allRows().map(row => row.loanId));
+          const appended = items
+            .map(loan => this.toRowVM(loan))
+            .filter(row => row.loanId === 0 || !existingIds.has(row.loanId));
+
+          this.allRows.update(rows => [...rows, ...appended]);
+          this.currentPage.set(typeof response?.page === 'number' ? response.page : nextPage);
+          if (typeof response?.totalCount === 'number') {
+            this.totalServerCount.set(response.totalCount);
+          }
+          this.hasMore.set(Boolean(response?.hasMore));
+          this.isLoadingMore.set(false);
+        },
+        error: () => {
+          this.isLoadingMore.set(false);
+        }
+      });
+  }
+
+  private bindViewportScroll(): void {
+    const vp = this.viewport();
+    if (!vp) return;
+    this.viewportScrollSub?.unsubscribe();
+    this.viewportScrollSub = vp.scrolledIndexChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(index => this.onViewportScroll(index));
+  }
+
+  private loadAllLoansFallback(customerId: number | null): void {
+    this.activeLoadSub = loanGetAll(this.http, this.config.rootUrl, customerId ? { customerId } : undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async response => {
           const loans = await parseBlobJson<LoanApiRecord[]>(response.body, []);
+          this.usingPagedEndpoint.set(false);
+          this.totalServerCount.set(loans.length);
+          this.hasMore.set(false);
           this.allRows.set(loans.map(loan => this.toRowVM(loan)));
           this.isLoading.set(false);
           this.resetScroll();
