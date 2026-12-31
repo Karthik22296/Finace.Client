@@ -9,7 +9,7 @@ import {
   viewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -31,13 +31,7 @@ import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
-import {
-  PagedListResponse,
-  appendUniqueRows,
-  buildPagedParams,
-  extractErrorMessage,
-  normalizePagedResponse
-} from '../../../shared/utils/paged-list.util';
+import { PagedListState } from '../../../shared/utils/paged-list.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
@@ -245,17 +239,32 @@ export class CustomersListComponent implements OnInit {
 
   readonly viewport = viewChild(CdkVirtualScrollViewport);
 
-  readonly isLoading = signal(true);
-  readonly isLoadingMore = signal(false);
-  readonly hasError = signal(false);
-  readonly errorMessage = signal<string | null>(null);
-  readonly allRows = signal<CustomerRowVM[]>([]);
-  readonly totalServerCount = signal<number | null>(null);
-  readonly currentPage = signal(0);
-  readonly hasMore = signal(false);
-  readonly usingPagedEndpoint = signal(false);
+  readonly paged = new PagedListState<CustomerWithLoanSummary, CustomerRowVM>({
+    http: this.http,
+    destroyRef: this.destroyRef,
+    url: () => `${this.config.rootUrl}/api/customers/paged`,
+    pageSize: CUSTOMERS_PAGE_SIZE,
+    threshold: LOAD_MORE_THRESHOLD,
+    fallbackError: 'Failed to load customers from server. Please verify your connection.',
+    mapItem: customer => this.toRowVM(customer),
+    getId: row => row.customerId,
+    isFilterActive: () => this.hasActiveFilters(),
+    onResetScroll: () => this.resetScroll(),
+    onBindScroll: () => this.bindViewportScroll(),
+    onNotFound: () => this.loadAllCustomersFallback()
+  });
 
-  private activeLoadSub: Subscription | null = null;
+  readonly isLoading = this.paged.isLoading;
+  readonly isLoadingMore = this.paged.isLoadingMore;
+  readonly hasError = this.paged.hasError;
+  readonly errorMessage = this.paged.errorMessage;
+  readonly allRows = this.paged.rows;
+  readonly totalServerCount = this.paged.totalServerCount;
+  readonly currentPage = this.paged.currentPage;
+  readonly hasMore = this.paged.hasMore;
+  readonly usingPagedEndpoint = this.paged.usingPagedEndpoint;
+
+  private fallbackSub: Subscription | null = null;
   private viewportScrollSub: Subscription | null = null;
 
   readonly idFilter = signal('');
@@ -352,91 +361,24 @@ export class CustomersListComponent implements OnInit {
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => {
-      this.activeLoadSub?.unsubscribe();
+      this.paged.cancel();
+      this.fallbackSub?.unsubscribe();
       this.viewportScrollSub?.unsubscribe();
     });
     this.loadCustomers();
   }
 
   onViewportScroll(index: number): void {
-    if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
-      return;
-    }
-    if (this.hasActiveFilters()) {
-      return;
-    }
-    if (index + LOAD_MORE_THRESHOLD >= this.allRows().length) {
-      this.loadNextPage();
-    }
+    this.paged.handleScroll(index);
   }
 
   loadCustomers(): void {
-    this.activeLoadSub?.unsubscribe();
-    this.isLoading.set(true);
-    this.isLoadingMore.set(false);
-    this.hasError.set(false);
-    this.errorMessage.set(null);
-    this.currentPage.set(0);
-    this.hasMore.set(false);
-    this.totalServerCount.set(null);
-    this.usingPagedEndpoint.set(false);
-
-    const params = buildPagedParams(1, CUSTOMERS_PAGE_SIZE);
-
-    this.activeLoadSub = this.http
-      .get<PagedListResponse<CustomerWithLoanSummary>>(`${this.config.rootUrl}/api/customers/paged`, { params })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: response => {
-          const slice = normalizePagedResponse(response, 1, customer => this.toRowVM(customer));
-          this.usingPagedEndpoint.set(true);
-          this.totalServerCount.set(slice.totalCount ?? slice.rows.length);
-          this.currentPage.set(slice.page);
-          this.hasMore.set(slice.hasMore);
-          this.allRows.set(slice.rows);
-          this.isLoading.set(false);
-          this.resetScroll();
-          this.bindViewportScroll();
-        },
-        error: (err: unknown) => {
-          if (err instanceof HttpErrorResponse && err.status === 404) {
-            this.loadAllCustomersFallback();
-            return;
-          }
-          this.isLoading.set(false);
-          this.hasError.set(true);
-          this.errorMessage.set(
-            extractErrorMessage(err, 'Failed to load customers from server. Please verify your connection.')
-          );
-        }
-      });
+    this.fallbackSub?.unsubscribe();
+    this.paged.loadFirstPage();
   }
 
   loadNextPage(): void {
-    if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
-      return;
-    }
-
-    const nextPage = this.currentPage() + 1;
-    this.isLoadingMore.set(true);
-    const params = buildPagedParams(nextPage, CUSTOMERS_PAGE_SIZE);
-
-    this.http
-      .get<PagedListResponse<CustomerWithLoanSummary>>(`${this.config.rootUrl}/api/customers/paged`, { params })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: response => {
-          const slice = normalizePagedResponse(response, nextPage, customer => this.toRowVM(customer));
-          this.allRows.update(rows => appendUniqueRows(rows, slice.rows, r => r.customerId));
-          this.currentPage.set(slice.page);
-          if (slice.totalCount !== null) this.totalServerCount.set(slice.totalCount);
-          this.hasMore.set(slice.hasMore);
-          this.isLoadingMore.set(false);
-        },
-        error: () => {
-          this.isLoadingMore.set(false);
-        }
-      });
+    this.paged.loadNextPage();
   }
 
   private bindViewportScroll(): void {
@@ -449,7 +391,7 @@ export class CustomersListComponent implements OnInit {
   }
 
   private loadAllCustomersFallback(): void {
-    this.activeLoadSub = customerGetAll(this.http, this.config.rootUrl)
+    this.fallbackSub = customerGetAll(this.http, this.config.rootUrl)
       .pipe(
         switchMap(customersResponse => from(parseBlobJson<CustomerWithLoanSummary[]>(customersResponse.body, []))),
         switchMap(customers => {
@@ -470,24 +412,8 @@ export class CustomersListComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: enrichedCustomers => {
-          this.usingPagedEndpoint.set(false);
-          this.totalServerCount.set(enrichedCustomers.length);
-          this.hasMore.set(false);
-          this.allRows.set(enrichedCustomers.map(customer => this.toRowVM(customer)));
-          this.isLoading.set(false);
-          this.resetScroll();
-        },
-        error: (err: unknown) => {
-          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
-          this.isLoading.set(false);
-          this.hasError.set(true);
-          this.errorMessage.set(
-            typeof serverMessage === 'string' && serverMessage
-              ? serverMessage
-              : 'Failed to load customers from server. Please verify your connection.'
-          );
-        }
+        next: enrichedCustomers => this.paged.applyFallbackRows(enrichedCustomers.map(customer => this.toRowVM(customer))),
+        error: (err: unknown) => this.paged.applyError(err)
       });
   }
 

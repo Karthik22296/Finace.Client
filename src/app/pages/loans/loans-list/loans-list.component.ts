@@ -9,7 +9,7 @@ import {
   viewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -28,13 +28,7 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
 import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
-import {
-  PagedListResponse,
-  appendUniqueRows,
-  buildPagedParams,
-  extractErrorMessage,
-  normalizePagedResponse
-} from '../../../shared/utils/paged-list.util';
+import { PagedListState } from '../../../shared/utils/paged-list.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
@@ -197,17 +191,33 @@ export class LoansListComponent implements OnInit {
   private customerIdFilterValue: number | null | undefined = undefined;
   readonly customerIdFilter = signal<number | null>(null);
 
-  readonly isLoading = signal(true);
-  readonly isLoadingMore = signal(false);
-  readonly hasError = signal(false);
-  readonly errorMessage = signal<string | null>(null);
-  readonly allRows = signal<LoanRowVM[]>([]);
-  readonly totalServerCount = signal<number | null>(null);
-  readonly currentPage = signal(0);
-  readonly hasMore = signal(false);
-  readonly usingPagedEndpoint = signal(false);
+  readonly paged = new PagedListState<LoanApiRecord, LoanRowVM>({
+    http: this.http,
+    destroyRef: this.destroyRef,
+    url: () => `${this.config.rootUrl}/api/loans/paged`,
+    pageSize: LOANS_PAGE_SIZE,
+    threshold: LOANS_LOAD_MORE_THRESHOLD,
+    fallbackError: 'Failed to load loan records. Please verify your connection.',
+    mapItem: loan => this.toRowVM(loan),
+    getId: row => row.loanId,
+    extraParams: () => ({ customerId: this.customerIdFilter() }),
+    isFilterActive: () => this.hasActiveFilters(),
+    onResetScroll: () => this.resetScroll(),
+    onBindScroll: () => this.bindViewportScroll(),
+    onNotFound: () => this.loadAllLoansFallback(this.customerIdFilter())
+  });
 
-  private activeLoadSub: Subscription | null = null;
+  readonly isLoading = this.paged.isLoading;
+  readonly isLoadingMore = this.paged.isLoadingMore;
+  readonly hasError = this.paged.hasError;
+  readonly errorMessage = this.paged.errorMessage;
+  readonly allRows = this.paged.rows;
+  readonly totalServerCount = this.paged.totalServerCount;
+  readonly currentPage = this.paged.currentPage;
+  readonly hasMore = this.paged.hasMore;
+  readonly usingPagedEndpoint = this.paged.usingPagedEndpoint;
+
+  private fallbackSub: Subscription | null = null;
   private viewportScrollSub: Subscription | null = null;
 
   readonly totalCount = computed(() => {
@@ -281,7 +291,8 @@ export class LoansListComponent implements OnInit {
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => {
-      this.activeLoadSub?.unsubscribe();
+      this.paged.cancel();
+      this.fallbackSub?.unsubscribe();
       this.viewportScrollSub?.unsubscribe();
     });
     this.route.queryParamMap
@@ -298,85 +309,16 @@ export class LoansListComponent implements OnInit {
   }
 
   onViewportScroll(index: number): void {
-    if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
-      return;
-    }
-    if (this.hasActiveFilters()) {
-      return;
-    }
-    if (index + LOANS_LOAD_MORE_THRESHOLD >= this.allRows().length) {
-      this.loadNextPage();
-    }
+    this.paged.handleScroll(index);
   }
 
   loadLoans(): void {
-    this.activeLoadSub?.unsubscribe();
-    this.isLoading.set(true);
-    this.isLoadingMore.set(false);
-    this.hasError.set(false);
-    this.errorMessage.set(null);
-    this.currentPage.set(0);
-    this.hasMore.set(false);
-    this.totalServerCount.set(null);
-    this.usingPagedEndpoint.set(false);
-
-    const customerId = this.customerIdFilter();
-    const params = buildPagedParams(1, LOANS_PAGE_SIZE, { customerId });
-
-    this.activeLoadSub = this.http
-      .get<PagedListResponse<LoanApiRecord>>(`${this.config.rootUrl}/api/loans/paged`, { params })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: response => {
-          const slice = normalizePagedResponse(response, 1, loan => this.toRowVM(loan));
-          this.usingPagedEndpoint.set(true);
-          this.totalServerCount.set(slice.totalCount ?? slice.rows.length);
-          this.currentPage.set(slice.page);
-          this.hasMore.set(slice.hasMore);
-          this.allRows.set(slice.rows);
-          this.isLoading.set(false);
-          this.resetScroll();
-          this.bindViewportScroll();
-        },
-        error: (err: unknown) => {
-          if (err instanceof HttpErrorResponse && err.status === 404) {
-            this.loadAllLoansFallback(customerId);
-            return;
-          }
-          this.isLoading.set(false);
-          this.hasError.set(true);
-          this.errorMessage.set(
-            extractErrorMessage(err, 'Failed to load loan records. Please verify your connection.')
-          );
-        }
-      });
+    this.fallbackSub?.unsubscribe();
+    this.paged.loadFirstPage();
   }
 
   loadNextPage(): void {
-    if (!this.usingPagedEndpoint() || !this.hasMore() || this.isLoadingMore() || this.isLoading()) {
-      return;
-    }
-
-    const nextPage = this.currentPage() + 1;
-    this.isLoadingMore.set(true);
-    const params = buildPagedParams(nextPage, LOANS_PAGE_SIZE, { customerId: this.customerIdFilter() });
-
-    this.http
-      .get<PagedListResponse<LoanApiRecord>>(`${this.config.rootUrl}/api/loans/paged`, { params })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: response => {
-          const slice = normalizePagedResponse(response, nextPage, loan => this.toRowVM(loan));
-          this.allRows.update(rows => appendUniqueRows(rows, slice.rows, r => r.loanId));
-          this.currentPage.set(slice.page);
-          if (slice.totalCount !== null) this.totalServerCount.set(slice.totalCount);
-          this.hasMore.set(slice.hasMore);
-          this.isLoadingMore.set(false);
-        },
-        error: () => {
-          this.isLoadingMore.set(false);
-        }
-      });
+    this.paged.loadNextPage();
   }
 
   private bindViewportScroll(): void {
@@ -389,28 +331,14 @@ export class LoansListComponent implements OnInit {
   }
 
   private loadAllLoansFallback(customerId: number | null): void {
-    this.activeLoadSub = loanGetAll(this.http, this.config.rootUrl, customerId ? { customerId } : undefined)
+    this.fallbackSub = loanGetAll(this.http, this.config.rootUrl, customerId ? { customerId } : undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async response => {
           const loans = await parseBlobJson<LoanApiRecord[]>(response.body, []);
-          this.usingPagedEndpoint.set(false);
-          this.totalServerCount.set(loans.length);
-          this.hasMore.set(false);
-          this.allRows.set(loans.map(loan => this.toRowVM(loan)));
-          this.isLoading.set(false);
-          this.resetScroll();
+          this.paged.applyFallbackRows(loans.map(loan => this.toRowVM(loan)));
         },
-        error: (err: unknown) => {
-          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
-          this.isLoading.set(false);
-          this.hasError.set(true);
-          this.errorMessage.set(
-            typeof serverMessage === 'string' && serverMessage
-              ? serverMessage
-              : 'Failed to load loan records. Please verify your connection.'
-          );
-        }
+        error: (err: unknown) => this.paged.applyError(err)
       });
   }
 
