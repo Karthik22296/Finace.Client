@@ -291,6 +291,30 @@ describe('LoansListComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/loans']);
   });
 
+  it('forwards branchId query param to /api/loans/paged and clears it via clearBranchFilter', () => {
+    routeParams.next(convertToParamMap({ branchId: '4' }));
+    const req = http.expectOne(r =>
+      r.url === `${rootUrl}/api/loans/paged` &&
+      r.params.get('branchId') === '4'
+    );
+    req.flush({
+      items: [sampleLoans[0]],
+      totalCount: 1,
+      page: 1,
+      pageSize: 100,
+      hasMore: false
+    });
+
+    expect(component.branchIdFilter()).toBe(4);
+
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    component.clearBranchFilter();
+    expect(navigate).toHaveBeenCalledWith(['/loans'], {
+      queryParams: { branchId: null },
+      queryParamsHandling: 'merge'
+    });
+  });
+
   it('opens the loan-create dialog and reloads only when saved', async () => {
     routeParams.next(convertToParamMap({}));
     await flushLoans();

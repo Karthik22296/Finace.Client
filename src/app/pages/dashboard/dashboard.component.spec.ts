@@ -136,12 +136,22 @@ describe('DashboardComponent (Phase 1 Cash-Flow)', () => {
     expect(component.expandedBranchId()).toBeNull();
   });
 
-  it('expands and collapses branch rows to show collector drill-down', () => {
+  it('expands and collapses branch rows to show collector drill-down with branchId query params', () => {
     flushInitial();
 
     expect(component.expandedBranchId()).toBeNull();
     component.toggleBranch(1);
+    fixture.detectChanges();
     expect(component.expandedBranchId()).toBe(1);
+
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('.drilldown-actions a')
+    ) as HTMLAnchorElement[];
+    expect(links.length).toBe(3);
+    expect(links[0].getAttribute('href')).toContain('/loans?branchId=1');
+    expect(links[1].getAttribute('href')).toContain('/collections/route?branchId=1');
+    expect(links[2].getAttribute('href')).toContain('/collections/verify?branchId=1');
+
     component.toggleBranch(1);
     expect(component.expandedBranchId()).toBeNull();
   });

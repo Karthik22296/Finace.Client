@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { of } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { UserResponse } from '../../../../api/models/user-response';
 import { ToastService } from '../../../core/services/toast.service';
@@ -22,6 +24,7 @@ describe('UsersSettingsComponent', () => {
   let http: HttpTestingController;
   let toast: jasmine.SpyObj<ToastService>;
   let authSpy: jasmine.SpyObj<AuthService>;
+  let dialogSpy: jasmine.SpyObj<MatDialog>;
   let component: UsersSettingsComponent;
   let fixture: ReturnType<typeof TestBed.createComponent<UsersSettingsComponent>>;
 
@@ -59,6 +62,7 @@ describe('UsersSettingsComponent', () => {
     toast = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
     authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['hasAnyRole']);
     authSpy.hasAnyRole.and.returnValue(true);
+    dialogSpy = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
 
     await TestBed.configureTestingModule({
       imports: [UsersSettingsComponent, NoopAnimationsModule],
@@ -67,8 +71,11 @@ describe('UsersSettingsComponent', () => {
         provideHttpClientTesting(),
         { provide: ApiConfiguration, useValue: { rootUrl } },
         { provide: AuthService, useValue: authSpy },
-        { provide: ToastService, useValue: toast }
+        { provide: ToastService, useValue: toast },
+        { provide: MatDialog, useValue: dialogSpy }
       ]
+    }).overrideComponent(UsersSettingsComponent, {
+      set: { providers: [{ provide: MatDialog, useValue: dialogSpy }] }
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -218,5 +225,43 @@ describe('UsersSettingsComponent', () => {
     ]);
 
     expect(ownerComponent.staffRows().map(r => r.id)).toEqual(['mgr', 'agt']);
+  });
+
+  it('opens reset password dialog and calls reset-password endpoint with success toast', async () => {
+    const fakeRef = {
+      afterClosed: () => of({ newPassword: 'newpassword123', reason: 'Locked out' })
+    } as MatDialogRef<unknown>;
+    dialogSpy.open.and.returnValue(fakeRef);
+
+    component.users.set([...mockUsers]);
+    const row = component.staffRows()[1];
+    component.openResetPasswordDialog(row);
+
+    const req = http.expectOne(`${rootUrl}/api/users/u-2/reset-password`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ newPassword: 'newpassword123', reason: 'Locked out' });
+    req.flush({ message: 'Password reset successfully.' });
+    await flushAsync();
+
+    expect(component.resettingPasswordId()).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith('Password reset successfully.');
+  });
+
+  it('shows error toast when staff password reset fails', async () => {
+    const fakeRef = {
+      afterClosed: () => of({ newPassword: 'newpassword123', reason: null })
+    } as MatDialogRef<unknown>;
+    dialogSpy.open.and.returnValue(fakeRef);
+
+    component.users.set([...mockUsers]);
+    const row = component.staffRows()[1];
+    component.openResetPasswordDialog(row);
+
+    const req = http.expectOne(`${rootUrl}/api/users/u-2/reset-password`);
+    req.flush({ errors: ['Password too weak.'] }, { status: 400, statusText: 'Bad Request' });
+    await flushAsync();
+
+    expect(component.resettingPasswordId()).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith('Password too weak.');
   });
 });

@@ -13,7 +13,7 @@ describe('LoginComponent', () => {
   let component: LoginComponent;
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['login']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['login', 'forgotPassword', 'resetPassword']);
     routeSnapshot = { queryParams: {} };
     TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -107,5 +107,61 @@ describe('LoginComponent', () => {
     expect(component.brandName()).toBe('Karpagam Finance');
     expect(component.brandTagline()).toBe('Trusted Growth');
     branding.resetBranding();
+  });
+
+  it('switches to forgot password view, pre-fills identifier, and shows generic confirmation', () => {
+    component.loginForm.controls.username.setValue('agent@finance.test');
+    auth.forgotPassword.and.returnValue(of({ message: 'Instructions sent if account exists.' }));
+
+    component.openForgotPassword();
+    expect(component.authView()).toBe('forgot');
+    expect(component.forgotForm.controls.identifier.value).toBe('agent@finance.test');
+
+    component.onForgotPasswordSubmit();
+    expect(auth.forgotPassword).toHaveBeenCalledWith('agent@finance.test');
+    expect(component.recoveryLoading()).toBeFalse();
+    expect(component.recoveryMessage()).toBe('Instructions sent if account exists.');
+  });
+
+  it('shows generic confirmation message even when forgot password request errors', () => {
+    component.openForgotPassword();
+    component.forgotForm.controls.identifier.setValue('unknown@finance.test');
+    auth.forgotPassword.and.returnValue(throwError(() => new Error('network error')));
+
+    component.onForgotPasswordSubmit();
+
+    expect(component.recoveryLoading()).toBeFalse();
+    expect(component.recoveryMessage()).toBe(
+      'If an account matches the provided details, password reset instructions have been sent.'
+    );
+  });
+
+  it('validates and submits password reset form then returns to login view', () => {
+    component.openResetPassword();
+    component.resetForm.setValue({ identifier: 'agent@finance.test', token: 'tok', newPassword: '123' });
+    component.onResetPasswordSubmit();
+    expect(auth.resetPassword).not.toHaveBeenCalled();
+
+    component.resetForm.setValue({ identifier: 'agent@finance.test', token: 'valid-token', newPassword: 'newpassword123' });
+    auth.resetPassword.and.returnValue(of({ message: 'Password has been reset successfully.' }));
+
+    component.onResetPasswordSubmit();
+
+    expect(auth.resetPassword).toHaveBeenCalledWith('agent@finance.test', 'valid-token', 'newpassword123');
+    expect(component.authView()).toBe('login');
+    expect(component.loginForm.controls.username.value).toBe('agent@finance.test');
+    expect(component.recoveryMessage()).toBe('Password has been reset successfully.');
+  });
+
+  it('shows error when password reset fails', () => {
+    component.openResetPassword();
+    component.resetForm.setValue({ identifier: 'agent@finance.test', token: 'bad-token', newPassword: 'newpassword123' });
+    auth.resetPassword.and.returnValue(throwError(() => new Error('invalid token')));
+
+    component.onResetPasswordSubmit();
+
+    expect(component.authView()).toBe('reset');
+    expect(component.recoveryLoading()).toBeFalse();
+    expect(component.recoveryError()).toBe('Unable to reset password. Please check your token and try again.');
   });
 });

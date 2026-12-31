@@ -4,6 +4,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -28,6 +29,11 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { SkeletonTableComponent } from '../../../shared/components/skeleton';
+import {
+  ResetStaffPasswordDialogComponent,
+  ResetStaffPasswordDialogData,
+  ResetStaffPasswordDialogResult
+} from './reset-staff-password-dialog.component';
 
 interface BranchOption {
   branchId: number;
@@ -85,6 +91,7 @@ function getRolePillClass(role: string): string {
     CommonModule,
     ReactiveFormsModule,
     MatButtonModule,
+    MatDialogModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -104,9 +111,18 @@ export class UsersSettingsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isSuperAdmin = computed(() => this.authService.hasAnyRole(SUPER_ADMIN_ONLY_ROLES));
+  readonly canResetPassword = computed(() =>
+    this.authService.hasAnyRole([
+      STAFF_ROLES.SuperAdmin,
+      STAFF_ROLES.Owner,
+      STAFF_ROLES.Manager,
+      STAFF_ROLES.LegacyAdmin
+    ])
+  );
 
   readonly roleOptions = computed<readonly RoleOption[]>(() => {
     if (this.isSuperAdmin()) {
@@ -128,6 +144,7 @@ export class UsersSettingsComponent implements OnInit {
   readonly saving = signal(false);
   readonly deactivatingId = signal<string | null>(null);
   readonly confirmingDeactivateId = signal<string | null>(null);
+  readonly resettingPasswordId = signal<string | null>(null);
 
   readonly formOpen = signal(false);
   readonly editingUser = signal<UserResponse | null>(null);
@@ -371,6 +388,52 @@ export class UsersSettingsComponent implements OnInit {
 
   requestDeactivate(userId: string): void {
     this.confirmingDeactivateId.set(userId);
+  }
+
+  openResetPasswordDialog(row: StaffRowView): void {
+    if (!this.canResetPassword()) {
+      return;
+    }
+
+    const data: ResetStaffPasswordDialogData = {
+      userId: row.id,
+      fullName: row.fullName,
+      email: row.email
+    };
+
+    const dialogRef = this.dialog.open<
+      ResetStaffPasswordDialogComponent,
+      ResetStaffPasswordDialogData,
+      ResetStaffPasswordDialogResult
+    >(ResetStaffPasswordDialogComponent, {
+      width: '440px',
+      maxWidth: '95vw',
+      data
+    });
+
+    dialogRef.afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        if (!result) {
+          return;
+        }
+        this.resettingPasswordId.set(row.id);
+        this.http.post<{ message?: string }>(
+          `${this.config.rootUrl}/api/users/${encodeURIComponent(row.id)}/reset-password`,
+          { newPassword: result.newPassword, reason: result.reason }
+        )
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: response => {
+              this.resettingPasswordId.set(null);
+              this.toast.success(response?.message || `Password reset for "${row.fullName}".`);
+            },
+            error: async (err: unknown) => {
+              this.resettingPasswordId.set(null);
+              this.toast.error(await this.readErrorMessage(err, 'Failed to reset staff password.'));
+            }
+          });
+      });
   }
 
   cancelDeactivate(): void {

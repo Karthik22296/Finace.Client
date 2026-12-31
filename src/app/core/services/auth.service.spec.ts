@@ -653,4 +653,28 @@ describe('AuthService', () => {
     expect(serviceWithUser.hasAnyRole(['agent'])).toBeFalse();
   });
 
+  it('calls forgot-password and reset-password endpoints with expected payloads', () => {
+    const service = createService();
+    let forgotRes: { message?: string } | undefined;
+    let resetRes: { message?: string } | undefined;
+
+    service.forgotPassword('agent@example.test').subscribe(res => (forgotRes = res));
+    const forgotReq = http.expectOne(`${rootUrl}/api/auth/forgot-password`);
+    expect(forgotReq.request.method).toBe('POST');
+    expect(forgotReq.request.body).toEqual({ emailOrUsernameOrMobile: 'agent@example.test' });
+    forgotReq.flush({ message: 'Sent.' });
+    expect(forgotRes?.message).toBe('Sent.');
+
+    service.resetPassword('agent@example.test', 'tok-1', 'newpass123').subscribe(res => (resetRes = res));
+    const resetReq = http.expectOne(`${rootUrl}/api/auth/reset-password`);
+    expect(resetReq.request.method).toBe('POST');
+    expect(resetReq.request.body).toEqual({
+      emailOrUsernameOrMobile: 'agent@example.test',
+      token: 'tok-1',
+      newPassword: 'newpass123'
+    });
+    resetReq.flush({ message: 'Reset ok.' });
+    expect(resetRes?.message).toBe('Reset ok.');
+  });
+
 });

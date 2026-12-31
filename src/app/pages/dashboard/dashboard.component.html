@@ -224,10 +224,10 @@
                         </div>
 
                         <div class="drilldown-actions">
-                          <a mat-stroked-button [routerLink]="['/loans']">View Loans</a>
-                          <a mat-stroked-button [routerLink]="['/collections/route']">Collection Route</a>
+                          <a mat-stroked-button [routerLink]="['/loans']" [queryParams]="{ branchId: b.branchId }">View Loans</a>
+                          <a mat-stroked-button [routerLink]="['/collections/route']" [queryParams]="{ branchId: b.branchId }">Collection Route</a>
                           @if (canManageCollectionsAndReports) {
-                            <a mat-stroked-button [routerLink]="['/collections/verify']">Verify Collections</a>
+                            <a mat-stroked-button [routerLink]="['/collections/verify']" [queryParams]="{ branchId: b.branchId }">Verify Collections</a>
                           }
                         </div>
                       </div>

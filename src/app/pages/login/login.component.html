@@ -38,65 +38,210 @@
 
     <section class="login-card-wrap" aria-labelledby="login-title">
       <div class="login-card">
-        <div class="form-heading">
-          <h1 id="login-title" class="form-title">Welcome Back</h1>
-          <p class="form-subtitle">Please enter your details to sign in.</p>
-        </div>
+        @if (authView() === 'login') {
+          <div class="form-heading">
+            <h1 id="login-title" class="form-title">Welcome Back</h1>
+            <p class="form-subtitle">Please enter your details to sign in.</p>
+          </div>
 
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
-          <mat-form-field appearance="outline" class="full-width login-field">
-            <mat-label>Mobile Number / Employee ID</mat-label>
-            <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">person_outline</mat-icon>
-            <input matInput
-                   formControlName="username"
-                   type="text"
-                   placeholder="Enter mobile number or employee ID"
-                   autocomplete="username">
-            @if (loginForm.get('username')?.hasError('required')) {
-              <mat-error>Mobile Number / Employee ID is required</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field appearance="outline" class="full-width login-field">
-            <mat-label>Password</mat-label>
-            <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">lock_outline</mat-icon>
-            <input matInput
-                   formControlName="password"
-                   [type]="showPassword ? 'text' : 'password'"
-                   placeholder="Enter your password"
-                   autocomplete="current-password">
-            <button mat-icon-button matSuffix type="button"
-                    (click)="togglePasswordVisibility()"
-                    [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
-                    class="password-toggle-btn">
-              <mat-icon aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
-            </button>
-            @if (loginForm.get('password')?.hasError('required')) {
-              <mat-error>Password is required</mat-error>
-            }
-          </mat-form-field>
-
-          <p class="forgot-hint">Forgot password? Contact your administrator.</p>
-
-          @if (error) {
-            <div class="error-banner" role="alert">
-              <mat-icon class="error-icon" aria-hidden="true">error_outline</mat-icon>
-              <span>{{ error }}</span>
+          @if (recoveryMessage()) {
+            <div class="success-banner" role="status">
+              <mat-icon class="success-icon" aria-hidden="true">check_circle_outline</mat-icon>
+              <span>{{ recoveryMessage() }}</span>
             </div>
           }
 
-          <button mat-flat-button
-                  color="primary"
-                  type="submit"
-                  [disabled]="loginForm.invalid || isLoading"
-                  class="login-btn action-button-with-spinner"
-                  id="login-submit-btn">
-            @if (isLoading) {
-              <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+            <mat-form-field appearance="outline" class="full-width login-field">
+              <mat-label>Mobile Number / Employee ID</mat-label>
+              <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">person_outline</mat-icon>
+              <input matInput
+                     formControlName="username"
+                     type="text"
+                     placeholder="Enter mobile number or employee ID"
+                     autocomplete="username">
+              @if (loginForm.get('username')?.hasError('required')) {
+                <mat-error>Mobile Number / Employee ID is required</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width login-field">
+              <mat-label>Password</mat-label>
+              <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">lock_outline</mat-icon>
+              <input matInput
+                     formControlName="password"
+                     [type]="showPassword ? 'text' : 'password'"
+                     placeholder="Enter your password"
+                     autocomplete="current-password">
+              <button mat-icon-button matSuffix type="button"
+                      (click)="togglePasswordVisibility()"
+                      [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                      class="password-toggle-btn">
+                <mat-icon aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+              @if (loginForm.get('password')?.hasError('required')) {
+                <mat-error>Password is required</mat-error>
+              }
+            </mat-form-field>
+
+            <div class="forgot-row">
+              <button mat-button type="button" class="forgot-link-btn" (click)="openForgotPassword()">
+                Forgot password?
+              </button>
+            </div>
+
+            @if (error) {
+              <div class="error-banner" role="alert">
+                <mat-icon class="error-icon" aria-hidden="true">error_outline</mat-icon>
+                <span>{{ error }}</span>
+              </div>
             }
-            <span>{{ isLoading ? 'Signing in...' : 'Sign In' }}</span>
-          </button>
-        </form>
+
+            <button mat-flat-button
+                    color="primary"
+                    type="submit"
+                    [disabled]="loginForm.invalid || isLoading"
+                    class="login-btn action-button-with-spinner"
+                    id="login-submit-btn">
+              @if (isLoading) {
+                <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+              }
+              <span>{{ isLoading ? 'Signing in...' : 'Sign In' }}</span>
+            </button>
+          </form>
+        } @else if (authView() === 'forgot') {
+          <div class="form-heading">
+            <h1 id="login-title" class="form-title">Forgot Password</h1>
+            <p class="form-subtitle">Enter your email, username, or mobile number to receive reset instructions.</p>
+          </div>
+
+          <form [formGroup]="forgotForm" (ngSubmit)="onForgotPasswordSubmit()" class="login-form" novalidate>
+            <mat-form-field appearance="outline" class="full-width login-field">
+              <mat-label>Email / Username / Mobile</mat-label>
+              <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">mail_outline</mat-icon>
+              <input matInput
+                     formControlName="identifier"
+                     type="text"
+                     placeholder="Enter email, username, or mobile"
+                     autocomplete="username">
+              @if (forgotForm.controls.identifier.hasError('required')) {
+                <mat-error>Account identifier is required</mat-error>
+              }
+            </mat-form-field>
+
+            @if (recoveryMessage()) {
+              <div class="success-banner" role="status">
+                <mat-icon class="success-icon" aria-hidden="true">check_circle_outline</mat-icon>
+                <span>{{ recoveryMessage() }}</span>
+              </div>
+            }
+
+            @if (recoveryError()) {
+              <div class="error-banner" role="alert">
+                <mat-icon class="error-icon" aria-hidden="true">error_outline</mat-icon>
+                <span>{{ recoveryError() }}</span>
+              </div>
+            }
+
+            <button mat-flat-button
+                    color="primary"
+                    type="submit"
+                    [disabled]="forgotForm.invalid || recoveryLoading()"
+                    class="login-btn action-button-with-spinner">
+              @if (recoveryLoading()) {
+                <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+              }
+              <span>{{ recoveryLoading() ? 'Submitting...' : 'Send Reset Instructions' }}</span>
+            </button>
+
+            <div class="recovery-links">
+              <button mat-button type="button" class="forgot-link-btn" (click)="openResetPassword()">
+                Have a reset token? Reset password
+              </button>
+              <button mat-button type="button" class="back-link-btn" (click)="backToLogin()">
+                Back to Sign In
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="form-heading">
+            <h1 id="login-title" class="form-title">Reset Password</h1>
+            <p class="form-subtitle">Enter your account details, reset token, and a new password.</p>
+          </div>
+
+          <form [formGroup]="resetForm" (ngSubmit)="onResetPasswordSubmit()" class="login-form" novalidate>
+            <mat-form-field appearance="outline" class="full-width login-field">
+              <mat-label>Email / Username / Mobile</mat-label>
+              <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">person_outline</mat-icon>
+              <input matInput
+                     formControlName="identifier"
+                     type="text"
+                     placeholder="Enter email, username, or mobile"
+                     autocomplete="username">
+              @if (resetForm.controls.identifier.hasError('required')) {
+                <mat-error>Account identifier is required</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width login-field">
+              <mat-label>Reset Token</mat-label>
+              <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">key</mat-icon>
+              <input matInput
+                     formControlName="token"
+                     type="text"
+                     placeholder="Paste your reset token"
+                     autocomplete="one-time-code">
+              @if (resetForm.controls.token.hasError('required')) {
+                <mat-error>Reset token is required</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width login-field">
+              <mat-label>New Password</mat-label>
+              <mat-icon matPrefix class="field-prefix-icon" aria-hidden="true">lock_reset</mat-icon>
+              <input matInput
+                     formControlName="newPassword"
+                     [type]="showResetPassword() ? 'text' : 'password'"
+                     placeholder="Min. 6 characters"
+                     autocomplete="new-password">
+              <button mat-icon-button matSuffix type="button"
+                      (click)="toggleResetPasswordVisibility()"
+                      [attr.aria-label]="showResetPassword() ? 'Hide password' : 'Show password'"
+                      class="password-toggle-btn">
+                <mat-icon aria-hidden="true">{{ showResetPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+              @if (resetForm.controls.newPassword.hasError('required')) {
+                <mat-error>New password is required</mat-error>
+              } @else if (resetForm.controls.newPassword.hasError('minlength')) {
+                <mat-error>Password must be at least 6 characters</mat-error>
+              }
+            </mat-form-field>
+
+            @if (recoveryError()) {
+              <div class="error-banner" role="alert">
+                <mat-icon class="error-icon" aria-hidden="true">error_outline</mat-icon>
+                <span>{{ recoveryError() }}</span>
+              </div>
+            }
+
+            <button mat-flat-button
+                    color="primary"
+                    type="submit"
+                    [disabled]="resetForm.invalid || recoveryLoading()"
+                    class="login-btn action-button-with-spinner">
+              @if (recoveryLoading()) {
+                <mat-spinner diameter="16" class="btn-spinner"></mat-spinner>
+              }
+              <span>{{ recoveryLoading() ? 'Resetting...' : 'Reset Password' }}</span>
+            </button>
+
+            <div class="recovery-links">
+              <button mat-button type="button" class="back-link-btn" (click)="backToLogin()">
+                Back to Sign In
+              </button>
+            </div>
+          </form>
+        }
 
         <p class="trust-line">Secure · Reliable · Built for Field Teams</p>
         <p class="copyright">© {{ currentYear }} {{ brandName() }}. All rights reserved.</p>

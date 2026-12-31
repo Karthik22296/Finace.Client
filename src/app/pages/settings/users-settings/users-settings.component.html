@@ -213,6 +213,17 @@
                         (click)="openEditForm(row)">
                         <mat-icon>edit</mat-icon>
                       </button>
+                      @if (canResetPassword()) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          matTooltip="Reset password"
+                          [attr.aria-label]="'Reset password for ' + row.fullName"
+                          [disabled]="resettingPasswordId() === row.id"
+                          (click)="openResetPasswordDialog(row)">
+                          <mat-icon>lock_reset</mat-icon>
+                        </button>
+                      }
                       @if (row.isActive) {
                         <button
                           mat-icon-button
