@@ -48,6 +48,8 @@ export interface BranchCashflowRow {
   collectionPct: number;
   outstandingBalance: number;
   pendingVerificationsCount: number;
+  eodHandoverStatus?: 'Pending' | 'Verified' | 'None' | string | null;
+  eodHandoverAmount?: number | null;
   collectors: CollectorCashflowRow[];
 }
 
@@ -66,6 +68,12 @@ export interface CashflowTotals {
   collectedAmount: number;
   approvedCollectedAmount: number;
   pendingCollectedAmount: number;
+  previousCollected?: number | null;
+  previousDisbursed?: number | null;
+  collectedDelta?: number | null;
+  disbursedDelta?: number | null;
+  approvedCollected?: number | null;
+  pendingCollected?: number | null;
   expectedDue: number;
   shortfall: number;
   collectionPct: number;
@@ -272,6 +280,31 @@ export class DashboardComponent implements OnInit {
 
   toggleBranch(branchId: number): void {
     this.expandedBranchId.update(current => (current === branchId ? null : branchId));
+  }
+
+  deltaPeriodLabel(): string {
+    switch (this.selectedRange()) {
+      case 'today':
+        return 'vs yesterday';
+      case '7d':
+        return 'vs prior 7d';
+      case '30d':
+        return 'vs prior 30d';
+      default:
+        return '';
+    }
+  }
+
+  handoverPillClass(status: string | null | undefined): string {
+    switch ((status ?? '').toLowerCase()) {
+      case 'verified':
+        return 'status-pill status-pill--green';
+      case 'pending':
+      case 'submitted':
+        return 'status-pill status-pill--warning';
+      default:
+        return 'status-pill status-pill--neutral';
+    }
   }
 
   formatCurrency(value: number | null | undefined): string {
