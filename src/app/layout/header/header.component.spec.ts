@@ -508,6 +508,7 @@ describe('HeaderComponent', () => {
       companyName: 'Karpagam Finance',
       logoDataUrl: 'https://cdn.example.com/logo.png'
     });
+    http.expectOne(`${rootUrl}/api/config/branding`).flush({});
     expect(component.companyLogo()).toBe('https://cdn.example.com/logo.png');
     expect(component.companyName()).toBe('Karpagam Finance');
     branding.resetBranding();

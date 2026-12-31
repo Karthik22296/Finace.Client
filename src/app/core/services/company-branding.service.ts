@@ -1,4 +1,6 @@
-import { Injectable, effect, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { ApiConfiguration } from '../../../api/api-configuration';
 
 export interface CompanyBranding {
   companyName: string;
@@ -106,6 +108,8 @@ export function isValidLogoUrl(value: string | null | undefined): boolean {
 
 @Injectable({ providedIn: 'root' })
 export class CompanyBrandingService {
+  private readonly http = inject(HttpClient, { optional: true });
+  private readonly apiConfig = inject(ApiConfiguration, { optional: true });
   private readonly _branding = signal<CompanyBranding>(this.readFromStorage());
   readonly branding = this._branding.asReadonly();
   readonly presets = BRAND_THEME_PRESETS;
@@ -116,7 +120,35 @@ export class CompanyBrandingService {
     });
   }
 
+  loadFromServer(): void {
+    if (!this.http || !this.apiConfig?.rootUrl) return;
+    this.http
+      .get<Partial<CompanyBranding> | null>(`${this.apiConfig.rootUrl}/api/config/branding`)
+      .subscribe({
+        next: remote => {
+          if (!remote || typeof remote !== 'object') return;
+          this.applyMerged(remote);
+        },
+        error: () => {
+          // Keep cached localStorage branding silently when offline, unauthenticated, or 404.
+        }
+      });
+  }
+
   saveBranding(next: Partial<CompanyBranding>): void {
+    const updated = this.applyMerged(next);
+    if (this.http && this.apiConfig?.rootUrl) {
+      this.http
+        .put<Partial<CompanyBranding>>(`${this.apiConfig.rootUrl}/api/config/branding`, updated)
+        .subscribe({
+          error: () => {
+            // Local cache is already updated; backend sync retries on next save.
+          }
+        });
+    }
+  }
+
+  private applyMerged(next: Partial<CompanyBranding>): CompanyBranding {
     const current = this._branding();
     const logoCandidate = next.logoDataUrl !== undefined ? next.logoDataUrl : current.logoDataUrl;
     const normalizedLogo =
@@ -139,6 +171,7 @@ export class CompanyBrandingService {
 
     this._branding.set(updated);
     this.writeToStorage(updated);
+    return updated;
   }
 
   formatCustomerCode(id?: number | null): string {

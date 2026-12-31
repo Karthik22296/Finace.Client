@@ -260,8 +260,11 @@
     <div class="vtable-footer">
       <div class="vtable-footer-stats">
         <span class="vtable-footer-stat tabular-nums">
-          Showing <strong>{{ filteredRows().length | number }}</strong> of <strong>{{ allRows().length | number }}</strong> loans
+          Showing <strong>{{ filteredRows().length | number }}</strong> of <strong>{{ totalCount() | number }}</strong> loans
         </span>
+        @if (isLoadingMore()) {
+          <span class="vtable-footer-stat text-muted">Loading more...</span>
+        }
         <span aria-hidden="true">·</span>
         <span class="vtable-footer-stat tabular-nums">
           Total Outstanding <strong>{{ totalOutstandingFormatted() }}</strong>

@@ -18,6 +18,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { ApiConfiguration } from '../../../../api/api-configuration';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { TableColumnDef, TableLayoutService } from '../../../core/services/table-layout.service';
@@ -27,6 +28,7 @@ import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcr
 import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { PagedListState } from '../../../shared/utils/paged-list.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
@@ -36,6 +38,9 @@ type LoanApiRecord = Loan & {
   tenureDays?: number | null;
   status?: string | number | null;
 };
+
+const LOANS_PAGE_SIZE = 100;
+const LOANS_LOAD_MORE_THRESHOLD = 25;
 
 export type LoanSortKey =
   | 'loanNumber'
@@ -186,10 +191,38 @@ export class LoansListComponent implements OnInit {
   private customerIdFilterValue: number | null | undefined = undefined;
   readonly customerIdFilter = signal<number | null>(null);
 
-  readonly isLoading = signal(true);
-  readonly hasError = signal(false);
-  readonly errorMessage = signal<string | null>(null);
-  readonly allRows = signal<LoanRowVM[]>([]);
+  readonly paged = new PagedListState<LoanApiRecord, LoanRowVM>({
+    http: this.http,
+    destroyRef: this.destroyRef,
+    url: () => `${this.config.rootUrl}/api/loans/paged`,
+    pageSize: LOANS_PAGE_SIZE,
+    threshold: LOANS_LOAD_MORE_THRESHOLD,
+    fallbackError: 'Failed to load loan records. Please verify your connection.',
+    mapItem: loan => this.toRowVM(loan),
+    getId: row => row.loanId,
+    extraParams: () => ({ customerId: this.customerIdFilter() }),
+    isFilterActive: () => this.hasActiveFilters(),
+    onResetScroll: () => this.resetScroll(),
+    onBindScroll: () => this.paged.bindViewport(this.viewport()),
+    onNotFound: () => this.loadAllLoansFallback(this.customerIdFilter())
+  });
+
+  readonly isLoading = this.paged.isLoading;
+  readonly isLoadingMore = this.paged.isLoadingMore;
+  readonly hasError = this.paged.hasError;
+  readonly errorMessage = this.paged.errorMessage;
+  readonly allRows = this.paged.rows;
+  readonly totalServerCount = this.paged.totalServerCount;
+  readonly currentPage = this.paged.currentPage;
+  readonly hasMore = this.paged.hasMore;
+  readonly usingPagedEndpoint = this.paged.usingPagedEndpoint;
+
+  private fallbackSub: Subscription | null = null;
+
+  readonly totalCount = computed(() => {
+    const serverTotal = this.totalServerCount();
+    return this.usingPagedEndpoint() && serverTotal !== null ? serverTotal : this.allRows().length;
+  });
 
   readonly statusOptions: readonly string[] = ['Any', 'Green', 'Yellow', 'Red', 'Active', 'Closed'];
   readonly loanNumberFilter = signal('');
@@ -256,6 +289,10 @@ export class LoansListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      this.paged.destroy();
+      this.fallbackSub?.unsubscribe();
+    });
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(params => {
@@ -269,31 +306,28 @@ export class LoansListComponent implements OnInit {
       });
   }
 
-  loadLoans(): void {
-    this.isLoading.set(true);
-    this.hasError.set(false);
-    this.errorMessage.set(null);
+  onViewportScroll(index: number): void {
+    this.paged.handleScroll(index);
+  }
 
-    const customerId = this.customerIdFilter();
-    loanGetAll(this.http, this.config.rootUrl, customerId ? { customerId } : undefined)
+  loadLoans(): void {
+    this.fallbackSub?.unsubscribe();
+    this.paged.loadFirstPage();
+  }
+
+  loadNextPage(): void {
+    this.paged.loadNextPage();
+  }
+
+  private loadAllLoansFallback(customerId: number | null): void {
+    this.fallbackSub = loanGetAll(this.http, this.config.rootUrl, customerId ? { customerId } : undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: async response => {
           const loans = await parseBlobJson<LoanApiRecord[]>(response.body, []);
-          this.allRows.set(loans.map(loan => this.toRowVM(loan)));
-          this.isLoading.set(false);
-          this.resetScroll();
+          this.paged.applyFallbackRows(loans.map(loan => this.toRowVM(loan)));
         },
-        error: (err: unknown) => {
-          const serverMessage = (err as { error?: { message?: string } })?.error?.message;
-          this.isLoading.set(false);
-          this.hasError.set(true);
-          this.errorMessage.set(
-            typeof serverMessage === 'string' && serverMessage
-              ? serverMessage
-              : 'Failed to load loan records. Please verify your connection.'
-          );
-        }
+        error: (err: unknown) => this.paged.applyError(err)
       });
   }
 

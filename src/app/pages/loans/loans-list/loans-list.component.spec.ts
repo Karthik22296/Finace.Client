@@ -118,6 +118,13 @@ describe('LoansListComponent', () => {
   afterEach(() => http.verify({ ignoreCancelled: true }));
 
   async function flushLoans(loans: unknown[] = sampleLoans, expectedCustomerId?: number): Promise<void> {
+    const pagedReq = http.expectOne(r =>
+      r.url === `${rootUrl}/api/loans/paged` &&
+      (expectedCustomerId === undefined
+        ? !r.params.has('customerId')
+        : r.params.get('customerId') === String(expectedCustomerId))
+    );
+    pagedReq.flush('not found', { status: 404, statusText: 'Not Found' });
     const req = http.expectOne(r =>
       r.url === `${rootUrl}/api/loans` &&
       (expectedCustomerId === undefined
@@ -162,7 +169,13 @@ describe('LoansListComponent', () => {
     expect(component.isLoading()).toBeTrue();
     const skeleton = fixture.nativeElement.querySelector('app-skeleton-table');
     expect(skeleton).not.toBeNull();
-    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob(['[]']));
+    http.expectOne(`${rootUrl}/api/loans/paged?page=1&pageSize=100`).flush({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 100,
+      hasMore: false
+    });
   });
 
   it('filters by customerId query param and ignores duplicate or invalid values', async () => {
@@ -226,14 +239,50 @@ describe('LoansListComponent', () => {
 
   it('sets a recoverable error state when the loans request fails', () => {
     routeParams.next(convertToParamMap({}));
-    http.expectOne(`${rootUrl}/api/loans`).flush(new Blob(['failed']), {
+    http.expectOne(`${rootUrl}/api/loans/paged?page=1&pageSize=100`).flush({ message: 'Database unavailable' }, {
       status: 500,
       statusText: 'Server Error'
     });
 
     expect(component.isLoading()).toBeFalse();
     expect(component.hasError()).toBeTrue();
-    expect(component.errorMessage()).toBe('Failed to load loan records. Please verify your connection.');
+    expect(component.errorMessage()).toBe('Database unavailable');
+  });
+
+  it('loads paged loans lazily on scroll and deduplicates appended pages', () => {
+    routeParams.next(convertToParamMap({}));
+    http.expectOne(`${rootUrl}/api/loans/paged?page=1&pageSize=100`).flush({
+      items: [sampleLoans[0], sampleLoans[1]],
+      totalCount: 150,
+      page: 1,
+      pageSize: 100,
+      hasMore: true
+    });
+
+    expect(component.usingPagedEndpoint()).toBeTrue();
+    expect(component.totalCount()).toBe(150);
+    expect(component.allRows().map(row => row.loanId)).toEqual([1, 2]);
+
+    component.loanNumberFilter.set('LN-001');
+    component.onViewportScroll(0);
+    http.expectNone(`${rootUrl}/api/loans/paged?page=2&pageSize=100`);
+
+    component.loanNumberFilter.set('');
+    component.onViewportScroll(0);
+    expect(component.isLoadingMore()).toBeTrue();
+
+    http.expectOne(`${rootUrl}/api/loans/paged?page=2&pageSize=100`).flush({
+      items: [sampleLoans[1], sampleLoans[2]],
+      totalCount: 150,
+      page: 2,
+      pageSize: 100,
+      hasMore: false
+    });
+
+    expect(component.isLoadingMore()).toBeFalse();
+    expect(component.currentPage()).toBe(2);
+    expect(component.hasMore()).toBeFalse();
+    expect(component.allRows().map(row => row.loanId)).toEqual([1, 2, 3]);
   });
 
   it('clears the customer filter by navigating to /loans', () => {
