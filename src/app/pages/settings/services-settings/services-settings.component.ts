@@ -15,50 +15,17 @@ interface ServiceFlagMeta {
   badge: string;
 }
 
-const SERVICE_FLAG_ITEMS: readonly ServiceFlagMeta[] = [
-  {
-    key: 'enableReceipts',
-    title: 'Collection Receipts',
-    description: 'Enable printable thermal receipts and one-tap WhatsApp sharing on collection rows.',
-    badge: 'Free'
-  },
-  {
-    key: 'enableRouteCover',
-    title: 'Routes & Cover Agents',
-    description: 'Enable collection route management and temporary cover agent assignments.',
-    badge: 'Core'
-  },
-  {
-    key: 'enableEodHandover',
-    title: 'EOD Cash Handover',
-    description: 'Enable daily cash handover submissions and manager verification workflows.',
-    badge: 'Core'
-  },
-  {
-    key: 'enableEmailPasswordReset',
-    title: 'Email Password Reset',
-    description: 'Send self-service password reset instructions via configured SMTP provider.',
-    badge: 'Optional'
-  },
-  {
-    key: 'enableSmsNotifications',
-    title: 'SMS Notifications',
-    description: 'Enable outbound SMS alerts for payments, reminders, and overdue loans.',
-    badge: 'Add-On'
-  },
-  {
-    key: 'enableWhatsAppNotifications',
-    title: 'WhatsApp Business API',
-    description: 'Enable automated WhatsApp Business messages (in addition to free share links).',
-    badge: 'Add-On'
-  },
-  {
-    key: 'enableOfflineMode',
-    title: 'Offline Collection Mode',
-    description: 'Enable offline queueing and background sync for field collection devices.',
-    badge: 'Planned'
-  }
-];
+const SERVICE_FLAG_ITEMS: readonly ServiceFlagMeta[] = (
+  [
+    ['enableReceipts', 'Collection Receipts', 'Enable printable thermal receipts and one-tap WhatsApp sharing on collection rows.', 'Free'],
+    ['enableRouteCover', 'Routes & Cover Agents', 'Enable collection route management and temporary cover agent assignments.', 'Core'],
+    ['enableEodHandover', 'EOD Cash Handover', 'Enable daily cash handover submissions and manager verification workflows.', 'Core'],
+    ['enableEmailPasswordReset', 'Email Password Reset', 'Send self-service password reset instructions via configured SMTP provider.', 'Optional'],
+    ['enableSmsNotifications', 'SMS Notifications', 'Enable outbound SMS alerts for payments, reminders, and overdue loans.', 'Add-On'],
+    ['enableWhatsAppNotifications', 'WhatsApp Business API', 'Enable automated WhatsApp Business messages (in addition to free share links).', 'Add-On'],
+    ['enableOfflineMode', 'Offline Collection Mode', 'Enable offline queueing and background sync for field collection devices.', 'Planned']
+  ] as const
+).map(([key, title, description, badge]) => ({ key, title, description, badge }));
 
 @Component({
   selector: 'app-services-settings',
