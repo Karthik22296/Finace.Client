@@ -1,6 +1,8 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { FeatureFlagsService } from '../../core/services/feature-flags.service';
 import { SidenavComponent } from './sidenav.component';
 
 describe('SidenavComponent', () => {
@@ -13,9 +15,17 @@ describe('SidenavComponent', () => {
     auth.hasAnyRole.and.callFake((allowed: readonly string[]) =>
       allowed.some(role => activeRoles.some(current => current.toLowerCase() === role.toLowerCase()))
     );
+    const featureFlags = {
+      enableRouteCover: signal(true).asReadonly(),
+      enableEodHandover: signal(true).asReadonly()
+    };
     TestBed.configureTestingModule({
       imports: [SidenavComponent],
-      providers: [provideRouter([]), { provide: AuthService, useValue: auth }]
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: auth },
+        { provide: FeatureFlagsService, useValue: featureFlags }
+      ]
     });
   });
 
