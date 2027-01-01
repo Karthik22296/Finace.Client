@@ -41,6 +41,7 @@ import { TableColumnDef, TableLayoutService } from '../../../core/services/table
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { parsePositiveIntParam } from '../../../shared/utils/navigation.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
@@ -202,8 +203,7 @@ export class CollectionVerifyComponent implements OnInit {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(params => {
-        const rawBranch = Number(params.get('branchId'));
-        this.branchIdOverride = Number.isInteger(rawBranch) && rawBranch > 0 ? rawBranch : null;
+        this.branchIdOverride = parsePositiveIntParam(params, 'branchId');
 
         const rawDate = params.get('date')?.trim();
         if (rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {

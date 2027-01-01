@@ -32,6 +32,7 @@ import { VtableColSettingsMenuComponent } from '../../../shared/components/vtabl
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PagedListState } from '../../../shared/utils/paged-list.util';
+import { parsePositiveIntParam } from '../../../shared/utils/navigation.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
@@ -370,8 +371,7 @@ export class CustomersListComponent implements OnInit {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(params => {
-        const rawBranch = Number(params.get('branchId'));
-        const nextBranch = Number.isInteger(rawBranch) && rawBranch > 0 ? rawBranch : null;
+        const nextBranch = parsePositiveIntParam(params, 'branchId');
         if (nextBranch !== this.branchIdFilterValue) {
           this.branchIdFilterValue = nextBranch;
           this.branchIdFilter.set(nextBranch);

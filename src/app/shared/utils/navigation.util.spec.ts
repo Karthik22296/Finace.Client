@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
-import { Router } from '@angular/router';
-import { goBack } from './navigation.util';
+import { convertToParamMap, Router } from '@angular/router';
+import { goBack, parsePositiveIntParam } from './navigation.util';
 
 describe('goBack', () => {
   let location: jasmine.SpyObj<Location>;
@@ -36,5 +36,16 @@ describe('goBack', () => {
     goBack(location, router, '/customers');
 
     expect(router.navigate).toHaveBeenCalledWith(['/customers']);
+  });
+});
+
+describe('parsePositiveIntParam', () => {
+  it('returns positive integer values and null for missing or invalid params', () => {
+    expect(parsePositiveIntParam(convertToParamMap({ branchId: '4' }), 'branchId')).toBe(4);
+    expect(parsePositiveIntParam(convertToParamMap({ branchId: '0' }), 'branchId')).toBeNull();
+    expect(parsePositiveIntParam(convertToParamMap({ branchId: '-2' }), 'branchId')).toBeNull();
+    expect(parsePositiveIntParam(convertToParamMap({ branchId: '1.5' }), 'branchId')).toBeNull();
+    expect(parsePositiveIntParam(convertToParamMap({ branchId: 'abc' }), 'branchId')).toBeNull();
+    expect(parsePositiveIntParam(convertToParamMap({}), 'branchId')).toBeNull();
   });
 });

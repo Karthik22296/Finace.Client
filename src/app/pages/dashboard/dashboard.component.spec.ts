@@ -181,4 +181,22 @@ describe('DashboardComponent (Phase 1 Cash-Flow)', () => {
     http.expectOne(`${rootUrl}/api/reminders/5/complete`).flush(new Blob(['']));
     expect(component.reminders()[0].isCompleted).toBeTrue();
   });
+
+  it('formats delta period labels and EOD handover status pill classes', () => {
+    flushInitial();
+    component.selectedRange.set('today');
+    expect(component.deltaPeriodLabel()).toBe('vs yesterday');
+    component.selectedRange.set('7d');
+    expect(component.deltaPeriodLabel()).toBe('vs prior 7d');
+    component.selectedRange.set('30d');
+    expect(component.deltaPeriodLabel()).toBe('vs prior 30d');
+    component.selectedRange.set('all');
+    expect(component.deltaPeriodLabel()).toBe('');
+
+    expect(component.handoverPillClass('Verified')).toBe('status-pill status-pill--green');
+    expect(component.handoverPillClass('Pending')).toBe('status-pill status-pill--warning');
+    expect(component.handoverPillClass('Submitted')).toBe('status-pill status-pill--warning');
+    expect(component.handoverPillClass('None')).toBe('status-pill status-pill--neutral');
+    expect(component.handoverPillClass(null)).toBe('status-pill status-pill--neutral');
+  });
 });

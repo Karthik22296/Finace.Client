@@ -52,4 +52,12 @@ describe('CollectionReceiptDialogComponent', () => {
     component.printReceipt();
     expect(printSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('uses safe default branding when company name and tagline are blank', () => {
+    const branding = TestBed.inject(CompanyBrandingService);
+    branding.saveBranding({ companyName: '   ', tagline: '   ', logoDataUrl: null });
+    expect(component.brandLogo()).toBeNull();
+    expect(component.brandName()).toBe('Daily Finance');
+    expect(component.brandTagline()).toBe('Payment Receipt');
+  });
 });

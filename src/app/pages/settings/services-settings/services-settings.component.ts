@@ -106,68 +106,15 @@ const SERVICE_FLAG_ITEMS: readonly ServiceFlagMeta[] = [
     </form>
   `,
   styles: [`
-    .services-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      padding: 20px;
-    }
-
-    .services-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .services-subtitle,
-    .service-desc {
-      margin: 4px 0 0;
-      font-size: var(--text-sm, 13px);
-      color: var(--color-text-secondary);
-    }
-
-    .services-error {
-      padding: 10px 14px;
-      border-radius: var(--radius-sm, 6px);
-      border: 1px solid #fecaca;
-      background: #fef2f2;
-      color: #b91c1c;
-      font-size: var(--text-sm, 13px);
-    }
-
-    .services-list {
-      display: flex;
-      flex-direction: column;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md, 10px);
-      overflow: hidden;
-    }
-
-    .service-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--color-border);
-    }
-
-    .service-row:last-child {
-      border-bottom: none;
-    }
-
-    .service-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .service-title {
-      font-weight: 600;
-      color: var(--color-text);
-    }
+    .services-panel { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+    .services-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+    .services-subtitle, .service-desc { margin: 4px 0 0; font-size: var(--text-sm, 13px); color: var(--color-text-secondary); }
+    .services-error { padding: 10px 14px; border-radius: 6px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: var(--text-sm, 13px); }
+    .services-list { display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; }
+    .service-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--color-border); }
+    .service-row:last-child { border-bottom: none; }
+    .service-title-row { display: flex; align-items: center; gap: 8px; }
+    .service-title { font-weight: 600; color: var(--color-text); }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush
 })

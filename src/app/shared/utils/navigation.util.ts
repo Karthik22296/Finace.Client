@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Router } from '@angular/router';
+import { ParamMap, Router } from '@angular/router';
 
 /**
  * Shared navigation-back utility.
@@ -11,4 +11,12 @@ export function goBack(location: Location, router: Router, fallbackRoute = '/das
   } else {
     void router.navigate([fallbackRoute]);
   }
+}
+
+/**
+ * Parses a positive integer query parameter, returning null when missing or invalid.
+ */
+export function parsePositiveIntParam(params: ParamMap, key: string): number | null {
+  const parsed = Number(params.get(key));
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
