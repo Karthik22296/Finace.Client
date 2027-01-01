@@ -452,4 +452,13 @@ describe('CustomersListComponent', () => {
 
     expect(component.withLoansCount()).toBe(2);
   });
+
+  it('clears the branch filter by navigating to /customers with branchId=null', () => {
+    (router.navigate as jasmine.Spy).calls.reset();
+    component.clearBranchFilter();
+    expect(router.navigate).toHaveBeenCalledWith(['/customers'], {
+      queryParams: { branchId: null },
+      queryParamsHandling: 'merge'
+    });
+  });
 });

@@ -4,6 +4,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { Title } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
 import { ActiveConfigResponse, CompanyConfigService } from '../../core/services/company-config.service';
+import { DEFAULT_SERVICE_FLAGS, FeatureFlagsService } from '../../core/services/feature-flags.service';
 import { MainLayoutComponent } from './main-layout.component';
 
 describe('MainLayoutComponent', () => {
@@ -21,6 +22,9 @@ describe('MainLayoutComponent', () => {
         return of({ settings: { companyName: options?.companyName ?? '' } } as ActiveConfigResponse);
       })
     };
+    const featureFlags = {
+      loadFlags: jasmine.createSpy('loadFlags').and.returnValue(of(DEFAULT_SERVICE_FLAGS))
+    };
     const titleService = jasmine.createSpyObj<Title>('Title', ['setTitle']);
     const breakpointObserver = {
       observe: jasmine.createSpy('observe').and.returnValue(of({ matches: options?.isMobile ?? false, breakpoints: {} }))
@@ -30,6 +34,7 @@ describe('MainLayoutComponent', () => {
       imports: [MainLayoutComponent],
       providers: [
         { provide: CompanyConfigService, useValue: companyConfig },
+        { provide: FeatureFlagsService, useValue: featureFlags },
         { provide: Title, useValue: titleService },
         { provide: BreakpointObserver, useValue: breakpointObserver }
       ]

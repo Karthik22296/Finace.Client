@@ -39,6 +39,7 @@
         <span matListItemTitle class="nav-label">Collections</span>
       </a>
 
+      @if (featureFlags.enableEodHandover()) {
       <a mat-list-item
          routerLink="/collections/handovers"
          routerLinkActive="nav-active"
@@ -47,8 +48,9 @@
         <mat-icon matListItemIcon class="nav-icon" aria-hidden="true">payments</mat-icon>
         <span matListItemTitle class="nav-label">Handovers</span>
       </a>
+      }
 
-      @if (canManageCollectionsAndReports) {
+      @if (canManageCollectionsAndReports && featureFlags.enableRouteCover()) {
       <a mat-list-item
          routerLink="/routes"
          routerLinkActive="nav-active"

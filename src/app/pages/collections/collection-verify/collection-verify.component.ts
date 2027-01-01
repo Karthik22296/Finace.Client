@@ -8,6 +8,7 @@ import {
   inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,6 +32,7 @@ import { customerGetAll } from '../../../../api/fn/customer/customer-get-all';
 import { Collection } from '../../../../api/models/collection';
 import { Customer } from '../../../../api/models/customer';
 import { AuthService } from '../../../core/services/auth.service';
+import { FeatureFlagsService } from '../../../core/services/feature-flags.service';
 import { STAFF_ROLES } from '../../../core/constants/roles';
 import { EntityDrawerService } from '../../../core/services/entity-drawer.service';
 import { CompanyBrandingService } from '../../../core/services/company-branding.service';
@@ -39,6 +41,7 @@ import { TableColumnDef, TableLayoutService } from '../../../core/services/table
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
+import { parsePositiveIntParam } from '../../../shared/utils/navigation.util';
 import { PageBreadcrumbComponent } from '../../../shared/components/page-breadcrumb.component';
 import { SkeletonTableComponent } from '../../../shared/components/skeleton';
 import { VtableColSettingsMenuComponent } from '../../../shared/components/vtable-col-settings-menu.component';
@@ -62,6 +65,10 @@ import {
   EditCollectionAmountDialogData,
   EditCollectionAmountDialogResult
 } from './edit-collection-amount-dialog.component';
+import {
+  CollectionReceiptDialogComponent,
+  CollectionReceiptDialogData
+} from '../../../shared/components/collection-receipt-dialog/collection-receipt-dialog.component';
 
 const REVERSE_COLLECTION_ROLES: readonly string[] = [
   STAFF_ROLES.SuperAdmin,
@@ -132,6 +139,8 @@ export class CollectionVerifyComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  readonly featureFlags = inject(FeatureFlagsService);
   private readonly dialog = inject(MatDialog);
   readonly entityDrawer = inject(EntityDrawerService);
   private readonly brandingService = inject(CompanyBrandingService);
@@ -178,6 +187,7 @@ export class CollectionVerifyComponent implements OnInit {
   physicalCashCount: number | null = null;
   selectedDate = this.toLocalDateString(new Date());
   selectedDateValue: Date = this.parseLocalDate(this.selectedDate);
+  branchIdOverride: number | null = null;
 
   totalAmount = 0;
   pendingCount = 0;
@@ -190,7 +200,36 @@ export class CollectionVerifyComponent implements OnInit {
   private readonly savingAmountIds = new Set<number>();
 
   ngOnInit(): void {
-    this.loadCollections();
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        this.branchIdOverride = parsePositiveIntParam(params, 'branchId');
+
+        const rawDate = params.get('date')?.trim();
+        if (rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+          this.selectedDate = rawDate;
+          this.selectedDateValue = this.parseLocalDate(rawDate);
+        }
+
+        this.loadCollections();
+      });
+  }
+
+  openReceiptDialog(row: CollectionVerifyRow): void {
+    const data: CollectionReceiptDialogData = {
+      receiptNumber: row.collectionCode || `REC-${row.collectionId ?? 0}`,
+      customerName: row.customerName,
+      loanNumber: row.loanNumber,
+      amountPaid: row.amountPaid,
+      paymentMode: row.paymentModeLabel,
+      collectionDate: this.selectedDate,
+      collectorName: row.collection.collector?.fullName || row.collection.collectorId || 'Staff'
+    };
+
+    this.dialog.open<CollectionReceiptDialogComponent, CollectionReceiptDialogData>(
+      CollectionReceiptDialogComponent,
+      { width: '400px', maxWidth: '95vw', data }
+    );
   }
 
   get difference(): number | null {
@@ -270,7 +309,7 @@ export class CollectionVerifyComponent implements OnInit {
     this.errorMessage = null;
     this.cdr.markForCheck();
 
-    const branchId = this.authService.currentUser()?.branchId ?? undefined;
+    const branchId = this.branchIdOverride ?? this.authService.currentUser()?.branchId ?? undefined;
 
     forkJoin({
       collections: collectionGetAll(this.http, this.config.rootUrl, {

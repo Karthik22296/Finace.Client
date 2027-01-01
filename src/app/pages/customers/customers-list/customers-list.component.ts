@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,6 +32,7 @@ import { VtableColSettingsMenuComponent } from '../../../shared/components/vtabl
 import { CustomerCodePipe, PhoneFormatPipe } from '../../../shared/pipes';
 import { parseBlobJson } from '../../../shared/utils/api-response.util';
 import { PagedListState } from '../../../shared/utils/paged-list.util';
+import { parsePositiveIntParam } from '../../../shared/utils/navigation.util';
 import { TableLayoutController } from '../../../shared/utils/table-layout-controller';
 import { VtableColHeaderDirective } from '../../../shared/directives/vtable-col-header.directive';
 
@@ -218,6 +219,7 @@ export class CustomersListComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfiguration);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   readonly entityDrawer = inject(EntityDrawerService);
@@ -238,6 +240,9 @@ export class CustomersListComponent implements OnInit {
 
   readonly viewport = viewChild(CdkVirtualScrollViewport);
 
+  private branchIdFilterValue: number | null | undefined = undefined;
+  readonly branchIdFilter = signal<number | null>(null);
+
   readonly paged = new PagedListState<CustomerWithLoanSummary, CustomerRowVM>({
     http: this.http,
     destroyRef: this.destroyRef,
@@ -247,6 +252,7 @@ export class CustomersListComponent implements OnInit {
     fallbackError: 'Failed to load customers from server. Please verify your connection.',
     mapItem: customer => this.toRowVM(customer),
     getId: row => row.customerId,
+    extraParams: () => ({ branchId: this.branchIdFilter() }),
     isFilterActive: () => this.hasActiveFilters(),
     onResetScroll: () => this.resetScroll(),
     onBindScroll: () => this.paged.bindViewport(this.viewport()),
@@ -362,7 +368,23 @@ export class CustomersListComponent implements OnInit {
       this.paged.destroy();
       this.fallbackSub?.unsubscribe();
     });
-    this.loadCustomers();
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const nextBranch = parsePositiveIntParam(params, 'branchId');
+        if (nextBranch !== this.branchIdFilterValue) {
+          this.branchIdFilterValue = nextBranch;
+          this.branchIdFilter.set(nextBranch);
+          this.loadCustomers();
+        }
+      });
+  }
+
+  clearBranchFilter(): void {
+    void this.router.navigate(['/customers'], {
+      queryParams: { branchId: null },
+      queryParamsHandling: 'merge'
+    });
   }
 
   onViewportScroll(index: number): void {

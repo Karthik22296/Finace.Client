@@ -539,4 +539,38 @@ describe('CollectionVerifyComponent', () => {
     expect(component.selectedDateValue.getDate()).toBe(25);
     flushCollectionLoad([], []);
   });
+
+  it('opens receipt dialog with collection details and fallback values', () => {
+    component.selectedDate = '2026-12-31';
+    component.allCollections = [
+      item({ collectionId: 77, collectionCode: 'COL-077', amountPaid: 300, collector: { fullName: 'Ravi' } }),
+      item({ collectionId: 78, collectionCode: '', amountPaid: 400, collector: undefined, collectorId: '' })
+    ];
+    component.applyFilters();
+
+    component.openReceiptDialog(component.filteredRows[0]);
+    expect(dialog.open).toHaveBeenCalledWith(
+      jasmine.any(Function),
+      jasmine.objectContaining({
+        data: jasmine.objectContaining({
+          receiptNumber: 'COL-077',
+          amountPaid: 300,
+          collectorName: 'Ravi',
+          collectionDate: '2026-12-31'
+        })
+      })
+    );
+
+    dialog.open.calls.reset();
+    component.openReceiptDialog({ ...component.filteredRows[1], collectionId: undefined });
+    expect(dialog.open).toHaveBeenCalledWith(
+      jasmine.any(Function),
+      jasmine.objectContaining({
+        data: jasmine.objectContaining({
+          receiptNumber: 'REC-0',
+          collectorName: 'Staff'
+        })
+      })
+    );
+  });
 });

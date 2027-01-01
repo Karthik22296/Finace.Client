@@ -193,7 +193,7 @@
                       type="button"
                       class="vtable-row-btn"
                       [matMenuTriggerFor]="menu"
-                      [disabled]="row.isActionPending || (!row.isPending && !row.isVerified && !row.canReverse)"
+                      [disabled]="row.isActionPending || (!row.isPending && !row.isVerified && !row.canReverse && !featureFlags.enableReceipts())"
                       [attr.aria-label]="'Actions for ' + row.customerName">
                       <mat-icon>menu</mat-icon>
                     </button>
@@ -214,6 +214,12 @@
                         <button mat-menu-item type="button" (click)="rejectCollection(row.collectionId)">
                           <mat-icon class="text-danger">cancel</mat-icon>
                           <span>Reject</span>
+                        </button>
+                      }
+                      @if (featureFlags.enableReceipts()) {
+                        <button mat-menu-item type="button" (click)="openReceiptDialog(row)">
+                          <mat-icon>receipt_long</mat-icon>
+                          <span>Print Receipt</span>
                         </button>
                       }
                       @if (row.canReverse) {
